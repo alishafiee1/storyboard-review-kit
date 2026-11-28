@@ -25,6 +25,7 @@ import {
 } from './panels.js';
 import { S } from './state.js';
 import { openSceneDialog } from './dialogs.js';
+import { confirmEstimate } from './voicecheck.js';
 /* Inline editing of dialogue, notes, edit advice and prompts, and wiring every button. */
 /* ---------- inline editing: only the text after "key:" can be changed; the file format itself is never touched */
 export function openEditor(host, {scene, ln, key, old, op}) {
@@ -438,6 +439,8 @@ export function wire() {
     const sid = s.dataset.scene;
     s.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
       try {
+        if (!(await confirmEstimate({ scene: sid, actionLabel: 'ساخت صدا' })))
+          return;
         await api('/api/regen', { scene: sid });
         pollJob();
       } catch (e) {

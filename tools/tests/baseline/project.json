@@ -675,7 +675,8 @@
     "words": [
      "با تعجب",
      "متعجب",
-     "تعجب"
+     "تعجب",
+     "شوکه"
     ]
    },
    {
@@ -708,12 +709,59 @@
      "توصیفی",
      "طبیعی",
      "صمیمی",
-     "گرم"
+     "گرم",
+     "خسته",
+     "همدل"
     ]
+   },
+   {
+    "fa": "گیج",
+    "id": "confused",
+    "tag": "[confused]",
+    "tests": {},
+    "words": [
+     "گیج"
+    ]
+   },
+   {
+    "fa": "طعنه",
+    "id": "sarcastic",
+    "tag": "[sarcastic]",
+    "tests": {},
+    "words": [
+     "طعنه"
+    ]
+   },
+   {
+    "fa": "با صدای کمی بلندتر",
+    "id": "loud",
+    "tag": "[loudly]",
+    "tests": {},
+    "words": [
+     "با صدای کمی بلندتر"
+    ]
+   }
+  ],
+  "voice_problems": [
+   {
+    "lines": 1,
+    "message": "مدل elevenlabs/eleven-v4-turbo صدای «aura-2-thalia-en» رو نداره؛ صدای گوینده رو عوض کن",
+    "model": "elevenlabs/eleven-v4-turbo",
+    "speaker": "تست",
+    "voice": "aura-2-thalia-en"
    }
   ]
  },
  "unplaced": [],
+ "voice_problems": [
+  {
+   "lines": 1,
+   "message": "مدل elevenlabs/eleven-v4-turbo صدای «aura-2-thalia-en» رو نداره؛ صدای گوینده رو عوض کن",
+   "model": "elevenlabs/eleven-v4-turbo",
+   "speaker": "تست",
+   "voice": "aura-2-thalia-en"
+  }
+ ],
  "voices": [
   "george",
   "charlie",

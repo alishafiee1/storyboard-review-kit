@@ -8,6 +8,63 @@ from jobs import JOB
 import history, watch
 
 
+def get_voice_problems(story_lines=None, book="story", cfg=None):
+    """Exposes voice_problems: [{speaker, voice, model, lines: N, message}] for speakers whose voice doesn't fit the model of their lines."""
+    import voices, kitcore
+    cfg = cfg or voices.load_config()
+    lines = read_lines(getattr(kitcore, "STORY", STORY)) if story_lines is None else story_lines
+    spks = parse_speakers(lines)
+    spk_map = {s["name"]: s for s in spks}
+    dm = default_model(lines)
+    if story_lines is not None and book == "story":
+        b_lines = story_lines
+    else:
+        bpath = kitcore.book_path(book)
+        b_lines = read_lines(bpath) if os.path.exists(bpath) else []
+
+    counts = {}
+    for sc in story_scenes(b_lines, book=book):
+        if sc.get("off"):
+            continue
+        m = sc.get("model") or dm
+        for b in sc.get("blocks", []):
+            for it in b.get("items", []):
+                if it.get("k") == "say":
+                    sp = it.get("sp")
+                    if sp:
+                        counts[(sp, m)] = counts.get((sp, m), 0) + 1
+
+    problems = []
+    for (sp, m), n in sorted(counts.items()):
+        v = spk_map.get(sp, {}).get("voice") or "george"
+        msg = voices.known_voice(m, v, cfg)
+        if msg:
+            problems.append({
+                "speaker": sp,
+                "voice": v,
+                "model": m,
+                "lines": n,
+                "message": msg,
+            })
+
+    used_spks = {sp for (sp, _) in counts.keys()}
+    for s in spks:
+        sp = s["name"]
+        if sp not in used_spks:
+            v = s.get("voice") or "george"
+            msg = voices.known_voice(dm, v, cfg)
+            if msg:
+                problems.append({
+                    "speaker": sp,
+                    "voice": v,
+                    "model": dm,
+                    "lines": 0,
+                    "message": msg,
+                })
+
+    return problems
+
+
 def project(book="story"):
     import voices, kitcore
     story_lines = read_lines(getattr(kitcore, "STORY", STORY))
@@ -43,5 +100,6 @@ def project(book="story"):
     item_re = BOOK_RULES[book]["item_re"]
     unplaced = [dict(dict(id=i, prompt=bool(prompts.get(i, {}).get("prompt"))), **image_state(dict(id=i, pick="", status=""), images.get(i, {})))
                 for i in sorted((set(images) | set(prompts)) - placed) if item_re.fullmatch(i) and (images.get(i) or prompts.get(i, {}).get("prompt"))]  # ids with files or a prompt but no [IMG] marker
-    return dict(name=os.path.basename(ROOT), scenes=scenes, unplaced=unplaced, refs=refs, speakers=parse_speakers(story_lines), voices=VOICE_LIST, inbox=scan_inbox(), triage=refs_triage(), imports=watch.recent_imports(n=20), history=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.entries(book=book)],
-                tts=dict(default=dm, catalog=cat, tones=voices.tones_for_page(), job=JOB, **voices.status()), time=datetime.datetime.now().isoformat(timespec="seconds"))
+    probs = get_voice_problems(story_lines, book=book, cfg=voices.load_config())
+    return dict(name=os.path.basename(ROOT), scenes=scenes, unplaced=unplaced, refs=refs, speakers=parse_speakers(story_lines), voices=VOICE_LIST, voice_problems=probs, inbox=scan_inbox(), triage=refs_triage(), imports=watch.recent_imports(n=20), history=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.entries(book=book)],
+                tts=dict(default=dm, catalog=cat, tones=voices.tones_for_page(), job=JOB, voice_problems=probs, **voices.status()), time=datetime.datetime.now().isoformat(timespec="seconds"))

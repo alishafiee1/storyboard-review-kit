@@ -225,11 +225,13 @@ def voice_problem(model, voice):
 def make(items, lang, force=False, workers=None, on_done=None, warnings=None):
     """items = spoken_lines() entries. Returns {id: 'ok' | 'cached' | 'FAILED ...'}. Unknown tones are appended (once each) to warnings."""
     warnings = warnings if warnings is not None else []
+    warn_lock = threading.Lock()
 
     def warn(tone):
         msg = "لحن «%s» توی voices/voice-config.json نیست؛ بدون برچسب ساخته شد" % tone
-        if msg not in warnings:
-            warnings.append(msg)
+        with warn_lock:
+            if msg not in warnings:
+                warnings.append(msg)
 
     key = load_key()
     out_dir = os.path.join(ROOT, "audio", lang)
@@ -244,11 +246,16 @@ def make(items, lang, force=False, workers=None, on_done=None, warnings=None):
             mp3 = os.path.join(out_dir, "%s_%s.mp3" % (it["id"], rid))
             if not force and made_by(out_dir, lang, it["id"], it["model"], idx):
                 return it["id"], "cached"
-            if not key:
-                return it["id"], "FAILED کلید OpenRouter نامعتبره یا تنظیم نشده"
             bad = voice_problem(it["model"], it["voice"])
             if bad:
                 return it["id"], "FAILED " + bad
+            EMPTY_CATALOG_WARNING = "فهرست صداها خالیه؛ اول «رفرش لیست صداها» رو بزن"
+            if not voices.catalog_has_voices(it["model"]):
+                with warn_lock:
+                    if EMPTY_CATALOG_WARNING not in warnings:
+                        warnings.append(EMPTY_CATALOG_WARNING)
+            if not key:
+                return it["id"], "FAILED کلید OpenRouter نامعتبره یا تنظیم نشده"
 
             err = ""
             for attempt in range(4):
@@ -303,6 +310,95 @@ def make(items, lang, force=False, workers=None, on_done=None, warnings=None):
             if on_done:
                 on_done(id_, st)
     return result
+
+
+def estimate(d, book="story"):
+    """Pre-flight estimate: returns {lines, chars, cost_usd, by_model: [{model, lines, chars, price, cost}], problems: N}."""
+    from story import default_model, spoken_lines
+    from jobs import story_stale
+    from kitcore import LANGS
+
+    cfg = voices.load_config()
+    b = d.get("book") or book
+    scene = str(d.get("scene", "")) if d.get("scene") is not None else ""
+    image = str(d.get("image", "")) if d.get("image") is not None else ""
+    id_ = str(d.get("id", "")) if d.get("id") is not None else ""
+    req_langs = d.get("langs")
+    if isinstance(req_langs, str):
+        req_langs = [lg.strip() for lg in req_langs.split(",") if lg.strip()]
+    langs = [lg for lg in (req_langs or LANGS) if lg in LANGS]
+
+    chosen_model = d.get("model")
+
+    items = []
+    if id_:
+        for lg in langs:
+            its = [i for i in spoken_lines(lg, book=b) if i["id"] == id_]
+            for it in its:
+                item_copy = dict(it, lang=lg)
+                if chosen_model:
+                    item_copy["model"] = chosen_model
+                items.append(item_copy)
+    else:
+        stale = story_stale(scene, image, book=b)
+        for lg in langs:
+            want = {i["id"] for i in stale if lg in i["stale"]}
+            for it in spoken_lines(lg, book=b):
+                if it["id"] in want:
+                    items.append(dict(it, lang=lg))
+
+    by_model_map = {}
+    problems = 0
+    total_chars = 0
+
+    for it in items:
+        m = it["model"]
+        v = it["voice"]
+        if voice_problem(m, v):
+            problems += 1
+        txt = style_text(it["spoken"], it.get("tone", ""), it["lang"], m)
+        c_count = len(txt)
+        total_chars += c_count
+        if m not in by_model_map:
+            by_model_map[m] = {"lines": 0, "chars": 0}
+        by_model_map[m]["lines"] += 1
+        by_model_map[m]["chars"] += c_count
+
+    by_model = []
+    cost_usd = 0.0
+    cost_unknown = False
+
+    for m in sorted(by_model_map.keys()):
+        stats = by_model_map[m]
+        m_info = cfg.get("models", {}).get(m, {})
+        price_raw = m_info.get("price")
+        price_val = None
+        cost_val = None
+        if price_raw is not None and str(price_raw).strip() != "":
+            try:
+                price_val = float(price_raw)
+                cost_val = round(price_val * stats["chars"] / 1000.0, 4)
+            except (ValueError, TypeError):
+                pass
+        if cost_val is not None:
+            cost_usd += cost_val
+        else:
+            cost_unknown = True
+        by_model.append({
+            "model": m,
+            "lines": stats["lines"],
+            "chars": stats["chars"],
+            "price": price_val if price_val is not None else price_raw,
+            "cost": cost_val,
+        })
+
+    return {
+        "lines": len(items),
+        "chars": total_chars,
+        "cost_usd": None if (cost_unknown and by_model) else (round(cost_usd, 4) if by_model else 0.0),
+        "by_model": by_model,
+        "problems": problems,
+    }
 
 
 if __name__ == "__main__":

@@ -2472,6 +2472,80 @@ def job_errors_dialog_shows_labelled_persian(proj, page):
     page.wait_for_selector("dialog.ask", state="hidden")
 
 
+@test
+def voice_validation_and_preflight_estimate_flow(proj, page):
+    """Cycle 018: Speakers panel shows warning + select with «دیگر…» fallback; confirm dialog appears before regen and Cancel sends no /api/regen request."""
+    # Setup speaker with incompatible voice (e.g. Gemini voice Erinome on ElevenLabs default model)
+    proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
+    story = proj.read("scenario/story.txt")
+    # Add a line for میمو in scene-01
+    story = story.replace("[IMG001]\n", "[IMG001]\nsay: میمو | سلام، صدای من توی این مدل نیست.\n")
+    open(os.path.join(proj.root, "scenario", "story.txt"), "w", encoding="utf-8").write(story)
+    page.reload()
+    page.wait_for_selector(".blk.on")
+
+    # 1. Check speakers panel warning and voice select
+    drawer(page, "spk")
+    page.wait_for_selector("#spk .vwarn.err")
+    warn_text = page.locator("#spk .vwarn.err:has-text('میمو')").text_content()
+    assert "میمو" in warn_text and "Erinome" in warn_text
+
+    # Verify select element exists with "دیگر…" option
+    mimo_sel = page.locator(".spcard:has-text('میمو') select[data-sv-sel]")
+    assert mimo_sel.count() == 1
+    assert mimo_sel.locator("option[value='__other__']").count() == 1
+
+    # Select "__other__" to reveal free-text input
+    mimo_sel.select_option("__other__")
+    mimo_inp = page.locator(".spcard:has-text('میمو') input[data-sv]")
+    assert mimo_inp.is_visible()
+
+    # Enter a custom voice and save
+    mimo_inp.fill("george")
+    mimo_inp.dispatch_event("change")
+    proj.wait("scenario/story.txt", "george")
+    undrawer(page)
+
+    # Change back to Erinome to test voice dialog warning and pre-flight confirm
+    proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
+    proj.wait("scenario/story.txt", "Erinome")
+    page.reload()
+    page.wait_for_selector(".blk.on")
+
+    # 2. Voice dialog shows warning above "ساخت صدا" button
+    vgen_btn = page.locator(".itw:has-text('میمو') [data-vgen]")
+    vgen_btn.click()
+    page.wait_for_selector("#dVoiceWarn:not([style*='display: none'])")
+    dlg_warn = page.locator("#dVoiceWarn").text_content()
+    assert "Erinome" in dlg_warn
+    page.click("dialog[data-kind='voice'] [data-dclose]")
+    page.wait_for_selector("dialog[data-kind='voice']", state="hidden")
+
+    # 3. Confirm dialog before regen and Cancel sends no request
+    regen_calls = []
+    page.on("request", lambda r: regen_calls.append(r.url) if "/api/regen" in r.url else None)
+
+    # Click scene regen
+    page.click("section[data-scene='scene-01'] [data-regen] >> nth=0")
+    page.wait_for_selector("dialog.ask[open]")
+    askmsg = page.locator("dialog.ask .askmsg").text_content()
+    assert "خط" in askmsg and "حرف" in askmsg
+    assert "رد می‌شود" in askmsg or "نادیده" in askmsg
+
+    # Click Cancel -> no /api/regen request sent
+    page.click("dialog.ask [data-ask=cancel]")
+    page.wait_for_selector("dialog.ask", state="hidden")
+    assert len(regen_calls) == 0
+
+    # Click scene regen again and Confirm -> /api/regen is sent
+    page.click("section[data-scene='scene-01'] [data-regen] >> nth=0")
+    page.wait_for_selector("dialog.ask[open]")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_selector("dialog.ask", state="hidden")
+    page.wait_for_timeout(300)
+    assert len(regen_calls) == 1
+
+
 def main():
     global UPDATE
     ap = argparse.ArgumentParser()

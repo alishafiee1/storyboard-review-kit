@@ -20,6 +20,12 @@ import {
   voiceOpts
 } from './core.js';
 import {
+  bindSpeakerVoiceControls,
+  confirmEstimate,
+  renderVoiceProblems,
+  speakerVoiceControl
+} from './voicecheck.js';
+import {
   render,
   toneKnown,
   unknownTones
@@ -57,7 +63,7 @@ export function speakersTab() {
   const mark = tn => (tn.tests || {})[dm] || '';
   const speakerCard = (s, i) => `<div class="spcard">
       <div class="srow"><input type="color" value="${ s.color }" data-sc="${ i }" aria-label="رنگ"><span class="st"><b>${ esc(s.name) }</b><small class="muted">${ used[s.name] || 0 } خط</small></span></div>
-      <div class="srow">${ haveVoices ? `<select data-sv="${ i }" aria-label="صدا">${ voiceOpts(dm, s.voice) }</select><button type="button" class="outline" data-smp="${ i }">نمونه</button>` : `<input type="text" list="voicel" value="${ esc(s.voice) }" placeholder="صدا (مثلاً george)" data-sv="${ i }" aria-label="صدا">` }</div>
+      <div class="srow">${ speakerVoiceControl(s, i, dm, haveVoices) }</div>
       <div class="srow"><input type="text" list="tonel" maxlength="40" value="${ esc(s.tone || '') }" placeholder="لحن پیش‌فرض" aria-label="لحن پیش‌فرض" data-st="${ i }" class="${ toneKnown(s.tone) ? '' : 'unk' }" style="direction:rtl"></div>
       ${ toneKnown(s.tone) ? '' : `<div class="vwarn">لحن «${ esc(s.tone) }» تعریف نشده و برچسبی نمی‌فرسته. <button type="button" class="quiet" data-addtone="${ esc(s.tone) }">افزودن به لحن‌ها</button></div>` }
     </div>`;
@@ -76,6 +82,7 @@ export function speakersTab() {
       <p class="muted vhint">صدای هر گوینده از فهرست این مدل میاد؛ عوض‌کردنش صدای اون گوینده رو «کهنه» می‌کنه.</p>
     </section>
     <section class="vsec"><h4>گوینده‌ها</h4>
+      ${ renderVoiceProblems(S.P.voice_problems || (S.P.tts && S.P.tts.voice_problems) || []) }
       ${ (S.P.speakers || []).map(speakerCard).join('') }
       ${ unknown.map(n => `<div class="vwarn">گوینده‌ی «${ esc(n) }» توی فهرست نیست (${ used[n] } خط). <button type="button" class="quiet" data-addspk="${ esc(n) }">افزودن با رنگ و صدای خودکار</button></div>`).join('') }
     </section>
@@ -93,6 +100,10 @@ export function speakersTab() {
   $$('#spk [data-regen-all]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {
+      if (!(await confirmEstimate({ actionLabel: 'ساخت همه' }))) {
+        b.disabled = false;
+        return;
+      }
       await api('/api/regen', {});
       pollJob();
     } catch (e) {
@@ -174,12 +185,12 @@ export function speakersTab() {
       fail(e);
     }
   });
-  $$('#spk [data-sv]').forEach(c => c.onchange = async () => {
-    const s = S.P.speakers[+c.dataset.sv];
+  bindSpeakerVoiceControls($('#spk'), async (idx, voiceVal) => {
+    const s = S.P.speakers[+idx];
     try {
       await api('/api/speaker', {
         name: s.name,
-        voice: c.value.trim()
+        voice: voiceVal
       });
       await reload();
     } catch (e) {
@@ -187,8 +198,15 @@ export function speakersTab() {
     }
   });
   $$('#spk [data-smp]').forEach(b => b.onclick = () => {
-    const s = S.P.speakers[+b.dataset.smp], sel = $(`#spk [data-sv="${ b.dataset.smp }"]`);
-    sample(dm, sel ? sel.value : s.voice, b);
+    const s = S.P.speakers[+b.dataset.smp];
+    const sel = $(`#spk select[data-sv-sel="${ b.dataset.smp }"]`);
+    const inp = $(`#spk input[data-sv="${ b.dataset.smp }"]`);
+    let v = s.voice;
+    if (sel && sel.value !== '__other__')
+      v = sel.value;
+    else if (inp && inp.value)
+      v = inp.value.trim();
+    sample(dm, v, b);
   });
   $$('#spk [data-dm]').forEach(c => c.onchange = async () => {
     try {

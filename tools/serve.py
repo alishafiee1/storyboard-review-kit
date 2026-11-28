@@ -65,6 +65,17 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._json(200, dict(kitsettings.get(), watching=WATCHING[0]))
         if p == "/api/job":
             return self._json(200, JOB)
+        if p == "/api/tts/estimate":
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            d = {}
+            for k in ("scene", "image", "id", "model", "book"):
+                if k in q and q[k]:
+                    d[k] = q[k][0]
+            if "langs" in q:
+                d["langs"] = [lg.strip() for val in q["langs"] for lg in val.split(",") if lg.strip()]
+            import tts
+            with LOCK:
+                return self._json(200, tts.estimate(d))
         if p.startswith("/api/flow/"):
             res = flow_api.handle_get(p)
             if res is None or (isinstance(res, dict) and res.get("error") == "not found"):

@@ -14,6 +14,10 @@ import {
   pollJob,
   voiceUrl
 } from './core.js';
+import {
+  confirmEstimate,
+  getLineVoiceWarning
+} from './voicecheck.js';
 /* Pop-up dialogs: the voice manager of one line (choose, listen, archive, make another), the reference attacher and the scene editor.
    Nothing is deleted: «archive» moves a file into an archive folder and «restore» moves it back. */
 let DLG = null;
@@ -97,13 +101,28 @@ function openVoiceDialog(sid, iid) {
       };
       return `<div class="dlang"><b>${ lg === 'fa' ? 'فارسی' : 'English' }</b>` + (v.names.length ? v.names.map(n => `<div class="vrow"><label><input type="radio" name="vp-${ lg }" data-dpick="${ lg }" value="${ esc(n) }"${ n === v.chosen ? ' checked' : '' }> <bdi dir="ltr">${ esc(n) }</bdi>${ n === v.chosen ? ' <small class="okm">انتخاب‌شده</small>' : '' }</label><button class="b" data-dplay="${ esc(voiceUrl(v, lg, iid, n)) }">▶</button><button class="b" data-darch="${ lg }" data-n="${ esc(n) }">آرشیو</button></div>`).join('') : '<div class="none">هنوز صدایی ساخته نشده.</div>') + (v.archived && v.archived.length ? `<details><summary>آرشیو (${ v.archived.length })</summary>${ v.archived.map(a => `<div class="vrow"><bdi dir="ltr">${ esc(a.name) }</bdi><button class="b" data-dplay="${ esc(a.src) }">▶</button><button class="b" data-drest="${ lg }" data-n="${ esc(a.name) }">برگردان</button></div>`).join('') }</details>` : '') + `</div>`;
     };
+    const curModel = sc.model || TT().default;
+    const initialWarn = getLineVoiceWarning(curModel, it.sp);
     return `<h3>صدای این خط</h3><p class="dq">${ esc(it.sp) }: ${ esc(it.fa) }</p>${ langs.map(rows).join('') }<hr>
       <div class="dgen"><label>مدل: <select id="dmodel">${ modelOpts(sc.model || TT().default, false, hintFor(sc, it.sp)) }</select></label>
       ${ langs.map(lg => `<label><input type="checkbox" data-dlg="${ lg }" checked> ${ lg === 'fa' ? 'فارسی' : 'English' }</label>`).join('') }
+      <div id="dVoiceWarn" class="vwarn err"${ initialWarn ? '' : ' style="display:none"' }>${ esc(initialWarn) }</div>
       <button class="b pri" data-dmake="1">ساخت صدا</button> <span class="jobst" data-job="${ sid }"></span></div>
       <small>ساخت صدا هزینه داره (قیمت هر مدل کنار اسمشه). صدای تازه کنار قبلی‌ها می‌شینه و همون نهایی می‌شه؛ هیچ صدایی پاک نمی‌شه.</small>
       <div class="dbar"><button class="b" data-dclose="1">بستن</button></div>`;
   });
+  const selModel = DLG.el.querySelector('#dmodel');
+  const itObj = findItem(iid);
+  if (selModel && itObj) {
+    selModel.onchange = () => {
+      const w = getLineVoiceWarning(selModel.value, itObj.sp);
+      const wEl = DLG.el.querySelector('#dVoiceWarn');
+      if (wEl) {
+        wEl.textContent = w;
+        wEl.style.display = w ? 'block' : 'none';
+      }
+    };
+  }
   DLG.el.dataset.kind = 'voice';
   DLG.el.dataset.sid = sid;
   DLG.el.dataset.iid = iid;
@@ -231,14 +250,18 @@ export function boot_dialogs() {
       const langs = [...g.querySelectorAll('[data-dlg]:checked')].map(x => x.dataset.dlg);
       if (!langs.length)
         return askAlert('حداقل یه زبان انتخاب کن.');
-      api('/api/linevoice', {
-        scene: sid,
-        id: iid,
-        model: g.querySelector('#dmodel').value,
-        langs
-      }).then(() => {
-        t.disabled = true;
-        pollJob();
+      const chosenModel = g.querySelector('#dmodel').value;
+      confirmEstimate({ id: iid, model: chosenModel, langs, actionLabel: 'ساخت صدا' }).then(ok => {
+        if (!ok) return;
+        api('/api/linevoice', {
+          scene: sid,
+          id: iid,
+          model: chosenModel,
+          langs
+        }).then(() => {
+          t.disabled = true;
+          pollJob();
+        }).catch(fail);
       }).catch(fail);
     }
   });

@@ -239,8 +239,11 @@ export function pollJob() {
           redrawDialog();
         if (j.errors && j.errors.length)
           askAlert(formatJobErrors(j.errors), 'بعضی خط‌ها ساخته نشدن', true);
-        if (j.warnings && j.warnings.length)
-          askAlert(j.warnings.slice(0, 6).join('\n'), 'هشدار');
+        if (j.warnings && j.warnings.length) {
+          const uniqueWarns = Array.from(new Set(j.warnings.map(w => String(w || '').trim()).filter(Boolean)));
+          if (uniqueWarns.length)
+            askAlert(uniqueWarns.slice(0, 6).join('\n'), 'هشدار');
+        }
       }
     } catch (e) {
     }

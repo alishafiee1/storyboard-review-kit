@@ -7,19 +7,38 @@
       <p class="muted vhint">صدای هر گوینده از فهرست این مدل میاد؛ عوض‌کردنش صدای اون گوینده رو «کهنه» می‌کنه.</p>
     </section>
     <section class="vsec"><h4>گوینده‌ها</h4>
+      <div class="vwarn err"><b>گوینده «تست»:</b> مدل elevenlabs/eleven-v4-turbo صدای «aura-2-thalia-en» رو نداره؛ صدای گوینده رو عوض کن (۱ خط)</div>
       <div class="spcard">
       <div class="srow"><input type="color" value="#1565c0" data-sc="0" aria-label="رنگ"><span class="st"><b>راوی</b><small class="muted">2 خط</small></span></div>
-      <div class="srow"><select data-sv="0" aria-label="صدا"><option value="george" selected="">george</option><option value="charlie">charlie</option><option value="sarah">sarah</option></select><button type="button" class="outline" data-smp="0">نمونه</button></div>
+      <div class="srow"><div class="vsel-wrap" style="display:flex;flex-direction:column;width:100%;gap:4px">
+    <div style="display:flex;gap:6px;align-items:center;width:100%">
+      <select data-sv-sel="0" aria-label="صدا" style="flex:1"><option value="george" selected="">george</option><option value="charlie">charlie</option><option value="sarah">sarah</option><option value="__other__">دیگر…</option></select>
+      <button type="button" class="outline" data-smp="0">نمونه</button>
+    </div>
+    <input type="text" list="voicel" value="george" placeholder="صدا (مثلاً george)" data-sv="0" aria-label="صدا" style="display:none;width:100%">
+  </div></div>
       <div class="srow"><input type="text" list="tonel" maxlength="40" value="گرم و صمیمی" placeholder="لحن پیش‌فرض" aria-label="لحن پیش‌فرض" data-st="0" class="" style="direction:rtl"></div>
       
     </div><div class="spcard">
       <div class="srow"><input type="color" value="#ef6c00" data-sc="1" aria-label="رنگ"><span class="st"><b>علی</b><small class="muted">1 خط</small></span></div>
-      <div class="srow"><select data-sv="1" aria-label="صدا"><option value="george">george</option><option value="charlie" selected="">charlie</option><option value="sarah">sarah</option></select><button type="button" class="outline" data-smp="1">نمونه</button></div>
+      <div class="srow"><div class="vsel-wrap" style="display:flex;flex-direction:column;width:100%;gap:4px">
+    <div style="display:flex;gap:6px;align-items:center;width:100%">
+      <select data-sv-sel="1" aria-label="صدا" style="flex:1"><option value="george">george</option><option value="charlie" selected="">charlie</option><option value="sarah">sarah</option><option value="__other__">دیگر…</option></select>
+      <button type="button" class="outline" data-smp="1">نمونه</button>
+    </div>
+    <input type="text" list="voicel" value="charlie" placeholder="صدا (مثلاً george)" data-sv="1" aria-label="صدا" style="display:none;width:100%">
+  </div></div>
       <div class="srow"><input type="text" list="tonel" maxlength="40" value="کنجکاو" placeholder="لحن پیش‌فرض" aria-label="لحن پیش‌فرض" data-st="1" class="" style="direction:rtl"></div>
       
     </div><div class="spcard">
       <div class="srow"><input type="color" value="#8e24aa" data-sc="2" aria-label="رنگ"><span class="st"><b>تست</b><small class="muted">1 خط</small></span></div>
-      <div class="srow"><select data-sv="2" aria-label="صدا"><option value="george">george</option><option value="charlie">charlie</option><option value="sarah">sarah</option><option value="aura-2-thalia-en" selected="">aura-2-thalia-en (توی این مدل نیست)</option></select><button type="button" class="outline" data-smp="2">نمونه</button></div>
+      <div class="srow"><div class="vsel-wrap" style="display:flex;flex-direction:column;width:100%;gap:4px">
+    <div style="display:flex;gap:6px;align-items:center;width:100%">
+      <select data-sv-sel="2" aria-label="صدا" style="flex:1"><option value="george">george</option><option value="charlie">charlie</option><option value="sarah">sarah</option><option value="aura-2-thalia-en" selected="">aura-2-thalia-en (خارج از فهرست)</option><option value="__other__">دیگر…</option></select>
+      <button type="button" class="outline" data-smp="2">نمونه</button>
+    </div>
+    <input type="text" list="voicel" value="aura-2-thalia-en" placeholder="صدا (مثلاً george)" data-sv="2" aria-label="صدا" style="display:none;width:100%">
+  </div></div>
       <div class="srow"><input type="text" list="tonel" maxlength="40" value="عصبانی" placeholder="لحن پیش‌فرض" aria-label="لحن پیش‌فرض" data-st="2" class="unk" style="direction:rtl"></div>
       <div class="vwarn">لحن «عصبانی» تعریف نشده و برچسبی نمی‌فرسته. <button type="button" class="quiet" data-addtone="عصبانی">افزودن به لحن‌ها</button></div>
     </div>
@@ -40,7 +59,10 @@
       <div class="srow act"><button type="button" class="outline" data-tsmp="surprised">نمونه</button><button type="button" class="quiet" data-tmark="surprised:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="surprised:bad">کار نمی‌کنه</button><button type="button" class="quiet" data-tdel="surprised">حذف</button></div></div><div class="tnrow"><div class="srow"><span class="st"><b>کنجکاو</b><bdi class="tg" dir="ltr">[curious]</bdi></span><span class="tag">تست نشده</span></div>
       <div class="srow act"><button type="button" class="outline" data-tsmp="curious">نمونه</button><button type="button" class="quiet" data-tmark="curious:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="curious:bad">کار نمی‌کنه</button><button type="button" class="quiet" data-tdel="curious">حذف</button></div></div><div class="tnrow"><div class="srow"><span class="st"><b>متفکر</b><bdi class="tg" dir="ltr">[thoughtful]</bdi></span><span class="tag">تست نشده</span></div>
       <div class="srow act"><button type="button" class="outline" data-tsmp="thoughtful">نمونه</button><button type="button" class="quiet" data-tmark="thoughtful:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="thoughtful:bad">کار نمی‌کنه</button><button type="button" class="quiet" data-tdel="thoughtful">حذف</button></div></div><div class="tnrow"><div class="srow"><span class="st"><b>عادی</b><small class="muted">بدون برچسب (چیزی نمی‌فرسته)</small></span></div>
-      <div class="srow act"><button type="button" class="quiet" data-tdel="neutral">حذف</button></div></div>
+      <div class="srow act"><button type="button" class="quiet" data-tdel="neutral">حذف</button></div></div><div class="tnrow"><div class="srow"><span class="st"><b>گیج</b><bdi class="tg" dir="ltr">[confused]</bdi></span><span class="tag">تست نشده</span></div>
+      <div class="srow act"><button type="button" class="outline" data-tsmp="confused">نمونه</button><button type="button" class="quiet" data-tmark="confused:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="confused:bad">کار نمی‌کنه</button><button type="button" class="quiet" data-tdel="confused">حذف</button></div></div><div class="tnrow"><div class="srow"><span class="st"><b>طعنه</b><bdi class="tg" dir="ltr">[sarcastic]</bdi></span><span class="tag">تست نشده</span></div>
+      <div class="srow act"><button type="button" class="outline" data-tsmp="sarcastic">نمونه</button><button type="button" class="quiet" data-tmark="sarcastic:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="sarcastic:bad">کار نمی‌کنه</button><button type="button" class="quiet" data-tdel="sarcastic">حذف</button></div></div><div class="tnrow"><div class="srow"><span class="st"><b>با صدای کمی بلندتر</b><bdi class="tg" dir="ltr">[loudly]</bdi></span><span class="tag">تست نشده</span></div>
+      <div class="srow act"><button type="button" class="outline" data-tsmp="loud">نمونه</button><button type="button" class="quiet" data-tmark="loud:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="loud:bad">کار نمی‌کنه</button><button type="button" class="quiet" data-tdel="loud">حذف</button></div></div>
       <div class="tnadd"><b>افزودن لحن</b>
         <input id="tnfa" type="text" maxlength="30" placeholder="اسم فارسی، مثلاً غمگین" aria-label="اسم لحن" style="direction:rtl">
         <input id="tntag" type="text" dir="ltr" maxlength="32" placeholder="[sad]  (خالی = بدون برچسب)" aria-label="برچسب انگلیسی" spellcheck="false">

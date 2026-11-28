@@ -177,7 +177,7 @@ function sceneModel(sc) {
     const s = (S.P.speakers || []).find(x => x.name === n);
     return s && !m.voices.some(v => v.name === s.voice);
   }) : [];
-  return `<button class="quiet" data-regen="${ sc.id }" ${ bad.length ? 'disabled title="اول صدای گوینده‌ها رو با مدل پیش‌فرض جور کن"' : '' }>${ ic('speaker') }ساخت صدای این صحنه</button><span class="jobst" data-job="${ sc.id }"></span>${ bad.length ? `<span class="bad">مدل پیش‌فرض صدای ${ bad.map(esc).join('، ') } رو نداره</span>` : '' }`;
+  return `<button class="quiet" data-regen="${ sc.id }">${ ic('speaker') }ساخت صدای این صحنه</button><span class="jobst" data-job="${ sc.id }"></span>${ bad.length ? `<span class="bad">مدل پیش‌فرض صدای ${ bad.map(esc).join('، ') } رو نداره</span>` : '' }`;
 }
 /* a folder like «1-mimo-white-head» is shown as the title «mimo white head» with the muted label «اپیزود ۱» */
 const nameParts = () => {

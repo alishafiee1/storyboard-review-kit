@@ -29,11 +29,43 @@ DEFAULT_TONES = [
     dict(id="playful", fa="شوخ", match=["بازیگوش"], tag="[playfully]"),
     dict(id="mysterious", fa="مرموز", match=["رازآلود"], tag="[mysteriously]"),
     dict(id="scared", fa="ترسیده", match=["ترس"], tag="[scared]"),
-    dict(id="surprised", fa="با تعجب", match=["متعجب", "تعجب"], tag="[surprised]"),
+    dict(id="surprised", fa="با تعجب", match=["متعجب", "تعجب", "شوکه"], tag="[surprised]"),
     dict(id="curious", fa="کنجکاو", match=["پرسشی"], tag="[curious]"),
     dict(id="thoughtful", fa="متفکر", match=["فکور"], tag="[thoughtful]"),
-    dict(id="neutral", fa="عادی", match=["توصیفی", "طبیعی", "صمیمی", "گرم"], tag=""),
+    dict(id="neutral", fa="عادی", match=["توصیفی", "طبیعی", "صمیمی", "گرم", "خسته", "همدل"], tag=""),
+    dict(id="confused", fa="گیج", match=[], tag="[confused]"),
+    dict(id="sarcastic", fa="طعنه", match=[], tag="[sarcastic]"),
+    dict(id="loud", fa="با صدای کمی بلندتر", match=[], tag="[loudly]"),
 ]
+
+BUILTIN_SYNONYMS = {
+    "surprised": ["شوکه"],
+    "neutral": ["خسته", "همدل"],
+}
+BUILTIN_EXTRA_TONES = [
+    dict(id="confused", fa="گیج", match=[], tag="[confused]"),
+    dict(id="sarcastic", fa="طعنه", match=[], tag="[sarcastic]"),
+    dict(id="loud", fa="با صدای کمی بلندتر", match=[], tag="[loudly]"),
+]
+
+
+def _merge_defaults_in_memory(cfg):
+    """Merge missing built-in tones and synonyms in memory without saving to disk."""
+    tones = cfg.setdefault("tones", [])
+    have_ids = {t.get("id") for t in tones if isinstance(t, dict)}
+    for extra in BUILTIN_EXTRA_TONES:
+        if extra["id"] not in have_ids:
+            tones.append(dict(extra, tests={}))
+            have_ids.add(extra["id"])
+    for t in tones:
+        if not isinstance(t, dict):
+            continue
+        tid = t.get("id")
+        if tid in BUILTIN_SYNONYMS:
+            t.setdefault("match", [])
+            for syn in BUILTIN_SYNONYMS[tid]:
+                if syn not in t["match"] and syn != t.get("fa"):
+                    t["match"].append(syn)
 
 
 def load_key():
@@ -123,9 +155,11 @@ def load_config():
     with LOCK:
         if os.path.exists(CONFIG):
             try:
-                cfg = json.load(open(CONFIG, encoding="utf-8"))
+                with open(CONFIG, encoding="utf-8") as f:
+                    cfg = json.load(f)
                 for k, empty in (("models", {}), ("voices", {}), ("tones", [])):
                     cfg.setdefault(k, empty)
+                _merge_defaults_in_memory(cfg)
                 return cfg
             except ValueError as e:
                 raise ValueError("voices/voice-config.json خراب است (%s)؛ درستش کن یا پاکش کن تا دوباره ساخته شود" % e)
@@ -154,8 +188,10 @@ def tones_for_page():
 
 def match_tones(text, cfg=None):
     """Tones whose Persian name or alias appears in the text, in the order they appear."""
+    cfg = cfg or load_config()
+    _merge_defaults_in_memory(cfg)
     text, found = text or "", []
-    for i, t in enumerate((cfg or load_config())["tones"]):
+    for i, t in enumerate(cfg["tones"]):
         pos = [text.find(w) for w in [t["fa"]] + list(t.get("match", [])) if w and w in text]
         if pos:
             found.append((min(pos), i, t))
@@ -177,10 +213,16 @@ def model_takes_tags(model, cfg=None):
     return t == "yes" or (t != "no" and model.startswith(TAG_PREFIX))
 
 
-def known_voice(model, voice):
+def catalog_has_voices(model, cfg=None):
+    """True if the catalog knows any voices for this model."""
+    vs = (cfg or load_config()).get("voices", {}).get(model) or {}
+    return bool(vs)
+
+
+def known_voice(model, voice, cfg=None):
     """'' when fine or unknown, else a text: the config lists voices for this model and the voice is not among them."""
-    vs = load_config()["voices"].get(model) or {}
-    return "" if not vs or voice in vs else "مدل %s صدای «%s» را ندارد" % (model, voice)
+    vs = (cfg or load_config()).get("voices", {}).get(model) or {}
+    return "" if not vs or voice in vs else "مدل %s صدای «%s» رو نداره؛ صدای گوینده رو عوض کن" % (model, voice)
 
 
 def mark_test(model=None, voice=None, tone=None, result="", tags=None):
