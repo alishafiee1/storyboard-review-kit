@@ -71,7 +71,7 @@ function runAsk(html, onOpen, valFn) {
       onOpen(dlg);
   });
 }
-export const askAlert = (msg, title = 'توجه') => runAsk(`<h3>${ esc(title) }</h3><p class="askmsg">${ esc(msg) }</p><div class="dbar"><span class="sp"></span><button type="button" class="b pri" data-ask="ok">باشه</button></div>`, d => d.querySelector('[data-ask=ok]').focus());
+export const askAlert = (msg, title = 'توجه', isHtml = false) => runAsk(`<h3>${ esc(title) }</h3><div class="askmsg" dir="rtl">${ isHtml ? msg : esc(msg) }</div><div class="dbar"><span class="sp"></span><button type="button" class="b pri" data-ask="ok">باشه</button></div>`, d => d.querySelector('[data-ask=ok]').focus());
 export const askConfirm = (msg, okLabel = 'تأیید') => runAsk(`<p class="askmsg">${ esc(msg) }</p><div class="dbar"><span class="sp"></span><button type="button" class="quiet" data-ask="cancel">انصراف</button><button type="button" class="b pri" data-ask="ok">${ esc(okLabel) }</button></div>`, d => d.querySelector('[data-ask=ok]').focus());
 export const askPrompt = (msg, def = '', {placeholder = '', chips = []} = {}) => runAsk(`<p class="askmsg">${ esc(msg) }</p><input type="text" value="${ esc(def) }" placeholder="${ esc(placeholder) }" autocomplete="off">${ chips.length ? `<div class="askchips">${ chips.map(c => `<button type="button" class="chip" data-askchip="${ esc(c) }">${ esc(c) }</button>`).join('') }</div>` : '' }<div class="dbar"><span class="sp"></span><button type="button" class="quiet" data-ask="cancel">انصراف</button><button type="button" class="b pri" data-ask="ok">ثبت</button></div>`, d => {
   const i = d.querySelector('input');
@@ -177,6 +177,42 @@ export async function sample(model, voice, btn) {
     btn.textContent = t;
   }
 }
+export function formatJobErrors(errors) {
+  const seen = new Set();
+  const unique = [];
+  for (const e of errors) {
+    const s = String(e || '').trim();
+    if (s && !seen.has(s)) {
+      seen.add(s);
+      unique.push(s);
+    }
+  }
+  const maxItems = 6;
+  const shown = unique.slice(0, maxItems);
+  const rem = unique.length - maxItems;
+  const formatLine = err => {
+    const m = err.match(/^([A-Za-z0-9_.-]+)\s*\(([^)]+)\):\s*(.+)$/);
+    if (m) {
+      const [, id, lang, rest] = m;
+      const paren = rest.match(/^(.*?)\s*(\([^)]*[A-Za-z][^)]*\))$/);
+      if (paren) {
+        return `<div><bdi dir="ltr">${ esc(id) }</bdi> (${ esc(lang) }): ${ esc(paren[1]) } <bdi dir="auto">${ esc(paren[2]) }</bdi></div>`;
+      }
+      const colon = rest.match(/^(.*?:\s*)([A-Za-z0-9_ -]+)$/);
+      if (colon) {
+        return `<div><bdi dir="ltr">${ esc(id) }</bdi> (${ esc(lang) }): ${ esc(colon[1]) }<bdi dir="auto">${ esc(colon[2]) }</bdi></div>`;
+      }
+      return `<div><bdi dir="ltr">${ esc(id) }</bdi> (${ esc(lang) }): ${ esc(rest) }</div>`;
+    }
+    return `<div dir="auto"><bdi>${ esc(err) }</bdi></div>`;
+  };
+  let html = shown.map(formatLine).join('');
+  if (rem > 0) {
+    html += `<div>و ${ fa(rem) } مورد دیگر</div>`;
+  }
+  return html;
+}
+
 let JOBT = null;
 export function pollJob() {
   if (JOBT)
@@ -190,7 +226,7 @@ export function pollJob() {
     if (on)
       jp.textContent = j.total ? `صدا: ${ fa(j.done) }/${ fa(j.total) }…` : 'در حال ساخت صدا…';
   };
-  JOBT = setInterval(async () => {
+  const tick = async () => {
     try {
       const j = await (await fetch('/api/job')).json();
       syncPill(j);
@@ -201,14 +237,16 @@ export function pollJob() {
         await reload();
         if (typeof redrawDialog === 'function')
           redrawDialog();
-        if (j.errors.length)
-          askAlert(j.errors.slice(0, 6).join('\n'), 'بعضی خط‌ها ساخته نشدن');
+        if (j.errors && j.errors.length)
+          askAlert(formatJobErrors(j.errors), 'بعضی خط‌ها ساخته نشدن', true);
         if (j.warnings && j.warnings.length)
           askAlert(j.warnings.slice(0, 6).join('\n'), 'هشدار');
       }
     } catch (e) {
     }
-  }, 2000);
+  };
+  tick();
+  JOBT = setInterval(tick, 2000);
 }
 /* copy text to the clipboard (a plain textarea when the browser does not allow the clipboard API); resolves when done */
 export function copyText(t) {

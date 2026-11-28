@@ -2406,6 +2406,72 @@ def flow_panel_menu_and_controls(proj, page):
     page.wait_for_function("!document.querySelector('#flowModal')?.open")
 
 
+@test
+def job_errors_dialog_shows_labelled_persian(proj, page):
+    """When /api/job returns errors, the alert dialog shows labelled Persian lines with line ID, language, RTL layout, and bdi wrapping."""
+    mock_errors = [
+        "IMG001_1 (فارسی): کلید OpenRouter نامعتبره یا تنظیم نشده (Invalid API key)",
+        "IMG001_2 (انگلیسی): درخواست رد شد: invalid voice model",
+        "IMG001_1 (فارسی): کلید OpenRouter نامعتبره یا تنظیم نشده (Invalid API key)",
+        "IMG002_1 (فارسی): اعتبار حساب OpenRouter تموم شده",
+        "IMG002_2 (فارسی): محدودیت تعداد درخواست؛ بعداً دوباره امتحان کن",
+        "IMG003_1 (فارسی): سرویس صدا موقتاً در دسترس نیست",
+        "IMG003_2 (انگلیسی): اتصال به سرویس صدا برقرار نشد",
+        "IMG004_1 (فارسی): خطای اضافی هفتم",
+    ]
+
+    def handle_job_route(route):
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({
+                "state": "failed",
+                "scene": "scene-01",
+                "done": 7,
+                "total": 7,
+                "errors": mock_errors,
+                "warnings": []
+            })
+        )
+
+    page.route("**/api/job", handle_job_route)
+    page.evaluate("() => { import('./tools/ui/core.js').then(m => m.pollJob()); }")
+
+    page.wait_for_selector("dialog.ask[open]")
+    dialog = page.locator("dialog.ask[open]")
+    assert dialog.count() == 1
+
+    assert "بعضی خط‌ها ساخته نشدن" in dialog.locator("h3").text_content()
+
+    askmsg = dialog.locator(".askmsg")
+    assert askmsg.get_attribute("dir") == "rtl"
+    content = askmsg.text_content()
+
+    assert "IMG001_1" in content
+    assert "فارسی" in content
+    assert "کلید OpenRouter نامعتبره یا تنظیم نشده" in content
+    assert "IMG001_2" in content
+    assert "انگلیسی" in content
+    assert "درخواست رد شد" in content
+    assert "اعتبار حساب OpenRouter تموم شده" in content
+    assert "محدودیت تعداد درخواست" in content
+    assert "سرویس صدا موقتاً در دسترس نیست" in content
+
+    # Deduplication & overflow: 7 unique errors -> 6 shown + "و ۱ مورد دیگر"
+    assert "و ۱ مورد دیگر" in content or "و 1 مورد دیگر" in content
+    assert "خطای اضافی هفتم" not in content
+
+    # Verify <bdi> elements exist for bidirectional text safety
+    bdis = askmsg.locator("bdi")
+    assert bdis.count() >= 2
+    bdi_texts = [bdis.nth(i).text_content() for i in range(bdis.count())]
+    assert any("IMG001_1" in t for t in bdi_texts)
+
+    # Click OK to dismiss dialog
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_selector("dialog.ask", state="hidden")
+
+
 def main():
     global UPDATE
     ap = argparse.ArgumentParser()

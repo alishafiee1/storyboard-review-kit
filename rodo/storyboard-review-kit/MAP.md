@@ -27,6 +27,7 @@
 - [001-flow-sync-skeleton-dryrun](cycles/001-flow-sync-skeleton-dryrun/card.rodo.md) — فاز A: اسکلت همگام‌ساز Flow و اجرای آزمایشی (dry-run)
 - [014-flow-batch-submit-refs](cycles/014-flow-batch-submit-refs/card.rodo.md) — فاز B: ارسال دسته‌ای پرامپت‌ها و اتصال مراجع با نام
 - [016-flow-ui-panel-selfheal](cycles/016-flow-ui-panel-selfheal/card.rodo.md) — فاز D: پنل کاربری در بازبینی و خودترمیمی خطاها
+- [017-tts-reliability](cycles/017-tts-reliability/card.rodo.md) — پایداری و تاب‌آوری ساخت گفتار و تبدیل متن به صدا (TTS)
 
 ## لغوشده
 

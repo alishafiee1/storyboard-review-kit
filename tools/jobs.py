@@ -7,6 +7,7 @@ from edits import pick_made, stale_lines
 
 
 JOB = dict(state="idle", scene="", done=0, total=0, errors=[], warnings=[])
+LANG_NAMES = {"fa": "فارسی", "en": "انگلیسی"}
 
 
 def api_refresh(d):
@@ -52,12 +53,17 @@ def regen_job(scene="", image="", book="story"):
                 todo.append((lg, want, [i for i in spoken_lines(lg, book=book) if i["id"] in want]))
         JOB["total"] = sum(len(items) for _, _, items in todo)
 
-        def tick(id_, st):
-            JOB["done"] += 1
-            if st.startswith("FAILED"):
-                JOB["errors"].append(f"{id_}: {st[7:]}")
         bpath = book_path(book)
         for lg, want, items in todo:
+            lang_lbl = LANG_NAMES.get(lg, lg)
+
+            def tick(id_, st, _lbl=lang_lbl, _lg=lg):
+                JOB["done"] += 1
+                if st.startswith("FAILED"):
+                    msg = st[7:].strip()
+                    JOB["errors"].append(f"{id_} ({_lbl}): {msg}")
+                    JOB.setdefault("error_items", []).append({"id": id_, "lang": _lg, "message": msg})
+
             res = tts.make(items, lg, force=True, on_done=tick, warnings=JOB["warnings"]) if items else {}
             pick_made(items, res, lg)
             ok = want - {i for i, st in res.items() if st.startswith("FAILED")}
@@ -68,7 +74,9 @@ def regen_job(scene="", image="", book="story"):
                 write_lines(bpath, lines)
         JOB["state"] = "failed" if JOB["errors"] else "done"
     except Exception as e:  # the page must always get an end state
-        JOB["errors"].append(str(e)[:150])
+        err_str = str(e)[:150]
+        JOB["errors"].append(err_str)
+        JOB.setdefault("error_items", []).append({"id": "", "lang": "", "message": err_str})
         JOB["state"] = "failed"
 
 
@@ -103,6 +111,7 @@ def api_regen(d):
         raise ValueError("یک بازسازی دیگر در حال انجام است")
     shown = scene or next((s["id"] for s in story_scenes(book=book) for b in s["blocks"] if any(im["id"] == image for im in b["images"])), "")  # progress shows next to this scene
     JOB.update(state="running", scene=shown, done=0, total=0, errors=[], warnings=[])
+    JOB.pop("error_items", None)
     threading.Thread(target=regen_job, args=(scene, image, book), daemon=True).start()
     return {"ok": True}
 
@@ -117,16 +126,23 @@ def line_voice_job(id_, langs, model, book="story"):
                 todo.append((lg, its))
         JOB["total"] = sum(len(x) for _, x in todo)
 
-        def tick(i, st):
-            JOB["done"] += 1
-            if st.startswith("FAILED"):
-                JOB["errors"].append(f"{i}: {st[7:]}")
         for lg, its in todo:
+            lang_lbl = LANG_NAMES.get(lg, lg)
+
+            def tick(i, st, _lbl=lang_lbl, _lg=lg):
+                JOB["done"] += 1
+                if st.startswith("FAILED"):
+                    msg = st[7:].strip()
+                    JOB["errors"].append(f"{i} ({_lbl}): {msg}")
+                    JOB.setdefault("error_items", []).append({"id": i, "lang": _lg, "message": msg})
+
             res = tts.make(its, lg, force=True, on_done=tick, warnings=JOB["warnings"])
             pick_made(its, res, lg)  # the voice just made is the chosen one; it is a new file next to the older takes
         JOB["state"] = "failed" if JOB["errors"] else "done"
     except Exception as e:
-        JOB["errors"].append(str(e)[:150])
+        err_str = str(e)[:150]
+        JOB["errors"].append(err_str)
+        JOB.setdefault("error_items", []).append({"id": "", "lang": "", "message": err_str})
         JOB["state"] = "failed"
 
 
@@ -141,6 +157,7 @@ def api_linevoice(d):
     if JOB["state"] == "running":
         raise ValueError("یک ساخت صدای دیگه در حال انجام است")
     JOB.update(state="running", scene=scene, done=0, total=0, errors=[], warnings=[])
+    JOB.pop("error_items", None)
     threading.Thread(target=line_voice_job, args=(id_, langs, model, book), daemon=True).start()
     return {"ok": True}
 

@@ -5,7 +5,7 @@ Voice = the line's speaker (speaker: line at the top of scenario/story.txt); mod
 The page's «بازسازی صدا» button calls make(); from a terminal:
   python tools/tts.py fa|en [id ...]       (existing files are skipped unless TTS_FORCE=1)
 Key: OPENROUTER_API_KEY (environment or .env). Do not use google/gemini-3.8-*-tts for Persian: it reads Persian wrongly (tested)."""
-import concurrent.futures as cf, json, os, secrets, subprocess, sys, threading, time, urllib.error, urllib.request, wave
+import concurrent.futures as cf, json, os, re, secrets, socket, subprocess, sys, threading, time, urllib.error, urllib.request, wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kitcore import ROOT  # noqa: E402
@@ -18,6 +18,118 @@ from voices import load_key  # noqa: E402
 PCM_ONLY = ("google/", "heygen/")  # these models answer raw 24 kHz pcm, the others answer mp3
 # A line's tone (Persian words from story.txt) becomes up to two audio tags in front of the English text, e.g. «[whispers] ...».
 # The tones, their tags and which models take tags all live in voices/voice-config.json (see tools/voices.py).
+
+_sleep = time.sleep
+
+
+class TTSException(RuntimeError):
+    """Exception carrying an HTTP status code (or None) and a user-facing Persian message."""
+
+    def __init__(self, code, message, raw=None, retry_after=None):
+        super().__init__(message)
+        self.code = code
+        self.status_code = code
+        self.message = message
+        self.raw = raw
+        self.retry_after = retry_after
+
+
+def get_workers(workers=None):
+    """Worker count clamped to 1..3, defaulting to 3, overridable by TTS_WORKERS env var."""
+    w = 3 if workers is None else workers
+    env_w = os.environ.get("TTS_WORKERS")
+    if env_w is not None and str(env_w).strip():
+        try:
+            w = int(str(env_w).strip())
+        except (ValueError, TypeError):
+            pass
+    try:
+        w = int(w)
+    except (ValueError, TypeError):
+        w = 3
+    return max(1, min(3, w))
+
+
+def is_valid_audio(data, pcm=False):
+    """Sensible check: reject mp3 only if < 1000 bytes or lacks MPEG frame sync / ID3;
+    reject PCM if < 0.1 s (4800 bytes at 24 kHz 16-bit mono)."""
+    if not data or not isinstance(data, (bytes, bytearray)):
+        return False
+    if pcm:
+        return len(data) >= 4800
+    if len(data) < 1000:
+        return False
+    if data.startswith(b"ID3"):
+        return True
+    limit = min(len(data) - 1, 4096)
+    for i in range(limit):
+        if data[i] == 0xFF:
+            b2 = data[i + 1]
+            if (b2 & 0xE0) == 0xE0 and (b2 & 0x18) != 0x08 and (b2 & 0x06) != 0x00:
+                return True
+    return False
+
+
+def parse_error_response(status_code, body_bytes, key=None):
+    """Parse OpenRouter JSON error responses into short Persian messages by status.
+    Never includes the API key. Truncates raw message to <= 80 chars as secondary detail."""
+    raw_detail = ""
+    if body_bytes:
+        try:
+            parsed = json.loads(body_bytes.decode("utf-8", "ignore"))
+            if isinstance(parsed, dict) and "error" in parsed:
+                err_obj = parsed["error"]
+                if isinstance(err_obj, dict):
+                    raw_detail = str(err_obj.get("message") or "")
+                elif isinstance(err_obj, str):
+                    raw_detail = err_obj
+            elif isinstance(parsed, dict) and "message" in parsed:
+                raw_detail = str(parsed["message"])
+        except Exception:
+            raw_detail = body_bytes.decode("utf-8", "ignore")
+
+    if key and key in raw_detail:
+        raw_detail = raw_detail.replace(key, "[REDACTED]")
+    raw_detail = re.sub(r"Bearer\s+[A-Za-z0-9_.-]+", "Bearer [REDACTED]", raw_detail)
+    raw_detail = re.sub(r"sk-or-[A-Za-z0-9_.-]+", "[REDACTED]", raw_detail)
+
+    raw_detail = " ".join(raw_detail.split()).strip()
+    if len(raw_detail) > 80:
+        raw_detail = raw_detail[:77] + "..."
+
+    if status_code == 401:
+        base = "کلید OpenRouter نامعتبره یا تنظیم نشده"
+    elif status_code == 402:
+        base = "اعتبار حساب OpenRouter تموم شده"
+    elif status_code == 429:
+        base = "محدودیت تعداد درخواست؛ بعداً دوباره امتحان کن"
+    elif status_code == 400:
+        return f"درخواست رد شد: {raw_detail}" if raw_detail else "درخواست رد شد"
+    elif status_code is not None and 500 <= status_code < 600:
+        base = "سرویس صدا موقتاً در دسترس نیست"
+    elif status_code is None:
+        base = "اتصال به سرویس صدا برقرار نشد"
+    else:
+        base = f"خطای سرویس صدا ({status_code})"
+
+    if raw_detail:
+        return f"{base} ({raw_detail})"
+    return base
+
+
+def is_transient_error(e):
+    """Determine whether an error should be retried (HTTP 429, 5xx, or network/timeout)."""
+    if isinstance(e, TTSException):
+        if e.code == 429:
+            return True
+        if e.code is not None and 500 <= e.code < 600:
+            return True
+        if e.code is None and "اتصال" in e.message:
+            return True
+        return False
+    if isinstance(e, (urllib.error.URLError, TimeoutError, socket.timeout)):
+        return True
+    return False
 
 
 def style_text(text, tone, lang, model, warn=None):
@@ -36,25 +148,45 @@ def synth(model, voice, text, key):
     """Returns mp3 bytes."""
     pcm = model.startswith(PCM_ONLY)
     body = {"model": model, "input": text, "voice": voice, "response_format": "pcm" if pcm else "mp3"}
-    req = urllib.request.Request("https://openrouter.ai/api/v1/audio/speech", data=json.dumps(body).encode("utf-8"),
-                                 headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/audio/speech",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+    )
     try:
         with urllib.request.urlopen(req, timeout=240) as r:
             data = r.read()
     except urllib.error.HTTPError as e:
-        raise RuntimeError("HTTP %s %s" % (e.code, e.read().decode("utf-8", "ignore")[:120]))
-    if len(data) < 4800:
-        raise RuntimeError("empty audio")
+        retry_after = e.headers.get("Retry-After") if hasattr(e, "headers") and e.headers else None
+        body = e.read() if hasattr(e, "read") else b""
+        msg = parse_error_response(e.code, body, key=key)
+        raise TTSException(e.code, msg, raw=body, retry_after=retry_after)
+    except urllib.error.URLError as e:
+        raise TTSException(None, "اتصال به سرویس صدا برقرار نشد", raw=str(e))
+    except (socket.timeout, TimeoutError) as e:
+        raise TTSException(None, "اتصال به سرویس صدا برقرار نشد", raw=str(e))
+
+    if not is_valid_audio(data, pcm=pcm):
+        raise TTSException(None, "صوت دریافتی خالی یا نامعتبر است")
     if not pcm:
         return data
-    tmp = "%s.%d.wav" % (os.path.join(ROOT, "audio", "_tmp"), os.getpid())
-    with wave.open(tmp, "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
+
+    tmp_dir = os.path.join(ROOT, "audio")
+    os.makedirs(tmp_dir, exist_ok=True)
+    tmp = os.path.join(tmp_dir, f"_tmp_{os.getpid()}_{threading.get_ident()}_{secrets.token_hex(6)}.wav")
     try:
-        return subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-codec:a", "libmp3lame", "-q:a", "4", "-f", "mp3", "-"],
-                              check=True, capture_output=True).stdout
+        with wave.open(tmp, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(data)
+        return subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-codec:a", "libmp3lame", "-q:a", "4", "-f", "mp3", "-"],
+            check=True, capture_output=True
+        ).stdout
     finally:
-        os.remove(tmp)
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 
 TSV_LOCK = threading.Lock()
@@ -90,7 +222,7 @@ def voice_problem(model, voice):
     return voices.known_voice(model, voice)
 
 
-def make(items, lang, force=False, workers=4, on_done=None, warnings=None):
+def make(items, lang, force=False, workers=None, on_done=None, warnings=None):
     """items = spoken_lines() entries. Returns {id: 'ok' | 'cached' | 'FAILED ...'}. Unknown tones are appended (once each) to warnings."""
     warnings = warnings if warnings is not None else []
 
@@ -104,35 +236,68 @@ def make(items, lang, force=False, workers=4, on_done=None, warnings=None):
     os.makedirs(out_dir, exist_ok=True)
     result = {}
     idx = audio_index(lang)  # read the folder once, not once per line
+    max_w = get_workers(workers)
 
     def one(it):
-        rid = secrets.token_hex(4)  # every take is a new version: IMG045-1_ab12cd34.mp3, nothing is overwritten or archived
-        mp3 = os.path.join(out_dir, "%s_%s.mp3" % (it["id"], rid))
-        if not force and made_by(out_dir, lang, it["id"], it["model"], idx):
-            return it["id"], "cached"
-        if not key:
-            return it["id"], "FAILED no key"
-        bad = voice_problem(it["model"], it["voice"])
-        if bad:
-            return it["id"], "FAILED " + bad
-        err = ""
-        for attempt in range(4):
-            try:
-                data = synth(it["model"], it["voice"], style_text(it["spoken"], it.get("tone", ""), lang, it["model"], warn), key)
-                tmp = mp3 + ".tmp"
-                open(tmp, "wb").write(data)
-                os.replace(tmp, mp3)
-                log_voice(out_dir, os.path.basename(mp3), it)
-                it["variant"] = rid  # the page's choice for this line: pick_made() writes it under the line
-                return it["id"], "ok"
-            except (urllib.error.URLError, RuntimeError, TimeoutError, subprocess.CalledProcessError) as e:
-                err = str(e)[:100]
-                if "HTTP 4" in err:  # a rejected request will not get better by retrying
-                    break
-                time.sleep(3 * (attempt + 1))
-        return it["id"], "FAILED " + err
+        try:
+            rid = secrets.token_hex(4)  # every take is a new version: IMG045-1_ab12cd34.mp3, nothing is overwritten or archived
+            mp3 = os.path.join(out_dir, "%s_%s.mp3" % (it["id"], rid))
+            if not force and made_by(out_dir, lang, it["id"], it["model"], idx):
+                return it["id"], "cached"
+            if not key:
+                return it["id"], "FAILED کلید OpenRouter نامعتبره یا تنظیم نشده"
+            bad = voice_problem(it["model"], it["voice"])
+            if bad:
+                return it["id"], "FAILED " + bad
 
-    with cf.ThreadPoolExecutor(max_workers=workers) as ex:
+            err = ""
+            for attempt in range(4):
+                try:
+                    data = synth(it["model"], it["voice"], style_text(it["spoken"], it.get("tone", ""), lang, it["model"], warn), key)
+                    tmp = mp3 + ".tmp"
+                    with open(tmp, "wb") as f:
+                        f.write(data)
+                    os.replace(tmp, mp3)
+                    log_voice(out_dir, os.path.basename(mp3), it)
+                    it["variant"] = rid  # the page's choice for this line: pick_made() writes it under the line
+                    return it["id"], "ok"
+                except TTSException as e:
+                    err = e.message
+                    if not is_transient_error(e) or attempt == 3:
+                        return it["id"], "FAILED " + err
+                    delay = 2 ** (attempt + 1)
+                    if e.retry_after is not None:
+                        try:
+                            delay = max(delay, float(e.retry_after))
+                        except (ValueError, TypeError):
+                            pass
+                    delay = min(delay, 30.0)
+                    _sleep(delay)
+                except (urllib.error.URLError, TimeoutError, socket.timeout) as e:
+                    err = "اتصال به سرویس صدا برقرار نشد"
+                    if attempt == 3:
+                        return it["id"], "FAILED " + err
+                    delay = min(2 ** (attempt + 1), 30.0)
+                    _sleep(delay)
+                except FileNotFoundError as e:
+                    if (getattr(e, "filename", None) and "ffmpeg" in str(e.filename).lower()) or "ffmpeg" in str(e).lower():
+                        return it["id"], "FAILED ffmpeg نصب نیست"
+                    return it["id"], f"FAILED فایل پیدا نشد: {e}"
+                except subprocess.CalledProcessError as e:
+                    err_out = e.stderr.decode("utf-8", "ignore") if hasattr(e, "stderr") and e.stderr else str(e)
+                    err_brief = " ".join(err_out.split())[:80]
+                    return it["id"], f"FAILED خطای ffmpeg: {err_brief}"
+                except OSError as e:
+                    return it["id"], f"FAILED خطای فایل: {e}"
+                except ValueError as e:
+                    return it["id"], f"FAILED {e}"
+                except Exception as e:
+                    return it["id"], f"FAILED {e}"
+            return it["id"], "FAILED " + err
+        except Exception as e:
+            return it["id"], f"FAILED {e}"
+
+    with cf.ThreadPoolExecutor(max_workers=max_w) as ex:
         for id_, st in ex.map(one, items):
             result[id_] = st
             if on_done:
