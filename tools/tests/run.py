@@ -554,7 +554,7 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 13 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 14 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
     assert labels[:3] == ["فهرست صحنه‌ها", "فیلتر و جست‌وجو", "نسخه‌ها و آرشیو"] and "کپی پرامپت‌های دسته" in labels
     drawer(page, "refs")
@@ -2780,6 +2780,32 @@ def job_errors_dialog_shows_labelled_persian(proj, page):
     # Click OK to dismiss dialog
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_selector("dialog.ask", state="hidden")
+
+
+@test
+def named_text_backup_and_restore(proj, page):
+    """The drawer's «نسخه‌های ذخیره» saves the texts under a name and puts them back; an archived picture's placeholder offers to take it out of the archive."""
+    saved = story_bytes(proj)
+    drawer(page, "backups")
+    page.fill("#bkName", "پیش از تست")
+    page.click("[data-bksave]")
+    page.wait_for_function("document.querySelectorAll('#pBackups [data-bkrest]').length===1")
+    assert proj.api("/api/addimage", {"after": "IMG001"})[0] == 200 and story_bytes(proj) != saved
+    page.reload()
+    page.wait_for_selector("#menuBtn")
+    drawer(page, "backups")
+    page.click("#pBackups [data-bkrest]")
+    page.click("[data-ask=ok]")
+    page.wait_for_function("document.querySelectorAll('#pBackups [data-bkrest]').length===2")
+    assert story_bytes(proj) == saved
+    assert "پیش از بازگردانی" in page.inner_text("#pBackups")
+    undrawer(page)
+    assert proj.api("/api/archive", {"kind": "image", "id": "IMG003", "name": "IMG003_sea.png"})[0] == 200
+    page.reload()
+    at(page, "IMG003")
+    ph = "figure.shot[data-id=IMG003] .ph"
+    page.wait_for_selector(ph)
+    assert "این تصویر آرشیو است" in page.inner_text(ph) and "بیرون آوردن از آرشیو" in page.inner_text(ph)
 
 
 @test

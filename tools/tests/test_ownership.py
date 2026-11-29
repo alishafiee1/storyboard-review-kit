@@ -270,7 +270,7 @@ class Snapshots(unittest.TestCase):
 
     def test_structural_endpoints_are_the_ones_that_keep_a_snapshot(self):
         import api
-        self.assertEqual(api.STRUCTURAL, {"/api/add", "/api/delete", "/api/addimage", "/api/addscene", "/api/scenemove", "/api/sceneoff", "/api/move", "/api/scenemark", "/api/moveline", "/api/imagebulk", "/api/assign", "/api/refsseed", "/api/delslot", "/api/picarchive", "/api/picrestore"})
+        self.assertEqual(api.STRUCTURAL, {"/api/add", "/api/delete", "/api/addimage", "/api/addscene", "/api/scenemove", "/api/sceneoff", "/api/move", "/api/scenemark", "/api/moveline", "/api/imagebulk", "/api/assign", "/api/refsseed", "/api/delslot", "/api/picarchive", "/api/picrestore", "/api/backuprestore"})
         self.assertIn("/api/undo", api.ROUTES)
 
     def test_moveline_joins_structural_snapshots(self):

@@ -5,7 +5,7 @@ from kitcore import BOOK_RULES, LANGS, ROOT, STORY, VOICE_LIST, VPROMPTS, book_p
 from story import default_model, parse_prompts, parse_speakers, story_scenes
 from media import loose_images, archived_images, archived_voices, audio_index, audio_url, image_state, refs_triage, scan_inbox, scan_images, scan_refs, scan_videos, video_for
 from jobs import JOB
-import history, watch, picstore
+import history, watch, picstore, backups
 
 
 def get_voice_problems(story_lines=None, book="story", cfg=None):
@@ -103,5 +103,5 @@ def project(book="story"):
     parch = [dict(id=e["id"], title=e.get("title", ""), scene=e.get("scene", ""), time=e.get("time", ""), src=(images.get(e["id"], {}).get("versions") or [{}])[0].get("src")) for e in picstore.archived_pictures(lines)] if book == "story" else []
     unplaced = [u for u in unplaced if u["id"] not in {a["id"] for a in parch}]
     probs = get_voice_problems(story_lines, book=book, cfg=voices.load_config())
-    return dict(name=os.path.basename(ROOT), scenes=scenes, unplaced=unplaced, parchive=parch, loose=[l for l in loose_images() if not any(re.match(a["id"] + r"\b|" + a["id"] + "_", l["name"]) for a in parch)] if book == "story" else [], refs=refs, speakers=parse_speakers(story_lines), voices=VOICE_LIST, voice_problems=probs, inbox=scan_inbox(), triage=refs_triage(), imports=watch.recent_imports(n=20), history=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.entries(book=book)], redo=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.redo_entries(book=book)],
+    return dict(name=os.path.basename(ROOT), scenes=scenes, unplaced=unplaced, parchive=parch, backups=backups.list_backups(), loose=[l for l in loose_images() if not any(re.match(a["id"] + r"\b|" + a["id"] + "_", l["name"]) for a in parch)] if book == "story" else [], refs=refs, speakers=parse_speakers(story_lines), voices=VOICE_LIST, voice_problems=probs, inbox=scan_inbox(), triage=refs_triage(), imports=watch.recent_imports(n=20), history=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.entries(book=book)], redo=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.redo_entries(book=book)],
                 tts=dict(default=dm, catalog=cat, tones=voices.tones_for_page(), job=JOB, voice_problems=probs, **voices.status()), time=datetime.datetime.now().isoformat(timespec="seconds"))

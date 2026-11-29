@@ -90,3 +90,17 @@ def picrestore(d):
             at -= 1
     lines[at:at] = e["lines"]
     write_lines(path, lines)
+
+
+@route("/api/backup")
+def backup_save(d):
+    """save a named text backup {name} of scenario + prompts (no images/audio)."""
+    import backups
+    return dict(ok=True, id=backups.save(str(d.get("name") or "")))
+
+
+@route("/api/backuprestore", snapshot=True)
+def backup_restore(d):
+    """put a text backup {id} back; the current texts are saved first as «پیش از بازگردانی»."""
+    import backups
+    return backups.restore(d.get("id"))
