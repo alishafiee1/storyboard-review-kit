@@ -29,6 +29,7 @@ import {
   drawerRefresh,
   filterLabel,
   openDrawer,
+  redo,
   undo
 } from './drawer.js';
 /* The scrolling list of pictures: navigation, the top bar's numbers, the transport under the picture, auto-play, keyboard and start-up. */
@@ -442,6 +443,7 @@ export function boot_player() {
     }
   });
   $('#bUndo').onclick = () => undo(false);
+  $('#bRedoEdit').onclick = () => redo(false);
   $('#fltChip').onclick = () => {
     S.filter = 'all';
     S.q = '';
@@ -466,6 +468,20 @@ export function boot_player() {
       return;
     e.preventDefault();
     undo(false);
+  });
+  /* Ctrl+Shift+Z or Ctrl+Y = redo, with the same guards */
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.altKey || !(e.code === 'KeyZ' && e.shiftKey || e.code === 'KeyY' && !e.shiftKey))
+      return;
+    const t = e.target;
+    if ([
+        'SELECT',
+        'TEXTAREA',
+        'INPUT'
+      ].includes(t.tagName) || t.isContentEditable || document.querySelector('dialog[open]'))
+      return;
+    e.preventDefault();
+    redo(false);
   });
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey)

@@ -40,6 +40,11 @@ def undone_dir(book="story"):
     return os.path.join(root, ".kit", "undone")
 
 
+def redo_dir(book="story"):
+    """.kit/redo (.kit/redo-refs): what undo() took away, next to the history folder."""
+    return os.path.join(os.path.dirname(history_dir(book)), "redo-refs" if book == "refs" else "redo")
+
+
 def book_file(book="story"):
     import kitcore
     if book == "refs":
@@ -81,9 +86,9 @@ def keep_out_of_git(folder):
         open(mark, "w", encoding="utf-8", newline="\n").write("# snapshots are a safety net on this computer, not part of the project\n*\n")
 
 
-def entries(book="story"):
+def entries(book="story", d=None):
     """[{id, label, time, after}] oldest first (id = file name without .txt)."""
-    d = history_dir(book)
+    d = d or history_dir(book)
     out = []
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         m = NAME.match(f)
@@ -96,6 +101,10 @@ def trim(folder):
     names = sorted(f for f in os.listdir(folder) if f.endswith(".txt"))
     for f in names[:-KEEP]:
         os.remove(os.path.join(folder, f))
+
+
+def redo_entries(book="story"):
+    return entries(book, redo_dir(book))
 
 
 def stamp():
@@ -115,6 +124,10 @@ def record(label, before, book="story"):
         keep_out_of_git(d)
         write_bytes(os.path.join(d, name), before)
         trim(d)
+        rd = redo_dir(book)  # a new edit ends the redo line
+        for f in os.listdir(rd) if os.path.isdir(rd) else []:
+            if NAME.match(f):
+                os.remove(os.path.join(rd, f))
     except OSError:  # the edit itself is already saved: a full disk or a locked folder must not turn it into an error
         return None
     return name[:-4]
@@ -141,11 +154,54 @@ def undo(expect=None, force=False, book="story"):
         keep_out_of_git(u)
         write_bytes(os.path.join(u, "%s_%s.txt" % (stamp(), digest(now))), now)
         trim(u)
+    rd = redo_dir(book)
+    keep_out_of_git(rd)
+    rpath = os.path.join(rd, "%s_%s_%s.txt" % (stamp(), last["label"], digest(data)))
+    write_bytes(rpath, now if now is not None else b"")
+    trim(rd)
+    try:
+        put_back(book, data)
+    except Exception:
+        if os.path.exists(rpath):
+            os.remove(rpath)
+        raise
+    os.remove(path)
+    return dict(id=last["id"], label=last["label"], time=last["time"])
+
+
+def put_back(book, data):
     bf = book_file(book)
     if not data and book == "refs":
         if os.path.exists(bf):
             os.remove(bf)
     else:
         write_bytes(bf, data)
+
+
+def redo(expect=None, force=False, book="story"):
+    """Take back the newest undo: the file must still be the state that undo produced (else Conflict unless force)."""
+    ents = redo_entries(book)
+    if not ents:
+        raise ValueError("چیزی برای دوباره انجام دادن نیست")
+    last = ents[-1]
+    if expect and expect != last["id"]:
+        raise Conflict("آخرین برگرداندن عوض شده؛ صفحه را دوباره بارگذاری کن.")
+    now = read_bytes(book)
+    cur = now if now is not None else b""
+    if digest(cur) != last["after"] and not force:
+        raise Conflict("فایل بعد از برگرداندن دوباره عوض شده (در صفحه یا بیرون از آن)؛ اگه می‌خوای باز هم انجام شود، با force بفرست.")
+    path = os.path.join(redo_dir(book), last["id"] + ".txt")
+    data = open(path, "rb").read()
+    d = history_dir(book)
+    keep_out_of_git(d)
+    hpath = os.path.join(d, "%s_%s_%s.txt" % (stamp(), last["label"], digest(data)))
+    write_bytes(hpath, cur)
+    trim(d)
+    try:
+        put_back(book, data)
+    except Exception:
+        if os.path.exists(hpath):
+            os.remove(hpath)
+        raise
     os.remove(path)
     return dict(id=last["id"], label=last["label"], time=last["time"])

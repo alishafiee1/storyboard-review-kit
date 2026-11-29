@@ -233,6 +233,8 @@ function buildVers() {
 function buildUndo() {
   const h = [...S.P.history || []].reverse().slice(0, 10), t = x => `${ x.slice(9, 11) }:${ x.slice(11, 13) }:${ x.slice(13, 15) }`;
   $('#pUndo').innerHTML = h.length ? `<p class="muted">آخرین تغییرهای ساختاری (افزودن، حذف، جابه‌جایی). «برگردان» فایل را بایت‌به‌بایت به حالت پیش از آخرین تغییر برمی‌گردونه.</p><ol class="hist">${ h.map((x, i) => `<li${ i ? '' : ' class="sel"' }><span>${ esc(HLABEL[x.label] || x.label) }</span><bdi dir="ltr" class="c">${ fa(t(x.time)) }</bdi></li>`).join('') }</ol><button type="button" class="outline" data-undo="1">${ ic('undo') }برگردان آخرین تغییر</button>` : '<p class="muted">چیزی برای برگرداندن نیست.</p>';
+  if ((S.P.redo || []).length)
+    $('#pUndo').insertAdjacentHTML('beforeend', `<button type="button" class="outline" data-redo="1">${ ic('redo2') }دوباره انجام بده</button>`);
 }
 export async function undo(force) {
   const h = S.P.history || [];
@@ -249,6 +251,27 @@ export async function undo(force) {
     if (!force && /force/.test(e.message)) {
       if (await askConfirm(e.message + '\n\nباز هم برگردد؟', 'برگردان'))
         return undo(true);
+    } else {
+      fail(e);
+      await reload();
+    }
+  }
+}
+export async function redo(force) {
+  const h = S.P.redo || [];
+  if (!h.length)
+    return;
+  try {
+    const r = await api('/api/redo', {
+      id: h[h.length - 1].id,
+      force
+    });
+    toast('دوباره: ' + (HLABEL[r.redone.label] || r.redone.label));
+    await reload();
+  } catch (e) {
+    if (!force && /force/.test(e.message)) {
+      if (await askConfirm(e.message + '\n\nباز هم انجام شود؟', 'دوباره انجام بده'))
+        return redo(true);
     } else {
       fail(e);
       await reload();
@@ -501,6 +524,8 @@ export function drawerRefresh() {
   const bu = $('#bUndo');
   bu.disabled = !(P.history || []).length;
   bu.title = bu.disabled ? 'چیزی برای برگرداندن نیست' : 'برگردان آخرین تغییر ساختاری (Ctrl+Z)';
+  const br = $('#bRedoEdit');
+  br.disabled = !(P.redo || []).length;
   const byKey = Object.fromEntries(ROWS.map(r => [r[0], r]));
   const rowHtml = ([k, i, t]) => `<button type="button" class="drow${ k === PANEL ? ' sel' : '' }" data-panel="${ k }">${ ic(i) }<span class="rt">${ t }</span><span class="trail">${ trail[k] || '' }</span></button>`;
   $('#dmenu').innerHTML = GROUPS.map(([g, keys]) => `<div class="dgrp">${ g }</div>` + keys.map(k => rowHtml(byKey[k])).join('')).join('');
@@ -581,6 +606,8 @@ export function boot_drawer() {
     }
     else if (d.undo)
       undo(false);
+    else if (d.redo)
+      redo(false);
     else if (d.batch)
       copyBatch(d.batch);
   });

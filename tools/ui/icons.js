@@ -31,6 +31,7 @@ const P = {
   restore: '<path d="M4 7h16v3H4zM5 10v9h14v-9M12 16v-4M10 14l2-2 2 2"/>',
   help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.4 2.4 0 014.8 0c0 1.6-2.4 1.9-2.4 3.4M12 16.6h.01"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6"/>',
+  redo2: '<path d="M15.5 6.5L20 11l-4.5 4.5"/><path d="M19.5 11H9a4.5 4.5 0 000 9h4"/>',
   undo: '<path d="M8.5 6.5L4 11l4.5 4.5"/><path d="M4.5 11H15a4.5 4.5 0 010 9h-4"/>',
   batch: '<rect x="8" y="4" width="12" height="12"/><path d="M4 8v12h12"/>',
   inbox: '<path d="M4 13l2.5-8h11L20 13v6H4z"/><path d="M4 13h5l1 2.5h4l1-2.5h5"/>',

@@ -73,6 +73,13 @@ def undo(d):
     return dict(ok=True, undone=history.undo(str(d["id"]) if d.get("id") else None, bool(d.get("force")), book=book))
 
 
+@route("/api/redo")
+def redo(d):
+    """take back the last undo (only while the file is still the state that undo produced, or with `force`)"""
+    book = req_book(d)
+    return dict(ok=True, redone=history.redo(str(d["id"]) if d.get("id") else None, bool(d.get("force")), book=book))
+
+
 @route("/api/image")
 def image(d):
     """one picture: status, note, edit advice (fx), stale flag, chosen version (pick), set aside (off)"""

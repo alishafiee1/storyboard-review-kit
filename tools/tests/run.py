@@ -1355,6 +1355,37 @@ def undo_after_a_page_edit(proj, page):
 
 
 @test
+def redo_after_undo_buttons_and_keys(proj, page):
+    """A structural edit, then undo / redo from the buttons and the keys; keys are ignored inside a text box."""
+    orig = story_bytes(proj)
+    assert proj.api("/api/addimage", {"scene": "scene-01"})[0] == 200
+    edited = story_bytes(proj)
+    assert edited != orig
+    page.reload()
+    page.wait_for_selector("#bUndo:not([disabled])")
+    assert page.locator("#bRedoEdit").is_disabled()
+    page.click("#bUndo")
+    page.wait_for_selector("#bRedoEdit:not([disabled])")
+    assert story_bytes(proj) == orig
+    page.click("#bRedoEdit")
+    page.wait_for_selector("#bRedoEdit[disabled]")
+    assert story_bytes(proj) == edited
+    page.locator("body").press("Control+z")
+    page.wait_for_selector("#bRedoEdit:not([disabled])")
+    assert story_bytes(proj) == orig
+    page.locator("body").press("Control+Shift+z")
+    page.wait_for_selector("#bRedoEdit[disabled]")
+    assert story_bytes(proj) == edited
+    page.click("#bUndo")
+    page.wait_for_selector("#bRedoEdit:not([disabled])")
+    drawer(page, "filter")
+    page.focus("#q")
+    page.keyboard.press("Control+y")
+    page.wait_for_timeout(400)
+    assert story_bytes(proj) == orig and page.locator("#bRedoEdit").is_enabled()
+
+
+@test
 def regen_makes_only_the_stale_lines(proj, page):
     """Making voices works per stale line: all of them, or only the lines of one picture. A made line loses its flag, the others keep theirs
     (the old scene-level flag is moved onto the lines first). The network is faked here."""
