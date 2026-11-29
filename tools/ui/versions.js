@@ -473,6 +473,14 @@ export function boot_versions() {
           pop.innerHTML = moreHtml(m, sc);
           pop.hidden = false;
           pact.setAttribute('aria-expanded', 'true');
+          pop.style.maxHeight = '';
+          pop.style.overflowY = '';
+          const barEl = document.querySelector('#bar');
+          const limit = (barEl ? barEl.getBoundingClientRect().bottom : 0) + 8;
+          if (pop.getBoundingClientRect().top < limit) {
+            pop.style.maxHeight = Math.max(80, pact.getBoundingClientRect().top - 6 - limit) + 'px';
+            pop.style.overflowY = 'auto';
+          }
         }
       }
     }

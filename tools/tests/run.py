@@ -893,13 +893,13 @@ def image_menu_has_archive_copy_items(proj, page):
     page.keyboard.press("Escape")
     for w, h in ((390, 844), (1280, 800)):
         page.set_viewport_size({"width": w, "height": h})
-        r = page.evaluate("""() => { const f = document.querySelector('.blk.on figure.shot'), b = f.querySelector('[data-pact=more]').getBoundingClientRect(), m = f.querySelector('.mount').getBoundingClientRect();
-          return {dl: b.left - m.left, dt: b.top - m.top, w: b.width, h: b.height} }""")
-        assert abs(r["dl"]) <= 12 and abs(r["dt"]) <= 12 and r["w"] >= 40 and r["h"] >= 40, (w, r)
+        r = page.evaluate("""() => { const f = document.querySelector('.blk.on figure.shot'), b = f.querySelector('[data-pact=more]').getBoundingClientRect(), fr = f.querySelector('.frame').getBoundingClientRect();
+          return {dl: b.left - fr.left, db: fr.bottom - b.bottom, w: b.width, h: b.height, tape: getComputedStyle(f.querySelector('.mount .tape.a')).display} }""")
+        assert abs(r["dl"]) <= 14 and abs(r["db"]) <= 14 and r["w"] >= 40 and r["h"] >= 40 and r["tape"] != "none", (w, r)
         more(page)
-        r = page.evaluate("""() => { const f = document.querySelector('.blk.on figure.shot'), n = f.nextElementSibling && f.nextElementSibling.matches('figure.shot') ? f.nextElementSibling : null, q = f.querySelector('.pop.menu').getBoundingClientRect(), it = f.querySelector('.pop.menu [role=menuitem]').getBoundingClientRect(), fr = n && n.querySelector('.frame').getBoundingClientRect();
-          return {hit: !!fr && q.left < fr.right && q.right > fr.left && q.top < fr.bottom && q.bottom > fr.top, iw: it.width, ih: it.height} }""")
-        assert not r["hit"] and r["iw"] > 0 and r["ih"] > 0, (w, r)
+        r = page.evaluate("""() => { const f = document.querySelector('.blk.on figure.shot'), n = f.nextElementSibling && f.nextElementSibling.matches('figure.shot') ? f.nextElementSibling : null, q = f.querySelector('.pop.menu').getBoundingClientRect(), it = f.querySelector('.pop.menu [role=menuitem]').getBoundingClientRect(), fr = n && n.querySelector('.frame').getBoundingClientRect(), b = f.querySelector('[data-pact=more]').getBoundingClientRect(), bar = document.querySelector('#bar');
+          return {up: q.bottom <= b.top + 1, top: q.top, barb: bar ? bar.getBoundingClientRect().bottom : 0, hit: !!fr && q.left < fr.right && q.right > fr.left && q.top < fr.bottom && q.bottom > fr.top, iw: it.width, ih: it.height} }""")
+        assert r["up"] and r["top"] >= r["barb"] and not r["hit"] and r["iw"] > 0 and r["ih"] > 0, (w, r)
         page.keyboard.press("Escape")
 
 

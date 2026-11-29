@@ -144,8 +144,11 @@ figure.shot {
 }
 
 .vq {
-  left:8px;
+  left:auto;
+  right:8px;
 }
+
+.vq:has(+ .vok) { right:40px; }
 
 .vok {
   right:8px;
@@ -1017,14 +1020,14 @@ dialog.archdlg .btns {
 /* the picture «⋯»: top-left of the paper mount (visual left), filled so it reads on any image */
 figure.shot { position:relative; }
 figure.shot:has(.mount > .mw .pop.menu:not([hidden])) { z-index:40; }
-.mount > .mw { position:absolute; left:4px; top:4px; z-index:35; }
+.mount > .mw { position:absolute; left:24px; bottom:24px; z-index:35; }
 .mount > .mw > .ib {
   width:44px; height:44px;
-  background:var(--paper-bright);
-  border:2px solid var(--ink);
+  background:color-mix(in srgb, var(--paper-bright) 90%, transparent);
+  border:1.5px solid var(--ink);
+  border-radius:3px 6px 4px 7px / 6px 3px 7px 4px;
   box-shadow:0 1px 3px rgba(42,39,35,.3);
 }
 .mount > .mw > .ib .ic { width:24px; height:24px; }
-.mount > .mw > .pop.menu { left:0; right:auto; max-width:calc(100vw - 24px); }
-.mount > .tape.a { display:none; }
+.mount > .mw > .pop.menu { top:auto; bottom:calc(100% + 6px); left:0; right:auto; max-width:calc(100vw - 24px); }
 .mount:has(.vmeta) .vmeta { max-width:calc(100% - 8px); }
