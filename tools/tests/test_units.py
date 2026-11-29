@@ -597,3 +597,23 @@ class RefsModeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PictureTitle(unittest.TestCase):
+    def test_title_set_change_remove(self):
+        ls = lines()
+        edits.patch_image(ls, "IMG001", note="n1", title="قهوهٔ صبح")
+        i = ls.index("[IMG001]")
+        self.assertIn("title: قهوهٔ صبح", ls[i + 1:i + 5])
+        snap = list(ls)
+        edits.patch_image(ls, "IMG001", title="قهوهٔ صبح")
+        self.assertEqual(ls, snap)
+        img = scene(ls, "scene-01")["blocks"][0]["images"][0]
+        self.assertEqual((img["title"], img["note"]), ("قهوهٔ صبح", "n1"))
+        edits.patch_image(ls, "IMG001", title="دیگر")
+        self.assertIn("title: دیگر", ls)
+        self.assertNotIn("title: قهوهٔ صبح", ls)
+        edits.patch_image(ls, "IMG001", title="")
+        self.assertFalse(any(l.startswith("title:") for l in ls))
+        self.assertEqual(scene(ls, "scene-01")["blocks"][0]["images"][0]["note"], "n1")
+        self.assertEqual(scene(ls, "scene-01")["blocks"][0]["images"][0]["title"], "")

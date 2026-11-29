@@ -890,6 +890,31 @@ def move_scenes(proj, page):
 
 
 @test
+def picture_title_shown_and_searchable(proj, page):
+    """A picture can have a human title (title: line); shown beside its id, kept when moved, found by search."""
+    at(page, "IMG001")
+    more(page)
+    page.click(".blk.on figure.shot [data-ititle]")
+    page.wait_for_selector("dialog.ask[open] input")
+    page.fill("dialog.ask input", "قهوهٔ صبح")
+    ask_ok(page)
+    st = proj.story()
+    assert "[IMG001]\n" in st and "title: قهوهٔ صبح" in st.split("[IMG001]")[1].split("[IMG002]")[0].split("say:")[0], st
+    page.wait_for_function("document.querySelector('.blk.on .idrow').innerText.includes('قهوهٔ صبح')")
+    assert "IMG001" in page.inner_text(".blk.on .idrow")
+    code, _ = proj.api("/api/move", {"ids": ["IMG001"], "after": "IMG002"})
+    assert code == 200
+    st = proj.story()
+    assert "[IMG001]" in st and "title: قهوهٔ صبح" in st
+    page.reload()
+    page.wait_for_selector(".blk")
+    drawer(page, "filter")
+    page.fill("#q", "صبح")
+    page.wait_for_timeout(200)
+    assert page.locator("#fopts [data-qf]:has-text('نام تصویر')").count() == 1
+
+
+@test
 def image_menu_has_archive_copy_items(proj, page):
     """The per-picture «⋯» menu lists set-aside, archive this version, archive of the picture, copy prompt and copy id; the counter stays on one line at 390px."""
     page.set_viewport_size({"width": 390, "height": 844})

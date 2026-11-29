@@ -1271,3 +1271,14 @@ dialog.gpick .btns {
 #foot > .monly {
   display:none;
 }
+
+.tile .tid, .tile .gid, .pktile .pid {
+  max-width:calc(100% - 12px);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.idrow .ititle-id {
+  font-size:.8em;
+  opacity:.65;
+}

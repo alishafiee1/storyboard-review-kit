@@ -206,7 +206,8 @@ export function moreHtml(m, sc) {
   if (!m || !sc)
     return '';
   const sid = sc.id, out = [];
-  out.push(`<div class="mhead">تصویر <bdi dir="ltr">${ esc(m.id) }</bdi></div>`);
+  out.push(m.title ? `<div class="mhead">${ esc(m.title) } (<bdi dir="ltr">${ esc(m.id) }</bdi>)</div>` : `<div class="mhead">تصویر <bdi dir="ltr">${ esc(m.id) }</bdi></div>`);
+  out.push(item('data-ititle="1"', 'نام تصویر…', '', 'pencil'));
   if (sid !== 'scene-00') {
     if (moveTarget(m.id, -1))
       out.push(item('data-imv="-1"', 'یک تصویر بالاتر', '', 'up'));
@@ -335,6 +336,14 @@ async function onItem(b) {
       const body = moveTarget(m.id, +d.imv);
       if (body)
         await api('/api/move', body);
+      await reload();
+    });
+  if (d.ititle)
+    return run(async () => {
+      const t = await askPrompt('نام این تصویر؟ (خالی = بدون نام)', m.title || '');
+      if (t === null || t === undefined)
+        return;
+      await api('/api/image', { id: m.id, title: t });
       await reload();
     });
   if (d.ipick)

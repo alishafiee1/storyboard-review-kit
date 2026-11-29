@@ -92,8 +92,13 @@ def image(d):
         if pick:
             pick = v["id"]  # the random id (or, for a version without one, the file name); a better quality file of it later changes nothing
             status = ""  # choosing a picture approves it (and clears an old «redo»)
+    title = d.get("title")
+    if title is not None:
+        title = " ".join(str(title).split())[:80]
+        if "|" in title:
+            raise ValueError("نام نباید | داشته باشد")
     patch_image(lines, id_, status, None if d.get("note") is None else str(d["note"])[:4000], d.get("stale"),
-                None if d.get("fx") is None else str(d["fx"])[:2000], pick, None if d.get("off") is None else bool(d["off"]), book=book)
+                None if d.get("fx") is None else str(d["fx"])[:2000], pick, None if d.get("off") is None else bool(d["off"]), book=book, title=title)
     write_lines(bpath, lines)
 
 

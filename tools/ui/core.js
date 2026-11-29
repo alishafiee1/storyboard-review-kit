@@ -124,6 +124,7 @@ export const SEARCH_FIELDS = [
   ['say', 'دیالوگ فارسی', ({ b }) => (b?.items || []).filter(i => i.k === 'say').map(i => i.fa)],
   ['en', 'ترجمهٔ انگلیسی', ({ b }) => its(b, i => i.en)],
   ['act', 'توضیح تصویر', ({ b }) => (b?.items || []).filter(i => i.k === 'act').map(i => i.fa)],
+  ['title', 'نام تصویر', ({m}) => [m?.title]],
   ['note', 'یادداشت', ({ m }) => [m?.note]],
   ['prompt', 'پرامپت تصویر', ({ m }) => [m?.prompt]],
   ['vprompt', 'پرامپت ویدیو', ({ m }) => [m?.vprompt]],
