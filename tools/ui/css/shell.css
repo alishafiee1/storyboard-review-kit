@@ -1232,6 +1232,7 @@ dialog.gpick h4 {
   justify-content:center;
 }
 
+.pktile[hidden] { display:none; }
 .pktile:hover:not(:disabled) {
   border-color:var(--accent);
 }

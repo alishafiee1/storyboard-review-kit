@@ -300,14 +300,14 @@ def assign(d):
             iid = add_image(lines, sid, book="story")
     else:
         raise ValueError("id یا یکی از scene و after و before لازم است")
-    _, rid, src, dst = assign_file(d.get("file"), iid)
+    _, rid, src, dst, copied = assign_file(d.get("file"), iid)
     try:
         patch_image(lines, iid, "", None, None, None, rid, None, book="story")
         write_lines(STORY, lines)
     except Exception:
-        os.replace(dst, src)
+        os.remove(dst) if copied else os.replace(dst, src)
         raise
-    log_assign(src, dst)
+    log_assign(src, dst, copied)
     return {"ok": True, "id": iid, "file": rid}
 
 

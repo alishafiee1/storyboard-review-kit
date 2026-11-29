@@ -1027,6 +1027,30 @@ def assign_loose_image_from_picker(proj, page):
 
 
 @test
+def pick_from_all_images_copies(proj, page):
+    d = os.path.join(proj.root, "images", "scenes", "b01")
+    os.makedirs(d, exist_ok=True)
+    src = os.path.join(d, "IMG001_hook_edfa6fe0.png")
+    open(src, "wb").write(png())
+    page.reload()
+    at(page, "IMG002")
+    page.click(".blk.on figure.shot[data-id=IMG002] [data-pact=more]")
+    page.click(".blk.on figure.shot[data-id=IMG002] [data-iassign]")
+    page.fill("#pkq", "IMG001")
+    page.wait_for_function("[...document.querySelectorAll('#pjGrid .pktile')].filter(b=>!b.hidden).length===1")
+    page.fill("#pkq", "zzzqqq")
+    page.wait_for_function("[...document.querySelectorAll('.pktile')].filter(b=>b.offsetParent!==null).length===0")
+    assert "چیزی پیدا نشد" in page.inner_text("#pkNone")
+    page.fill("#pkq", "IMG001")
+    page.wait_for_function("[...document.querySelectorAll('#pjGrid .pktile')].filter(b=>!b.hidden).length===1")
+    page.click("#pjGrid .pktile:not([hidden])")
+    proj.wait("scenario/story.txt", "pick:")
+    assert os.path.exists(src)
+    assert any(re.fullmatch(r"IMG002_[0-9a-f]{8}\.png", f) for f in os.listdir(d)), os.listdir(d)
+    page.wait_for_selector("figure.shot[data-id=IMG001] img")
+
+
+@test
 def add_scene(proj, page):
     at(page, "IMG001")
     smore(page)

@@ -294,17 +294,31 @@ export function openPicker(pos, open, target) {
     return;
   const un = S.P.unplaced || [], all = tiles(), dlg = document.createElement('dialog');
   dlg.className = 'dlg gpick';
-  const loose = (S.P.loose || []).map(f => `<button type="button" class="pktile" data-pk="file" data-file="${ esc(f.path) }" title="${ esc(f.name) }"><img src="${ esc(f.src) }" alt="" loading="lazy"><span class="pid" dir="ltr">${ esc(f.name) }</span></button>`).join('');
+  const loose = (S.P.loose || []).map(f => `<button type="button" class="pktile" data-pk="file" data-file="${ esc(f.path) }" data-key="${ esc((f.name + ' ' + f.path).toLowerCase()) }" title="${ esc(f.name) }"><img src="${ esc(f.src) }" alt="" loading="lazy"><span class="pid" dir="ltr">${ esc(f.name) }</span></button>`).join('');
   const looseH = loose ? `<h4>تصاویر آزاد (در پوشهٔ پروژه، وصل‌نشده)</h4><div class="pkgrid">${ loose }</div>` : target ? '<p class="muted">تصویر آزادی در پوشهٔ پروژه نیست</p>' : '';
+  const path = u => { try { return decodeURIComponent(String(u).split(/[?#]/)[0]); } catch { return String(u).split(/[?#]/)[0]; } };
+  const projH = target ? all.filter(t => t.m.src && t.m.id !== target).map(t => {
+    const nm = path(t.m.src).split('/').pop(), key = [t.m.id, t.m.title, nm, t.sc.title].join(' ').toLowerCase();
+    return `<button type="button" class="pktile" data-pk="file" data-file="${ esc(path(t.m.src)) }" data-key="${ esc(key) }" title="${ esc(nm) }"><img src="${ esc(t.m.src) }" alt="" loading="lazy"><span class="pid"${ t.m.title ? ' dir="auto"' : ' dir="ltr"' }>${ t.m.title ? esc(t.m.title) : t.m.id }</span></button>`;
+  }).join('') : '';
+  const pjH = projH ? `<h4>تصاویر پروژه</h4><div class="pkgrid" id="pjGrid">${ projH }</div>` : '';
+  const tgtH = target ? `<input id="pkq" type="search" placeholder="جست‌وجو با شناسه، نام یا نام فایل…" autocomplete="off"><p class="muted">تصویرِ یک تصویر دیگر کپی می‌شود و از آن برداشته نمی‌شود</p>${ pjH }${ loose ? looseH : '' }<p class="muted" id="pkNone" hidden>چیزی پیدا نشد</p>${ !pjH && !loose ? '<p class="muted">تصویری در پروژه نیست</p>' : '' }` : '';
   const unH = un.length ? '<h4>جا نگرفته‌ها</h4>' + un.map(u => `<button type="button" class="opt" data-pk="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" style="height:36px">` : '' }<span><bdi dir="ltr">${ u.id }</bdi></span><span class="c">${ u.src ? 'فایل دارد' : 'فقط پرامپت' }</span></button>`).join('') : '';
   const emptyH = S.book === 'refs' && !un.length && !target ? '<p class="muted">همهٔ رفرنس‌ها جا گرفته‌اند؛ تصویر تازه را در images/refs بگذار</p>' : '';
   const moveH = emptyH + `<h4>جابه‌جایی یک تصویر به اینجا</h4><div class="pkgrid" id="pkGrid">${ all.map(t => {
     const is00 = t.sc.id === 'scene-00';
     return `<button type="button" class="pktile" data-pk="move" data-id="${ t.m.id }" ${ is00 ? 'disabled title="تصویر تامبنیل جابه‌جا نمی‌شود"' : `title="${ esc(t.m.title ? t.m.title + ' · ' : '') }${ t.m.id } · صحنه ${ fa(sceneNo(t.sc)) }"` } aria-label="${ t.m.title ? t.m.title + ' · ' : '' }${ t.m.id }">${ t.m.src ? `<img src="${ esc(t.m.src) }" alt="" loading="lazy">` : `<span class="ph">${ t.m.id }</span>` }<span class="pid"${ t.m.title ? ' dir="auto"' : ' dir="ltr"' }>${ t.m.title ? esc(t.m.title) : t.m.id }</span></button>`;
   }).join('') }</div>`;
-  dlg.innerHTML = `<h3>${ target ? 'انتخاب از تصاویر' : 'افزودن تصویر' }</h3>${ target ? looseH : (S.book === 'refs' ? '' : '<button type="button" class="opt" data-pk="new"><span>جای خالی تازه</span><span class="c">شمارهٔ بعدی</span></button>') + unH + looseH + moveH }<div class="btns"><button type="button" class="quiet" data-pk="">انصراف</button></div>`;
+  dlg.innerHTML = `<h3>${ target ? 'انتخاب از تصاویر' : 'افزودن تصویر' }</h3>${ target ? tgtH : (S.book === 'refs' ? '' : '<button type="button" class="opt" data-pk="new"><span>جای خالی تازه</span><span class="c">شمارهٔ بعدی</span></button>') + unH + looseH + moveH }<div class="btns"><button type="button" class="quiet" data-pk="">انصراف</button></div>`;
   document.body.appendChild(dlg);
   dlg.addEventListener('close', () => dlg.remove());
+  dlg.querySelector('#pkq')?.addEventListener('input', e => {
+    const q = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    dlg.querySelectorAll('.pktile[data-key]').forEach(b => { b.hidden = !q.every(w => (b.dataset.key || '').includes(w)); if (!b.hidden) shown++; });
+    const none = dlg.querySelector('#pkNone');
+    if (none) none.hidden = shown > 0 || !dlg.querySelector('.pktile[data-key]');
+  });
   dlg.addEventListener('click', async e => {
     const b = e.target.closest('[data-pk]');
     if (!b)

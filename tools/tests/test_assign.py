@@ -36,21 +36,34 @@ class Assign(unittest.TestCase):
         r = "images/scenes/b01/IMG001_x_deadbeef.png"
         write(self.p(r))
         with self.assertRaises(ValueError):
-            media.assign_file(r, "IMG002")
+            media.assign_file(r, "IMG001")
         self.assertTrue(os.path.isfile(self.p(r)))
+
+    def test_copy_from_other_picture(self):
+        r = "images/scenes/b01/IMG001_hook_edfa6fe0.png"
+        new, rid, s, d, c = media.assign_file(r, "IMG002")
+        self.assertTrue(c)
+        self.assertTrue(os.path.exists(self.p(r)))
+        self.assertRegex(new, r"^images/scenes/b01/IMG002_[0-9a-f]{8}\.png$")
+        self.assertTrue(os.path.exists(self.p(new)))
+
+    def test_same_picture_refused(self):
+        with self.assertRaises(ValueError):
+            media.assign_file("images/scenes/b01/IMG001_hook_edfa6fe0.png", "IMG001")
 
     def test_loose_list(self):
         got = {f["path"] for f in media.loose_images()}
         self.assertEqual(got, {"images/scenes/b01/hero_shot.png", "inbox/x.png"})
 
     def test_assign_moves(self):
-        new, rid, s, d = media.assign_file("images/scenes/b01/hero_shot.png", "IMG002")
+        new, rid, s, d, c = media.assign_file("images/scenes/b01/hero_shot.png", "IMG002")
         media.log_assign(s, d)
         self.assertRegex(new, r"^images/scenes/b01/IMG002_[0-9a-f]{8}\.png$")
         self.assertEqual(new.split("_")[1][:8], rid)
         self.assertTrue(os.path.exists(self.p(new)))
         self.assertFalse(os.path.exists(self.p("images/scenes/b01/hero_shot.png")))
         self.assertTrue(os.path.exists(self.p(".kit/assign-log.tsv")))
+        self.assertFalse(c)
 
     def test_refuses(self):
         for bad in ("../x.png", "images/scenes/b01/nope.png", "images/archive/old.png", "scenario/story.txt"):
@@ -58,9 +71,9 @@ class Assign(unittest.TestCase):
                 media.assign_file(bad, "IMG002")
 
     def test_no_overwrite(self):
-        a, _, _, _ = media.assign_file("inbox/x.png", "IMG002")
+        a, _, _, _, _ = media.assign_file("inbox/x.png", "IMG002")
         write(self.p("inbox/y.png"), b"y")
-        b, _, _, _ = media.assign_file("inbox/y.png", "IMG002")
+        b, _, _, _, _ = media.assign_file("inbox/y.png", "IMG002")
         self.assertNotEqual(a, b)
         self.assertEqual(open(self.p(a), "rb").read(), b"x")
 

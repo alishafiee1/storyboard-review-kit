@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """What is on disk next to the text: picture versions, references, videos, voice variants, and the archive folders (nothing here deletes a file)."""
-import glob, os, re, time
+import glob, os, re, shutil, time
 from kitcore import BOOK_RULES, IMG_EXT, LANGS, ROOT, VID_EXT, book_path, replace_file
 from flowname import LEGACY_IMG, SKIP_DIRS, REF_KINDS, audio_parse, batch_of, find_version, group, parse, settings, walk
 
@@ -316,7 +316,7 @@ def loose_images(limit=300):
 
 
 def assign_file(path, image_id):
-    """Move a loose image file to images/scenes/<batch>/<image_id>_<rid>.<ext> (never copies, never overwrites). Returns (new rel path, rid)."""
+    """Move a loose image file (a file of another placed picture is copied) to images/scenes/<batch>/<image_id>_<rid>.<ext> (never overwrites). Returns (new rel path, rid)."""
     import secrets
     path = str(path or "").replace("\\", "/")
     if not path or path.startswith("/") or ".." in path.split("/") or not path.lower().endswith(IMG_EXT):
@@ -335,8 +335,11 @@ def assign_file(path, image_id):
     name = os.path.basename(src)
     p = parse(name, settings()) or _legacy(name)
     parts = path.split("/")
-    if (p and p["base"] in _placed_ids()) or (parts[:2] in (["images", "scenes"], ["images", "_unmatched"]) and any(x in SKIP_DIRS for x in parts[2:-1])):
+    if parts[:2] in (["images", "scenes"], ["images", "_unmatched"]) and any(x in SKIP_DIRS for x in parts[2:-1]):
         raise ValueError("این فایل مال تصویر دیگری است")
+    copied = bool(p and p["base"] in _placed_ids())
+    if copied and p["base"] == image_id:
+        raise ValueError("این فایل همین تصویر است")
     if not re.fullmatch(r"IMG\d{3,4}", str(image_id)):
         raise ValueError("bad id")
     folder = os.path.join(ROOT, "images", "scenes", batch_of(image_id) or "b00")
@@ -347,11 +350,14 @@ def assign_file(path, image_id):
         dst = os.path.join(folder, "%s_%s%s" % (image_id, rid, ext))
         if not os.path.exists(dst):
             break
-    replace_file(src, dst)
-    return rel(dst), rid, src, dst
+    if copied:
+        shutil.copy2(src, dst)
+    else:
+        replace_file(src, dst)
+    return rel(dst), rid, src, dst, copied
 
 
-def log_assign(src, dst):
+def log_assign(src, dst, copied=False):
     os.makedirs(os.path.join(ROOT, ".kit"), exist_ok=True)
     with open(os.path.join(ROOT, ".kit", "assign-log.tsv"), "a", encoding="utf-8") as fh:
-        fh.write("%s\t%s\t%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), rel(src), rel(dst)))
+        fh.write("%s\t%s\t%s%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), rel(src), rel(dst), "\tcopy" if copied else ""))
