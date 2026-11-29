@@ -531,7 +531,7 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 12 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 13 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
     assert labels[:3] == ["فهرست صحنه‌ها", "فیلتر و جست‌وجو", "نسخه‌ها و آرشیو"] and "کپی پرامپت‌های دسته" in labels
     drawer(page, "refs")
@@ -964,7 +964,7 @@ def image_menu_has_archive_copy_items(proj, page):
     at(page, "IMG001")
     page.click(".blk.on figure.shot [data-pact='more']")
     txt = page.inner_text(".blk.on figure.shot .pop.menu")
-    for label in ("کنار بگذار", "آرشیو کردن این نسخه", "آرشیو این تصویر", "کپی پرامپت تصویر", "کپی شناسه (IMG001)"):
+    for label in ("کنار بگذار", "آرشیو کردن این نسخه", "نسخه‌های بایگانی‌شده", "آرشیو کامل تصویر", "کپی پرامپت تصویر", "کپی شناسه (IMG001)"):
         assert label in txt, (label, txt)
     assert page.evaluate("() => { const p = document.querySelector('#pos'); return getComputedStyle(p).whiteSpace === 'nowrap' && p.getBoundingClientRect().height < 40 }")
     page.keyboard.press("Escape")
@@ -2691,6 +2691,37 @@ def job_errors_dialog_shows_labelled_persian(proj, page):
     # Click OK to dismiss dialog
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_selector("dialog.ask", state="hidden")
+
+
+@test
+def picture_archive_full(proj, page):
+    """«آرشیو کامل تصویر» takes the picture and its lines off the page; the drawer lists it; undo/redo/restore work."""
+    at(page, "IMG002")
+    f = "figure.shot[data-id=IMG002]"
+    more(page)
+    page.on("dialog", lambda d: d.accept())
+    page.click(".blk.on figure.shot [data-ipa]")
+    page.click("[data-ask=ok]")
+    page.wait_for_function("!document.querySelector('%s')" % f)
+    P = proj.api("/api/project")[1]
+    assert [a["id"] for a in P["parchive"]] == ["IMG002"] and "IMG002" not in [u["id"] for u in P["unplaced"]]
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    assert page.locator('#ggrid .tile[data-id="IMG002"]').count() == 0
+    assert "IMG002" not in page.inner_text("#gallery")
+    page.goto(proj.url + "/review.html#review")
+    page.wait_for_selector("#bUndo")
+    drawer(page, "parch")
+    assert "IMG002" in page.inner_text("#pPArch")
+    undrawer(page)
+    page.click("#bUndo")
+    page.wait_for_selector(f, state="attached")
+    page.click("#bRedoEdit")
+    page.wait_for_function("!document.querySelector('%s')" % f)
+    drawer(page, "parch")
+    page.click("#pPArch [data-punarch=IMG002]")
+    page.wait_for_selector(f, state="attached")
+    assert "say:" in re.search(r"^\[IMG002\]\n(.*?)(?=^\[IMG|^===|\Z)", proj.story(), re.S | re.M).group(1)
 
 
 @test

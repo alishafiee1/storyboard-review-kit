@@ -1,4 +1,5 @@
-import { api, askConfirm, fail, toast } from './core.js';
+import { $, api, askConfirm, esc, fail, toast, toastAct } from './core.js';
+import { undo } from './drawer.js';
 import { reload } from './panels.js';
 import { S } from './state.js';
 /* Deleting an empty picture slot (no picture, versions, prompt or lines): the marker leaves story.txt; Ctrl+Z brings it back. */
@@ -6,6 +7,32 @@ export const isEmptySlot = (m, b) => !!m && !m.src && !(m.versions && m.versions
 export const blockOfImg = m => S.BL.find(b => b.images.includes(m));
 export function boot_pictures() {
   document.addEventListener('click', async e => {
+    const pa = e.target.closest('[data-ipa]');
+    if (pa) {
+      const id = pa.closest('figure.shot')?.dataset.id;
+      if (!id || !(await askConfirm('تصویر با همهٔ دیالوگ‌هایش به آرشیو برود؟', 'آرشیو')))
+        return;
+      try {
+        await api('/api/picarchive', { id });
+        await reload();
+        toastAct('به آرشیو رفت', 'برگردان', () => undo());
+      } catch (err) {
+        fail(err);
+      }
+      return;
+    }
+    const pu = e.target.closest('[data-punarch]');
+    if (pu) {
+      try {
+        await api('/api/picrestore', { id: pu.dataset.punarch });
+        await reload();
+        location.hash = pu.dataset.punarch;
+        toast('از آرشیو برگشت');
+      } catch (err) {
+        fail(err);
+      }
+      return;
+    }
     const t = e.target.closest('[data-idel]');
     if (!t)
       return;
@@ -20,4 +47,8 @@ export function boot_pictures() {
       fail(err);
     }
   });
+}
+export function buildPicArchive() {
+  const a = S.P.parchive || [];
+  $('#pPArch').innerHTML = a.length ? a.map(x => `<div class="vrow2">${ x.src ? `<img class="thumb" src="${ esc(x.src) }" alt="">` : '<span class="thumb"></span>' }<span class="vt">${ x.title ? esc(x.title) + ' · ' : '' }<bdi dir="ltr">${ esc(x.id) }</bdi> · <bdi dir="ltr">${ esc(x.scene) }</bdi></span><button type="button" class="quiet sm" data-punarch="${ esc(x.id) }">بیرون آوردن از آرشیو</button></div>`).join('') : '<p class="muted">تصویری در آرشیو نیست</p>';
 }

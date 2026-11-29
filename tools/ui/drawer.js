@@ -31,6 +31,7 @@ import {
 import { sceneNo, timeHtml } from './render.js';
 import { openFlowPanel } from './flow_panel.js';
 import { gqres } from './gallery.js';
+import { buildPicArchive } from './pictures.js';
 /* The paper drawer (menu): scene list, filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
 const PANELS = {
@@ -39,6 +40,7 @@ const PANELS = {
   spk: '#spk',
   refs: '#refs',
   vers: '#pVers',
+  parch: '#pPArch',
   undo: '#pUndo',
   batch: '#pBatch',
   inbox: '#pInbox',
@@ -71,6 +73,11 @@ const ROWS = [
     'vers',
     'calendar',
     'نسخه‌ها و آرشیو'
+  ],
+  [
+    'parch',
+    'archive',
+    'آرشیو تصویرها'
   ],
   [
     'undo',
@@ -109,7 +116,7 @@ const ROWS = [
   ]
 ];
 const GROUPS = [
-  ['ناوبری و مرور', ['scenes', 'filter', 'vers']],
+  ['ناوبری و مرور', ['scenes', 'filter', 'vers', 'parch']],
   ['تولید و رسانه', ['spk', 'refs', 'batch', 'inbox', 'flow']],
   ['خروجی و تحویل', ['export']],
   ['سیستم و راهنما', ['undo', 'settings', 'help']]
@@ -156,6 +163,8 @@ const HLABEL = {
   delete: 'حذف خط',
   moveline: 'جابه‌جایی خط',
   delslot: 'حذف جای خالی',
+  picarchive: 'آرشیو کامل تصویر',
+  picrestore: 'بیرون آوردن از آرشیو',
   image: 'کنار گذاشتن یا برگرداندن تصویر',
   imagebulk: 'تغییر گروهی تصویرها'
 };
@@ -503,6 +512,7 @@ function build(name) {
     scenes: buildScenes,
     filter: paintFilter,
     vers: buildVers,
+    parch: buildPicArchive,
     undo: buildUndo,
     batch: buildBatch,
     inbox: buildInbox,
@@ -516,6 +526,7 @@ export function drawerRefresh() {
   const P = S.P, trail = {
       filter: S.filter !== 'all' || S.q ? 'فعال' : '',
       refs: P.refs.length ? fa(P.refs.length) : '',
+      parch: (P.parchive || []).length ? fa(P.parchive.length) : '',
       undo: (P.history || []).length ? fa(P.history.length) : '',
       inbox: ((P.inbox || []).length + (P.triage || []).length) ? fa((P.inbox || []).length + (P.triage || []).length) : ''
     };

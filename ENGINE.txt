@@ -31,6 +31,7 @@ tools/serve.py
 tools/kitcore.py
 tools/api.py
 tools/picapi.py
+tools/picstore.py
 tools/story.py
 tools/flowname.py
 tools/media.py
