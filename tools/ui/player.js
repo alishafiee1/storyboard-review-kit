@@ -113,7 +113,7 @@ export function chrome() {
       pacts.querySelector('[data-pact="redo"]')?.setAttribute('title', isRedo ? 'برداشتن علامت «نیاز به بازسازی»' : 'علامت‌گذاری: نیاز به بازسازی');
       pacts.querySelector('[data-pact="arch"]')?.toggleAttribute('disabled', !(m && m.versions && m.versions.length));
       pacts.querySelector('[data-pact="archlist"]')?.classList.toggle('has', !!(m && m.archived && m.archived.length));
-      pacts.querySelector('[data-pact="archlist"]')?.setAttribute('title', m && m.archived && m.archived.length ? `آرشیو این تصویر (${ m.archived.length } مورد): بازگردانی` : 'آرشیو این تصویر: هنوز چیزی توش نیست');
+      pacts.querySelector('[data-pact="archlist"]')?.setAttribute('title', m && m.archived && m.archived.length ? `نسخه‌های بایگانی‌شده (${ m.archived.length } مورد): بازگردانی` : 'نسخه‌های بایگانی‌شده: هنوز چیزی توش نیست');
       pacts.querySelector('[data-pact="note"]')?.classList.toggle('has', !!(m && (m.note || m.fx)));
       pacts.querySelector('[data-pact="vprompt"]')?.classList.toggle('has', !!(m && m.vprompt));
       pacts.querySelector('[data-pact="prompt"]')?.classList.toggle('has', !!(m && m.stale));

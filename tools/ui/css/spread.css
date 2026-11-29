@@ -1049,3 +1049,4 @@ figure.shot:has(.mount > .mw .pop.menu:not([hidden])) { z-index:40; }
   left:auto;
   right:-8px;
 }
+.vhint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #777); max-width: 100%; }

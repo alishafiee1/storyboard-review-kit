@@ -982,6 +982,15 @@ def search_words_and_title_keys(proj, page):
 
 
 @test
+def version_hint_explains_approve(proj, page):
+    """A multi-version picture shows a muted hint explaining that resting on a version approves it."""
+    at(page, "IMG001")
+    assert page.locator(".blk.on .vhint").first.is_visible()
+    assert "تأیید" in page.inner_text(".blk.on .vhint")
+    assert page.locator("figure.shot .vhint").count() == page.locator("figure.shot .va.l").count()
+
+
+@test
 def image_menu_has_archive_copy_items(proj, page):
     """The per-picture «⋯» menu lists set-aside, archive this version, archive of the picture, copy prompt and copy id; the counter stays on one line at 390px."""
     page.set_viewport_size({"width": 390, "height": 844})

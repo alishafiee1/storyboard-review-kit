@@ -139,7 +139,7 @@ export function openArchive(id) {
     if (at >= a.length)
       at = a.length - 1;
     if (!a.length) {
-      dlg.innerHTML = `<h3>آرشیو <bdi dir="ltr">${ id }</bdi></h3><p class="muted">آرشیو این تصویر خالیه. با دکمهٔ «آرشیو» زیر تصویر، نسخهٔ جاری می‌ره اینجا و هیچ فایلی پاک نمی‌شه.</p><div class="btns"><button type="button" class="outline" data-ar="close">بستن</button></div>`;
+      dlg.innerHTML = `<h3>نسخه‌های بایگانی‌شدهٔ <bdi dir="ltr">${ id }</bdi></h3><p class="muted">هنوز نسخه‌ای از این تصویر بایگانی نشده. با دکمهٔ «آرشیو» زیر تصویر، نسخهٔ جاری می‌ره اینجا و هیچ فایلی پاک نمی‌شه.</p><div class="btns"><button type="button" class="outline" data-ar="close">بستن</button></div>`;
       return;
     }
     if (at < 0) {
