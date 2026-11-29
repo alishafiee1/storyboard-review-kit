@@ -10,6 +10,7 @@ import {
   fail,
   matchFilter,
   matchSearch,
+  searchRowsHtml,
   SEARCH_FIELDS,
   toast
 } from './core.js';
@@ -29,6 +30,7 @@ import {
 } from './versions.js';
 import { sceneNo, timeHtml } from './render.js';
 import { openFlowPanel } from './flow_panel.js';
+import { gqres } from './gallery.js';
 /* The paper drawer (menu): scene list, filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
 const PANELS = {
@@ -208,15 +210,10 @@ function paintFilter() {
   if (!S.q)
     S.qf = '';
   const all = imgs(), q = S.q;
-  const scOf = b => S.P.scenes.find(s => s.blocks.includes(b));
-  const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: scOf(b) })));
+  const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: S.P.scenes.find(s => s.blocks.includes(b)) })));
   const inq = t => !q || matchSearch(t, q, S.qf);
   const count = k => tg.filter(t => t.m && (k === 'all' || matchFilter(t.m, k)) && inq(t)).length;
-  let h = '';
-  if (q) {
-    const rows = [['', 'همه', tg.filter(t => matchSearch(t, q)).length]].concat(SEARCH_FIELDS.map(([k, t]) => [k, t, tg.filter(x => matchSearch(x, q, k)).length]).filter(r => r[2] > 0));
-    h += '<h4>نتیجهٔ جست‌وجو</h4>' + (rows[0][2] ? rows.map(([k, t, n]) => `<button type="button" class="opt${ (S.qf || '') === k ? ' sel' : '' }" data-qf="${ k }" aria-pressed="${ (S.qf || '') === k }"><span>${ t }</span><span class="c">${ fa(n) }</span></button>`).join('') : '<p class="muted">چیزی پیدا نشد</p>');
-  }
+  const h = searchRowsHtml(q);
   $('#fopts').innerHTML = h + '<h4>وضعیت</h4>' + FILTERS.map(([k, t]) => `<button type="button" class="opt${ S.filter === k ? ' sel' : '' }" data-filter="${ k }" aria-pressed="${ S.filter === k }"><span>${ t }</span><span class="c">${ fa(count(k)) }</span></button>`).join('');
 }
 /* ---- versions and archive of the picture on show */
@@ -537,6 +534,10 @@ export function boot_drawer() {
   $('#pScenes').innerHTML = '<p id="info" class="muted"></p><div id="slist"></div>';
   $('#pFilter').innerHTML = '<input id="q" type="search" placeholder="جست‌وجو در دیالوگ، ترجمه، یادداشت، پرامپت، ادیت، گوینده و صحنه…" autocomplete="off"><div id="fopts"></div>';
   $('#menuBtn').onclick = () => drawerOpen() ? closeDrawer() : openDrawer();
+  $('#dsearch').onclick = () => {
+    showPanel('filter');
+    $('#q')?.focus();
+  };
   $('#dclose').onclick = $('#scrim').onclick = closeDrawer;
   $('#dback').onclick = () => {
     showPanel(null);
@@ -571,6 +572,7 @@ export function boot_drawer() {
       drawerRefresh();
     } else if (d.qf !== undefined) {
       S.qf = d.qf;
+      gqres();
       filt(true);
       paintFilter();
       drawerRefresh();
@@ -615,6 +617,7 @@ export function boot_drawer() {
     S.q = e.target.value.trim();
     if ($('#gq'))
       $('#gq').value = S.q;
+    gqres();
     filt(true);
     drawerRefresh();
   });

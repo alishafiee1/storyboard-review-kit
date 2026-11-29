@@ -124,21 +124,30 @@ export const SEARCH_FIELDS = [
   ['say', 'دیالوگ فارسی', ({ b }) => (b?.items || []).filter(i => i.k === 'say').map(i => i.fa)],
   ['en', 'ترجمهٔ انگلیسی', ({ b }) => its(b, i => i.en)],
   ['act', 'توضیح تصویر', ({ b }) => (b?.items || []).filter(i => i.k === 'act').map(i => i.fa)],
-  ['title', 'نام تصویر', ({m}) => [m?.title]],
+  ['ptitle', 'نام تصویر', ({m}) => [m?.title]],
   ['note', 'یادداشت', ({ m }) => [m?.note]],
   ['prompt', 'پرامپت تصویر', ({ m }) => [m?.prompt]],
   ['vprompt', 'پرامپت ویدیو', ({ m }) => [m?.vprompt]],
   ['fx', 'توصیهٔ ادیت', ({ m, sc }) => [m?.fx, sc?.fx]],
   ['sp', 'گوینده', ({ b }) => its(b, i => i.sp)],
-  ['title', 'عنوان صحنه', ({ sc }) => [sc?.title]],
+  ['sctitle', 'عنوان صحنه', ({ sc }) => [sc?.title]],
   ['env', 'محیط صحنه', ({ sc }) => (sc?.env || []).map(e => typeof e === 'string' ? e : e?.text)],
   ['id', 'شناسه', ({ m }) => [m?.id]]
 ];
 export const matchSearch = (t, q = S.q, field = '') => {
-  q = (q || '').trim().toLowerCase();
-  if (!q)
+  const tk = (q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tk.length)
     return true;
-  return SEARCH_FIELDS.some(([k, , g]) => (!field || k === field) && g(t).some(x => x && String(x).toLowerCase().includes(q)));
+  const fs = SEARCH_FIELDS.filter(([k]) => !field || k === field).map(([, , g]) => g(t).filter(Boolean).map(x => String(x).toLowerCase()));
+  return tk.every(w => fs.some(vs => vs.some(v => v.includes(w))));
+};
+export const searchRowsHtml = q => {
+  if (!q)
+    return '';
+  const scOf = b => S.P.scenes.find(s => s.blocks.includes(b));
+  const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: scOf(b) })));
+  const rows = [['', 'همه', tg.filter(t => matchSearch(t, q)).length]].concat(SEARCH_FIELDS.map(([k, t]) => [k, t, tg.filter(x => matchSearch(x, q, k)).length]).filter(r => r[2] > 0));
+  return '<h4>نتیجهٔ جست‌وجو</h4>' + (rows[0][2] ? rows.map(([k, t, n]) => `<button type="button" class="opt${ (S.qf || '') === k ? ' sel' : '' }" data-qf="${ k }" aria-pressed="${ (S.qf || '') === k }"><span>${ t }</span><span class="c">${ fa(n) }</span></button>`).join('') : '<p class="muted">چیزی پیدا نشد</p>');
 };
 export const matchItem = (target, v = S.filter, q = S.q) => matchFilter(target.m, v) && matchSearch(target, q, S.qf);
 /* How a line is addressed to the server: by its picture (index counted from the picture's own [IMG] line, so it survives moving the

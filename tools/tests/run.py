@@ -915,6 +915,49 @@ def picture_title_shown_and_searchable(proj, page):
 
 
 @test
+def search_words_and_title_keys(proj, page):
+    """Search takes several words found in different fields; picture-name and scene-title chips are separate; gallery shows result chips; the magnifier opens the filter."""
+    page.reload()
+    page.wait_for_selector(".blk")
+    drawer(page, "filter")
+    page.fill("#q", "قهوه IMG001")
+    page.wait_for_timeout(200)
+    assert page.locator("#fopts [data-qf='']").count() == 1 and "چیزی پیدا نشد" not in page.inner_text("#fopts")
+    page.fill("#q", "قهوه ناموجودکلمه")
+    page.wait_for_timeout(200)
+    assert "چیزی پیدا نشد" in page.inner_text("#fopts")
+    code, _ = proj.api("/api/move", {"ids": ["IMG001"], "after": "IMG002"})
+    assert code == 200
+    page.fill("#q", "")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(200)
+    at(page, "IMG001")
+    more(page)
+    page.click(".blk.on figure.shot [data-ititle]")
+    page.wait_for_selector("dialog.ask[open] input")
+    page.fill("dialog.ask input", "قهوهٔ صبح")
+    ask_ok(page)
+    page.reload()
+    page.wait_for_selector(".blk")
+    drawer(page, "filter")
+    page.fill("#q", "قهوهٔ")
+    page.wait_for_timeout(200)
+    page.click("#fopts [data-qf=ptitle]")
+    assert page.get_attribute("#fopts [data-qf=ptitle]", "aria-pressed") == "true"
+    assert page.locator("#fopts [data-qf=sctitle][aria-pressed=true]").count() == 0
+    page.click("#dsearch")
+    assert page.is_visible("#pFilter")
+    assert page.evaluate("document.activeElement.id") == "q"
+    page.keyboard.press("Escape")
+    page.goto(page.url.split("#")[0] + "#gallery")
+    page.click("#gSearch")
+    page.fill("#gq", "قهوهٔ")
+    page.wait_for_timeout(200)
+    assert page.locator("#gqres [data-qf]").count() >= 1
+    assert any(ch in page.inner_text("#gqres") for ch in "۱۲۳۴۵۶۷۸۹")
+
+
+@test
 def image_menu_has_archive_copy_items(proj, page):
     """The per-picture «⋯» menu lists set-aside, archive this version, archive of the picture, copy prompt and copy id; the counter stays on one line at 390px."""
     page.set_viewport_size({"width": 390, "height": 844})

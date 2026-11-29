@@ -7,6 +7,7 @@ import {
   fa,
   fail,
   matchItem,
+  searchRowsHtml,
   toast
 } from './core.js';
 import { ic } from './icons.js';
@@ -91,7 +92,7 @@ function paint() {
   }).join('');
   const batches = [...new Set(all.map(t => t.m.batch).filter(Boolean))].sort();
   const un = S.P.unplaced || [], inbox = (S.P.inbox || []).filter(f => f.kind === 'image');
-  g.innerHTML = `<div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
+  g.innerHTML = `<div id="gqres" class="gqres" ${ S.q ? '' : 'hidden' }>${ searchRowsHtml(S.q) }</div><div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
   g.classList.toggle('reorder', REORD);
   count();
 }
@@ -100,6 +101,13 @@ const stat = () => {
   $('#gst').textContent = `${ fa(ok) } / ${ fa(all.length) } تأیید شده`;
   $('#gpct').textContent = fa(pct) + '٪';
   $('#gstat .gbar i').style.width = pct + '%';
+};
+export const gqres = () => {
+  const r = $('#gqres');
+  if (r) {
+    r.innerHTML = searchRowsHtml(S.q);
+    r.hidden = !S.q;
+  }
 };
 const count = () => {
   stat();
@@ -358,6 +366,7 @@ export function boot_gallery() {
         $('#q').value = '';
       filt(true);
       drawerRefresh();
+      gqres();
     } else {
       q.value = S.q;
       q.focus();
@@ -369,6 +378,16 @@ export function boot_gallery() {
       $('#q').value = S.q;
     filt(true);
     drawerRefresh();
+    gqres();
+  });
+  g.addEventListener('click', e => {
+    const b = e.target.closest('#gqres [data-qf]');
+    if (!b)
+      return;
+    S.qf = S.qf === b.dataset.qf ? '' : b.dataset.qf;
+    filt(true);
+    drawerRefresh();
+    gqres();
   });
   q.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
