@@ -33,6 +33,8 @@ const gal = () => document.body.classList.contains('gal');
 const rtl = () => getComputedStyle($('#gallery')).direction === 'rtl';
 const modeOf = h => {
   h = decodeURIComponent(String(h).replace(/^#/, ''));
+  if (S.book === 'refs' && !S.BL.length)
+    return false;
   if (h.startsWith('refs/'))
     h = h.slice(5);
   return h === 'review' ? false : !h || h === 'gallery' || h === 'refs' || blockByBid(h) < 0;
@@ -287,11 +289,12 @@ export function openPicker(pos, open, target) {
   const loose = (S.P.loose || []).map(f => `<button type="button" class="pktile" data-pk="file" data-file="${ esc(f.path) }" title="${ esc(f.name) }"><img src="${ esc(f.src) }" alt="" loading="lazy"><span class="pid" dir="ltr">${ esc(f.name) }</span></button>`).join('');
   const looseH = loose ? `<h4>تصاویر آزاد (در پوشهٔ پروژه، وصل‌نشده)</h4><div class="pkgrid">${ loose }</div>` : target ? '<p class="muted">تصویر آزادی در پوشهٔ پروژه نیست</p>' : '';
   const unH = un.length ? '<h4>جا نگرفته‌ها</h4>' + un.map(u => `<button type="button" class="opt" data-pk="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" style="height:36px">` : '' }<span><bdi dir="ltr">${ u.id }</bdi></span><span class="c">${ u.src ? 'فایل دارد' : 'فقط پرامپت' }</span></button>`).join('') : '';
-  const moveH = `<h4>جابه‌جایی یک تصویر به اینجا</h4><div class="pkgrid" id="pkGrid">${ all.map(t => {
+  const emptyH = S.book === 'refs' && !un.length && !target ? '<p class="muted">همهٔ رفرنس‌ها جا گرفته‌اند؛ تصویر تازه را در images/refs بگذار</p>' : '';
+  const moveH = emptyH + `<h4>جابه‌جایی یک تصویر به اینجا</h4><div class="pkgrid" id="pkGrid">${ all.map(t => {
     const is00 = t.sc.id === 'scene-00';
     return `<button type="button" class="pktile" data-pk="move" data-id="${ t.m.id }" ${ is00 ? 'disabled title="تصویر تامبنیل جابه‌جا نمی‌شود"' : `title="${ t.m.id } · صحنه ${ fa(sceneNo(t.sc)) }"` } aria-label="${ t.m.id }">${ t.m.src ? `<img src="${ esc(t.m.src) }" alt="" loading="lazy">` : `<span class="ph">${ t.m.id }</span>` }<span class="pid" dir="ltr">${ t.m.id }</span></button>`;
   }).join('') }</div>`;
-  dlg.innerHTML = `<h3>${ target ? 'انتخاب از تصاویر' : 'افزودن تصویر' }</h3>${ target ? looseH : '<button type="button" class="opt" data-pk="new"><span>جای خالی تازه</span><span class="c">شمارهٔ بعدی</span></button>' + unH + looseH + moveH }<div class="btns"><button type="button" class="quiet" data-pk="">انصراف</button></div>`;
+  dlg.innerHTML = `<h3>${ target ? 'انتخاب از تصاویر' : 'افزودن تصویر' }</h3>${ target ? looseH : (S.book === 'refs' ? '' : '<button type="button" class="opt" data-pk="new"><span>جای خالی تازه</span><span class="c">شمارهٔ بعدی</span></button>') + unH + looseH + moveH }<div class="btns"><button type="button" class="quiet" data-pk="">انصراف</button></div>`;
   document.body.appendChild(dlg);
   dlg.addEventListener('close', () => dlg.remove());
   dlg.addEventListener('click', async e => {

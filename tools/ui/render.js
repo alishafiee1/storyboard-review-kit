@@ -1,10 +1,12 @@
 import {
   $,
+  api,
   TT,
   audio,
   esc,
   fa,
   fail,
+  toast,
   fmt,
   grow,
   modelById,
@@ -24,7 +26,7 @@ import { wire } from './editors.js';
 import { ic } from './icons.js';
 import { drawerRefresh } from './drawer.js';
 import { playUI } from './player.js';
-import { galleryRefresh } from './gallery.js';
+import { galleryRefresh, setMode } from './gallery.js';
 /* Drawing the page: scenes, dialogue lines, pictures. Every block (one picture + its lines) is in the page; only the current one is shown (see player.js). */
 /* ---------- render */
 let NUM = {};
@@ -225,6 +227,20 @@ export function render() {
       holder.appendChild(d);
     });
   });
+  if (S.book === 'refs' && !S.BL.length) {
+    list.innerHTML = '<div class="paper" style="flex:none;padding:24px;margin:24px auto;max-width:560px;text-align:center"><h3>هنوز کتابچهٔ رفرنس‌ها ساخته نشده</h3><p>از روی تصویرهای پوشهٔ images/refs و پرامپت‌ها ساخته می‌شود؛ هر رفرنس یک صفحه با توضیحش کنار تصویر.</p><button class="b" id="refsSeed" type="button">ساخت از پوشهٔ رفرنس‌ها</button></div>';
+    $('#refsSeed').onclick = async () => {
+      const r = await api('/api/refsseed', { book: 'refs' });
+      if (r && r.added === 0)
+        return toast('هیچ تصویر رفرنسی در images/refs پیدا نشد');
+      await reload();
+      const f = S.BL[0] && S.BL[0].images[0];
+      if (f) {
+        setMode(false);
+        location.hash = 'refs/' + f.id;
+      }
+    };
+  }
   $('#prog').max = Math.max(0, S.BL.length - 1);
   [$('#title').textContent, $('#ep').textContent] = nameParts();
   wire();

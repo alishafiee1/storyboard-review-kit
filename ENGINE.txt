@@ -37,6 +37,7 @@ tools/lineedits.py
 tools/history.py
 tools/moves.py
 tools/promptedits.py
+tools/refseed.py
 tools/jobs.py
 tools/project.py
 tools/tts.py

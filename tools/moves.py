@@ -298,7 +298,7 @@ def add_image_at(lines, before=None, after=None, scene=None, image_id=None, book
             raise Conflict(f"{image_id} از قبل در {fname} جا دارد؛ صفحه را دوباره بارگذاری کن.")
     else:
         if book == "refs":
-            raise ValueError("image_id is required in refs mode")
+            raise ValueError("در کتابچهٔ رفرنس‌ها، تصویر را از فهرست رفرنس‌های جا‌نگرفته انتخاب کن")
         n = next_image_id(lines)
         if n > 9999:
             raise ValueError("too many pictures")

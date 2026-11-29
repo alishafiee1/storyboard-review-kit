@@ -254,6 +254,19 @@ def addimage(d):
     return {"ok": True, "id": iid}
 
 
+@route("/api/refsseed", snapshot=True)
+def refsseed(d):
+    """build reference.txt from the reference pictures and prompts: one section per kind, a page per missing reference"""
+    from refseed import seed_refs
+    lines = read_lines(REFS_FILE) if os.path.exists(REFS_FILE) else []
+    n = seed_refs(lines, scan_refs(parse_prompts()))
+    if not n:
+        return {"ok": True, "added": 0}
+    os.makedirs(os.path.dirname(REFS_FILE), exist_ok=True)
+    write_lines(REFS_FILE, lines)
+    return {"ok": True, "added": n}
+
+
 @route("/api/assign", snapshot=True)
 def assign(d):
     """give a loose image file {file} to a placed picture {id}, or to a new slot made {after} / {before} / {scene} first; the picture picks it"""

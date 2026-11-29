@@ -292,6 +292,8 @@ def add_scene(lines, after, title, images, book="story"):
 
 def add_image(lines, scene_id, book="story"):
     """One more empty picture slot at the end of an existing scene. Returns the new id (e.g. IMG007)."""
+    if book == "refs":
+        raise ValueError("در کتابچهٔ رفرنس‌ها، تصویر را از فهرست رفرنس‌های جا‌نگرفته انتخاب کن")
     s_, e = scene_span(lines, scene_id, book=book)
     n = next_image_id(lines)
     if n > 9999:

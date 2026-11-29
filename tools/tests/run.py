@@ -2330,6 +2330,26 @@ def scene_actions_on_no_picture_block(proj, page):
 
 
 @test
+def refs_seed_empty_state_storyboard(proj, page):
+    """Refs book with no reference.txt shows the empty card; the seed button builds the spreads; refs add-picture opens the picker."""
+    rf = os.path.join(proj.root, "scenario", "reference.txt")
+    if os.path.exists(rf):
+        os.remove(rf)
+    page.click("#bookPill")
+    page.wait_for_function("window.__kit.S.book === 'refs'")
+    page.wait_for_selector("#refsSeed")
+    page.click("#refsSeed")
+    page.wait_for_selector(".blk.on figure.shot[data-id=CH_ALI]")
+    assert page.locator(".blk.on .txt").count() >= 1
+    txt = open(rf, encoding="utf-8").read()
+    assert "[CH_ALI]" in txt and "[IMG" not in txt
+    smore(page)
+    page.click(".blk.on .pghead .pop.menu [data-addimg]")
+    page.wait_for_selector("dialog.gpick")
+    assert "[IMG" not in open(rf, encoding="utf-8").read()
+
+
+@test
 def refs_mode_browser(proj, page):
     """Toggle between story and refs mode via #bookPill; unplaced ref discovery; no-say footer; add/undo in refs."""
     assert page.evaluate("window.__kit.S.book") == "story"

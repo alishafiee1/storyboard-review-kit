@@ -341,6 +341,8 @@ async function onItem(b) {
     return openPicker({ after: m.id }, true);
   if (d.iassign)
     return openPicker({ after: m.id }, true, m.id);
+  if (d.iadd && S.book === 'refs')
+    return openPicker({ after: m.id }, true);
   if (d.iadd)
     return run(async () => {
       const r = await api('/api/addimage', { after: m.id });
@@ -413,6 +415,8 @@ async function onItem(b) {
       });
       await reload();
     });
+  if (d.addimg && S.book === 'refs')
+    return openPicker({ scene: d.addimg }, true);
   if (d.addimg)
     return run(async () => {
       const r = await api('/api/addimage', { scene: d.addimg });
