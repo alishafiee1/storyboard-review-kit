@@ -1915,6 +1915,11 @@ def gallery_toolbar_search_filter_reorder_a11y(proj, page):
     page.goto(proj.url + "/review.html#gallery")
     page.wait_for_selector("#ggrid .tile[data-id]")
     assert "تأیید شده" in page.inner_text("#gst") and "٪" in page.inner_text("#gpct") and page.locator("#gstat .gbar").is_visible()
+    lg = page.locator(".glegend")
+    assert lg.is_visible() and "نیاز به بازسازی" in lg.inner_text() and "شروع صحنه" in lg.inner_text()
+    assert page.locator(".tile .dot[title]").count() >= 1
+    assert all(t == "تأیید شده" for t in page.locator(".tile.ok .dot").evaluate_all("e=>e.map(x=>x.title)"))
+    assert page.locator('.tile .sbar[title="شروع صحنه"]').count() >= 1
     n = page.locator("#ggrid .tile[data-id]").count()
     page.click("#gSearch")
     page.fill("#gq", "img001")
