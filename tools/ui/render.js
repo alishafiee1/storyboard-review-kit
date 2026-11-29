@@ -242,14 +242,20 @@ export function setActive(it) {
   const blk = it.closest('.blk');
   blk.querySelectorAll('.it.cur').forEach(x => x.classList.remove('cur'));
   it.classList.add('cur');
-  const box = it.closest('.txt');
-  if (box) {
+  const intoView = () => {
+    const box = it.closest('.txt');
+    if (!box || !it.isConnected) return;
     const br = box.getBoundingClientRect(), ir = it.getBoundingClientRect(), pad = 12;
     if (ir.bottom > br.bottom - pad)
       box.scrollTop += ir.bottom - br.bottom + pad;
     else if (ir.top < br.top)
       box.scrollTop += ir.top - br.top;
-  }
+  };
+  intoView();
+  requestAnimationFrame(() => requestAnimationFrame(intoView));
+  it.closest('.blk')?.querySelectorAll('img').forEach(img => {
+    if (!img.complete) img.addEventListener('load', intoView, { once: true });
+  });
   const all = [...blk.querySelectorAll('.it')];
   blk.querySelector('.cnt').textContent = all.length ? `خط ${ fa(all.indexOf(it) + 1) } از ${ fa(all.length) }` : 'بدون متن';
 }
