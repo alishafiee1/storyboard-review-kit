@@ -328,6 +328,20 @@ def edit_env_and_act(proj, page):
 
 
 @test
+def one_add_bar_and_right_grip(proj, page):
+    at(page, "IMG001")
+    assert page.locator(".blk.on .addbar").count() == 1
+    assert page.evaluate("(()=>{const b=document.querySelector('.blk.on .addbar'),its=document.querySelectorAll('.blk.on .it');return !!(its[its.length-1].compareDocumentPosition(b)&4)})()")
+    it = page.locator(".blk.on .it").first
+    grip = it.locator(".lt-b.grip").first
+    assert float(grip.evaluate("e=>getComputedStyle(e).opacity")) > 0.3
+    g, r = grip.bounding_box(), it.bounding_box()
+    assert g["x"] + g["width"] >= r["x"] + r["width"] - 40
+    grip.click()
+    page.wait_for_selector(".blk.on .lmw .menu:not([hidden])")
+
+
+@test
 def add_and_delete_dialogue(proj, page):
     atb(page, 2)
     page.click("#b2 .addbar button[data-add=say] >> nth=-1")

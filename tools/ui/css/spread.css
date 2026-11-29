@@ -485,7 +485,19 @@ figure.shot.off .frame img {
 }
 
 .lt-b.grip {
+  opacity:.6;
   cursor:grab;
+}
+
+.lt-b.grip:hover,
+.lt-b.grip:focus-visible {
+  opacity:1;
+}
+
+.lmw {
+  display:inline-flex;
+  flex:none;
+  margin-inline-end:2px;
 }
 
 .lt-b.grip:active {
@@ -517,7 +529,7 @@ figure.shot.drag-over {
   min-height:16px;
   margin:2px 0;
   position:relative;
-  opacity:0;
+  opacity:1;
   transition:opacity .15s ease;
 }
 
@@ -1031,3 +1043,9 @@ figure.shot:has(.mount > .mw .pop.menu:not([hidden])) { z-index:40; }
 .mount > .mw > .ib .ic { width:24px; height:24px; }
 .mount > .mw > .pop.menu { top:auto; bottom:calc(100% + 6px); left:0; right:auto; max-width:calc(100vw - 24px); }
 .mount:has(.vmeta) .vmeta { max-width:calc(100% - 8px); }
+
+.lmw > .pop.menu,
+.lmw > .pop.menu:not([hidden]) {
+  left:auto;
+  right:-8px;
+}
