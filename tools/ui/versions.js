@@ -5,6 +5,7 @@ import {
   askConfirm,
   askNewScene,
   askPrompt,
+  copyText,
   esc,
   fa,
   fail,
@@ -217,6 +218,10 @@ export function moreHtml(m, sc) {
     if (!first)
       out.push(item('data-isc="1"', 'شروع صحنهٔ جدید از اینجا', '', 'list'));
   }
+  out.push(item('data-iarch="1"', 'آرشیو کردن این نسخه', m.versions && m.versions.length ? '' : 'disabled', 'archive'));
+  out.push(item('data-irest="1"', 'آرشیو این تصویر', '', 'restore'));
+  out.push(item('data-icopyp="1"', 'کپی پرامپت تصویر', m.prompt ? '' : 'disabled', 'image'));
+  out.push(item('data-icopyid="1"', 'کپی شناسه (<bdi dir="ltr">' + esc(m.id) + '</bdi>)', '', 'copy'));
   out.push(item('data-ioff="1"', m.off ? 'برگردان تصویر' : 'کنار بگذار', 'title="فایلش پاک نمی‌شه"', 'tray'));
   return out.join('');
 }
@@ -381,6 +386,10 @@ async function onItem(b) {
     });
   if (d.iarch)
     return run(() => archiveShown(m));
+  if (d.icopyp || d.icopyid) {
+    await copyText(d.icopyp ? m.prompt : m.id);
+    return toast(d.icopyp ? 'پرامپت کپی شد' : 'شناسه کپی شد');
+  }
   if (d.irest)
     return openArchive(m?.id);
   if (d.smv)

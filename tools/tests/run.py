@@ -881,6 +881,18 @@ def move_scenes(proj, page):
 
 
 @test
+def image_menu_has_archive_copy_items(proj, page):
+    """The per-picture «⋯» menu lists set-aside, archive this version, archive of the picture, copy prompt and copy id; the counter stays on one line at 390px."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    at(page, "IMG001")
+    page.click(".blk.on figure.shot [data-pact='more']")
+    txt = page.inner_text(".blk.on figure.shot .pop.menu")
+    for label in ("کنار بگذار", "آرشیو کردن این نسخه", "آرشیو این تصویر", "کپی پرامپت تصویر", "کپی شناسه (IMG001)"):
+        assert label in txt, (label, txt)
+    assert page.evaluate("() => { const p = document.querySelector('#pos'); return getComputedStyle(p).whiteSpace === 'nowrap' && p.getBoundingClientRect().height < 40 }")
+
+
+@test
 def scene_menu_and_add_image(proj, page):
     """One «⋯» popover on the page; Esc and outside clicks close it; «new picture» appends an empty slot to the scene and shows it."""
     at(page, "IMG001")

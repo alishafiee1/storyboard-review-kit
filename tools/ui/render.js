@@ -31,6 +31,8 @@ let NUM = {};
 /* scene number shown = its place among the scenes that are on (so moving or setting aside never needs renaming) */
 export const sceneNo = s => (S.book === 'story' && s.id === 'scene-00') ? 0 : NUM[s.id] || 0;
 export const sceneLabel = s => (S.book === 'story' && s.id === 'scene-00') ? 'تامبنیل' : S.book === 'refs' ? `بخش ${ fa(NUM[s.id] || '–') } · ${ s.title }` : `صحنه ${ fa(NUM[s.id] || '–') } · ${ s.title }`;
+/* the scene time (digits and a dash) next to Persian text: isolated and set apart so the bidi algorithm cannot shuffle it */
+export const timeHtml = sc => sc.time && sc.time !== '-' ? ` <span class="stime">·</span> <bdi dir="ltr" class="stime">${ esc(sc.time) }</bdi>` : '';
 const issHtml = a => (a || []).map(x => `<div class="issue">فرمت: ${ esc(x.msg) } <button class="b" data-clr="${ x.ln }">حل شد</button></div>`).join('');
 const flagBtn = ln => `<button class="lt-b flag" data-fl="${ ln }" aria-label="ثبت مشکل فرمت" title="ثبت مشکل فرمت این قسمت برای هوش مصنوعی">${ ic('flag') }</button>`;
 const val = (txt, ln, key, x = '') => `<span class="v" data-ln="${ ln }" data-k="${ key }" data-old="${ esc(txt) }" ${ x } title="کلیک برای ویرایش">${ fmt(txt) }</span>`;
@@ -214,7 +216,7 @@ export function render() {
       d.id = 'b' + i;
       d.dataset.bid = b.images.length ? b.images[0].id : sc.id + '#' + holder.children.length;
       const first = !holder.children.length;
-      const head = `<div class="pghead"><button class="slabel" type="button" data-sedit="${ sc.id }" title="ویرایش عنوان، محیط و ادیت صحنه">${ esc(sceneLabel(sc)) }${ sc.time && sc.time !== '-' ? `<small dir="ltr">${ esc(sc.time) }</small>` : '' }</button><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span><span class="cnt" aria-live="polite"></span></div>`;
+      const head = `<div class="pghead"><button class="slabel" type="button" data-sedit="${ sc.id }" title="ویرایش عنوان، محیط و ادیت صحنه">${ esc(sceneLabel(sc)) }${ timeHtml(sc) }</button><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span><span class="cnt" aria-live="polite"></span></div>`;
       const imgLn = b.images.length ? b.images[0].ln : 0;
       const linesHtml = b.items.length ?
         addBar(imgLn) + b.items.map((t, j) => itemHtml(t, sc, i, j) + addBar(t.ln)).join('') :

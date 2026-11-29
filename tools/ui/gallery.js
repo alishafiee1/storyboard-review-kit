@@ -17,7 +17,8 @@ import {
 } from './panels.js';
 import {
   moveTarget,
-  sceneNo
+  sceneNo,
+  timeHtml
 } from './render.js';
 import { blockByBid } from './player.js';
 import {
@@ -76,7 +77,7 @@ function paint() {
   const grid = scenes.map(sc => {
     const is00 = sc.id === 'scene-00';
     const scTiles = sc.blocks.flatMap(b => b.images.map(m => ({ m, sc, b })));
-    const head = `<div class="gshead" data-scene="${ sc.id }"><div class="gsinfo">${ is00 ? '' : `<b class="gsnum">صحنه ${ fa(sceneNo(sc)) }</b>` }<span class="gstitle">${ esc(sc.title || (is00 ? 'تامبنیل' : '')) }</span><span class="gscount">${ fa(scTiles.length) } تصویر</span></div><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span></div>`;
+    const head = `<div class="gshead" data-scene="${ sc.id }"><div class="gsinfo">${ is00 ? '' : `<b class="gsnum">صحنه ${ fa(sceneNo(sc)) }</b>` }<span class="gstitle">${ esc(sc.title || (is00 ? 'تامبنیل' : '')) }${ timeHtml(sc) }</span><span class="gscount">${ fa(scTiles.length) } تصویر</span></div><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span></div>`;
     const tilesHtml = scTiles.map(t => {
       const first = prev && prev !== t.sc.id;
       prev = t.sc.id;

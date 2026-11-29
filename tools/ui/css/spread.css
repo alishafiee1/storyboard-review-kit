@@ -401,8 +401,14 @@ figure.shot.off .frame img {
 
 .vstale .who::after {
   content:'صدا کهنه';
-  font-size:11px;
+  font-size:12.5px;
+  line-height:20px;
+  padding:0 9px;
+  border-radius:999px;
+  background:var(--paper-shade);
+  border:1px solid var(--accent);
   color:var(--accent);
+  white-space:nowrap;
 }
 
 .fa {
@@ -1001,4 +1007,9 @@ dialog.archdlg .btns {
 /* the archive pair sits at the right end of the row under the picture; the other icons stay at the left end */
 #bArchList {
   margin-inline-end:auto;
+}
+
+.stime {
+  color:var(--ink-muted);
+  font-size:.85em;
 }

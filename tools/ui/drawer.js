@@ -25,7 +25,7 @@ import {
   pickVersion,
   showRestored
 } from './versions.js';
-import { sceneNo } from './render.js';
+import { sceneNo, timeHtml } from './render.js';
 import { openFlowPanel } from './flow_panel.js';
 /* The paper drawer (menu): scene list, filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
@@ -194,7 +194,7 @@ function buildScenes() {
   const here = S.BL[S.cur] && $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
   const on = S.P.scenes.filter(s => !s.off).map(sc => {
     const el = document.querySelector(`section[data-scene="${ sc.id }"] .blk`), n = sc.blocks.reduce((a, b) => a + b.images.length, 0);
-    return `<button type="button" class="srow${ sc.id === here ? ' sel' : '' }" data-go="${ el ? el.id.slice(1) : 0 }"><span class="n">${ sc.id === 'scene-00' ? ic('image') : fa(sceneNo(sc)) }</span><span class="t">${ esc(sc.title) }</span><span class="c">${ fa(n) } تصویر</span></button>`;
+    return `<button type="button" class="srow${ sc.id === here ? ' sel' : '' }" data-go="${ el ? el.id.slice(1) : 0 }"><span class="n">${ sc.id === 'scene-00' ? ic('image') : fa(sceneNo(sc)) }</span><span class="t">${ esc(sc.title) }${ timeHtml(sc) }</span><span class="c">${ fa(n) } تصویر</span></button>`;
   });
   const off = S.P.scenes.filter(s => s.off).map(sc => `<div class="srow off"><span class="n">–</span><span class="t">${ esc(sc.title) }</span><span class="c">کنار گذاشته شده</span><button type="button" class="quiet sm" data-son="${ sc.id }">برگردان</button></div>`);
   $('#slist').innerHTML = on.join('') + (off.length ? '<h4>کنار گذاشته‌شده‌ها</h4>' + off.join('') : '');
