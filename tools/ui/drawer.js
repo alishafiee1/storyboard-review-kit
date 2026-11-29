@@ -9,6 +9,8 @@ import {
   fa,
   fail,
   matchFilter,
+  matchSearch,
+  SEARCH_FIELDS,
   toast
 } from './core.js';
 import { ic } from './icons.js';
@@ -203,8 +205,19 @@ function buildScenes() {
 function paintFilter() {
   if ($('#q') && $('#q').value !== S.q)
     $('#q').value = S.q;
-  const all = imgs(), count = k => k === 'all' ? all.length : all.filter(m => matchFilter(m, k)).length;
-  $('#fopts').innerHTML = FILTERS.map(([k, t]) => `<button type="button" class="opt${ S.filter === k ? ' sel' : '' }" data-filter="${ k }" aria-pressed="${ S.filter === k }"><span>${ t }</span><span class="c">${ fa(count(k)) }</span></button>`).join('');
+  if (!S.q)
+    S.qf = '';
+  const all = imgs(), q = S.q;
+  const scOf = b => S.P.scenes.find(s => s.blocks.includes(b));
+  const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: scOf(b) })));
+  const inq = t => !q || matchSearch(t, q, S.qf);
+  const count = k => tg.filter(t => t.m && (k === 'all' || matchFilter(t.m, k)) && inq(t)).length;
+  let h = '';
+  if (q) {
+    const rows = [['', 'همه', tg.filter(t => matchSearch(t, q)).length]].concat(SEARCH_FIELDS.map(([k, t]) => [k, t, tg.filter(x => matchSearch(x, q, k)).length]).filter(r => r[2] > 0));
+    h += '<h4>نتیجهٔ جست‌وجو</h4>' + (rows[0][2] ? rows.map(([k, t, n]) => `<button type="button" class="opt${ (S.qf || '') === k ? ' sel' : '' }" data-qf="${ k }" aria-pressed="${ (S.qf || '') === k }"><span>${ t }</span><span class="c">${ fa(n) }</span></button>`).join('') : '<p class="muted">چیزی پیدا نشد</p>');
+  }
+  $('#fopts').innerHTML = h + '<h4>وضعیت</h4>' + FILTERS.map(([k, t]) => `<button type="button" class="opt${ S.filter === k ? ' sel' : '' }" data-filter="${ k }" aria-pressed="${ S.filter === k }"><span>${ t }</span><span class="c">${ fa(count(k)) }</span></button>`).join('');
 }
 /* ---- versions and archive of the picture on show */
 function buildVers() {
@@ -497,7 +510,7 @@ export function drawerRefresh() {
 export function boot_drawer() {
   $$('[data-ic]').forEach(el => el.innerHTML = ic(el.dataset.ic));
   $('#pScenes').innerHTML = '<p id="info" class="muted"></p><div id="slist"></div>';
-  $('#pFilter').innerHTML = '<input id="q" type="search" placeholder="جست‌وجو در متن، گوینده و یادداشت…" autocomplete="off"><div id="fopts"></div>';
+  $('#pFilter').innerHTML = '<input id="q" type="search" placeholder="جست‌وجو در دیالوگ، ترجمه، یادداشت، پرامپت، ادیت، گوینده و صحنه…" autocomplete="off"><div id="fopts"></div>';
   $('#menuBtn').onclick = () => drawerOpen() ? closeDrawer() : openDrawer();
   $('#dclose').onclick = $('#scrim').onclick = closeDrawer;
   $('#dback').onclick = () => {
@@ -528,6 +541,11 @@ export function boot_drawer() {
       bringBack(d.son);
     else if (d.filter) {
       S.filter = d.filter;
+      filt(true);
+      paintFilter();
+      drawerRefresh();
+    } else if (d.qf !== undefined) {
+      S.qf = d.qf;
       filt(true);
       paintFilter();
       drawerRefresh();

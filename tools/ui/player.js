@@ -445,6 +445,7 @@ export function boot_player() {
   $('#fltChip').onclick = () => {
     S.filter = 'all';
     S.q = '';
+    S.qf = '';
     if ($('#q'))
       $('#q').value = '';
     if ($('#gq'))

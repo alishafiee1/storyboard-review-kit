@@ -119,18 +119,27 @@ function showToast(msg, label, fn) {
 }
 export const voiceUrl = (v, lg, id, name) => (v && v.srcs && v.srcs[name]) || (name === 'default' ? `audio/${ lg }/${ id }.mp3` : /^[0-9a-f]{8}$/.test(name) ? `audio/${ lg }/${ id }_${ name }.mp3` : `audio/${ lg }/${ id }.${ name }.mp3`);
 export const matchFilter = (m, v = S.filter) => !m ? false : v === 'all' || (v === 'missing' ? !m.src : v === 'none' ? !m.status : v === 'note' ? !!m.note : v === 'stale' ? m.stale : v === 'ok' ? !!m.src && m.status === 'ok' && !m.off : m.status === v);
-export const matchSearch = ({ m, b, sc }, q = S.q) => {
+const its = (b, f) => (b?.items || []).map(f);
+export const SEARCH_FIELDS = [
+  ['say', 'دیالوگ فارسی', ({ b }) => (b?.items || []).filter(i => i.k === 'say').map(i => i.fa)],
+  ['en', 'ترجمهٔ انگلیسی', ({ b }) => its(b, i => i.en)],
+  ['act', 'توضیح تصویر', ({ b }) => (b?.items || []).filter(i => i.k === 'act').map(i => i.fa)],
+  ['note', 'یادداشت', ({ m }) => [m?.note]],
+  ['prompt', 'پرامپت تصویر', ({ m }) => [m?.prompt]],
+  ['vprompt', 'پرامپت ویدیو', ({ m }) => [m?.vprompt]],
+  ['fx', 'توصیهٔ ادیت', ({ m, sc }) => [m?.fx, sc?.fx]],
+  ['sp', 'گوینده', ({ b }) => its(b, i => i.sp)],
+  ['title', 'عنوان صحنه', ({ sc }) => [sc?.title]],
+  ['env', 'محیط صحنه', ({ sc }) => (sc?.env || []).map(e => typeof e === 'string' ? e : e?.text)],
+  ['id', 'شناسه', ({ m }) => [m?.id]]
+];
+export const matchSearch = (t, q = S.q, field = '') => {
   q = (q || '').trim().toLowerCase();
   if (!q)
     return true;
-  return [
-    m?.id,
-    sc?.title,
-    m?.note,
-    ...(b?.items || []).flatMap(i => [i.sp, i.fa, i.en])
-  ].some(t => t && String(t).toLowerCase().includes(q));
+  return SEARCH_FIELDS.some(([k, , g]) => (!field || k === field) && g(t).some(x => x && String(x).toLowerCase().includes(q)));
 };
-export const matchItem = (target, v = S.filter, q = S.q) => matchFilter(target.m, v) && matchSearch(target, q);
+export const matchItem = (target, v = S.filter, q = S.q) => matchFilter(target.m, v) && matchSearch(target, q, S.qf);
 /* How a line is addressed to the server: by its picture (index counted from the picture's own [IMG] line, so it survives moving the
    picture), or by the scene for lines above the first picture. `key` is the name of the number ('index', or 'after' when adding). */
 export function lineRef(scene, ln, key = 'index') {

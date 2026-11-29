@@ -9,6 +9,7 @@ export const S = {
   cur: 0,
   speed: 1,
   filter: 'all',
+  qf: '',
   q: '',
   book: 'story'
 };

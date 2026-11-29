@@ -308,6 +308,7 @@ function jumpToImage(id) {
   if (S.filter !== 'all' || S.q) {
     S.filter = 'all';
     S.q = '';
+    S.qf = '';
     filt(true);
   }
   const i = S.BL.findIndex(b => b.images.some(m => m.id === id));
@@ -333,7 +334,7 @@ export function stats() {
 /* the filter and the search box decide which blocks can be reached; the block on show is kept until you move on, so choosing a version
    under a filter does not make the picture vanish under your hands (`force` = the filter itself just changed) */
 let FILTERING = false;
-const matches = (b, m, q) => matchSearch({ b, m }, q);
+const matches = (b, m, q) => matchSearch({ b, m, sc: S.P.scenes.find(s => s.blocks.includes(b)) }, q, S.qf);
 export function filt(force) {
   if (FILTERING)
     return;

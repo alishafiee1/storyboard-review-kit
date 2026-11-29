@@ -59,7 +59,7 @@ const tiles = () => S.P.scenes.filter(s => !s.off).flatMap(sc => sc.blocks.flatM
   b
 }))));
 /* the search and filter of the gallery: status filter + id, scene title, note or any line of the picture's block */
-const hit = ({m, sc, b}, q = S.q) => matchItem({m, sc, b}, S.filter, q);
+const hit = ({m, sc, b}, q = S.q) => matchItem({m, sc, b}, S.filter, q);  // S.qf is applied inside matchItem
 const tileHtml = (t, first) => {
   const {m, sc} = t;
   const st = m.off ? 'off' : m.status === 'redo' ? 'redo' : m.status === 'ok' ? 'ok' : 'pend', n = m.versions.length;
@@ -340,6 +340,7 @@ export function boot_gallery() {
     if (q.hidden) {
       q.value = '';
       S.q = '';
+      S.qf = '';
       if ($('#q'))
         $('#q').value = '';
       filt(true);

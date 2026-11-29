@@ -553,7 +553,16 @@ def drawer_panels_filter_search_jump(proj, page):
     page.fill("#q", "قهوه")  # search in the lines, speakers and notes
     page.wait_for_timeout(200)
     assert page.locator(".blk:not(.hide)").count() == 1 and page.get_attribute(".blk.on", "data-bid") == "IMG001"
+    assert page.locator("#fopts [data-qf]").count() >= 2
+    assert any(ch in page.inner_text("#fopts [data-qf]:has-text('دیالوگ فارسی'), #fopts [data-qf]:has-text('توضیح تصویر')") for ch in "۱۲۳۴۵۶۷۸۹")
+    assert page.locator("#fopts h4:text-is('وضعیت')").count() == 1
+    page.fill("#q", "picture 2")
+    page.wait_for_timeout(200)
+    assert page.locator("#fopts [data-qf=prompt]").count() == 1 and page.locator(".blk:not(.hide)").count() >= 1
+    page.click("#fopts [data-qf=prompt]")
+    assert "sel" in page.get_attribute("#fopts [data-qf=prompt]", "class")
     page.fill("#q", "")
+    assert page.locator("#fopts [data-qf]").count() == 0
     assert page.locator(".blk:not(.hide)").count() == 4
     page.click("#dback")
     page.click("[data-panel=spk]")
