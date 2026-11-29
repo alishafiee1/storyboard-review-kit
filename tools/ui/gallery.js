@@ -3,6 +3,7 @@ import {
   $,
   $$,
   api,
+  createSceneFlow,
   esc,
   fa,
   fail,
@@ -68,7 +69,7 @@ const tileHtml = (t, first) => {
   const st = m.off ? 'off' : m.status === 'redo' ? 'redo' : m.status === 'ok' ? 'ok' : 'pend', n = m.versions.length;
   const stw = { ok: 'تأیید شده', redo: 'نیاز به بازسازی', pend: 'بررسی نشده', off: 'کنار گذاشته شده' }[st];
   const tip = `${ m.title ? m.title + ' · ' : '' }${ m.id } · ${ stw } · ${ sc.title }${ m.note ? ' · دارای یادداشت' : '' }${ m.stale ? ' · کهنه' : '' }${ first ? ` · شروع صحنهٔ ${ fa(sceneNo(sc)) }` : '' }`;
-  return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }" data-drag="tile" tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }</div>`;
+  return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }" data-drag="tile" tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ sc.id === 'scene-00' ? '' : `<span class="ghandle" aria-hidden="true">${ ic('grip') }</span>` }${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }</div>`;
 };
 function paint() {
   const g = $('#gallery');
@@ -81,7 +82,7 @@ function paint() {
   const grid = scenes.map(sc => {
     const is00 = sc.id === 'scene-00';
     const scTiles = sc.blocks.flatMap(b => b.images.map(m => ({ m, sc, b })));
-    const head = `<div class="gshead" data-scene="${ sc.id }"><div class="gsinfo">${ is00 ? '' : `<b class="gsnum">صحنه ${ fa(sceneNo(sc)) }</b>` }<span class="gstitle">${ esc(sc.title || (is00 ? 'تامبنیل' : '')) }${ timeHtml(sc) }</span><span class="gscount">${ fa(scTiles.length) } تصویر</span></div><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span></div>`;
+    const head = `<div class="gshead" data-scene="${ sc.id }"><div class="gsinfo">${ is00 ? '' : `<button type="button" class="ib sm gshandle" data-drag="scene" data-scene="${ sc.id }" aria-label="کشیدن صحنه" title="برای جابه‌جایی صحنه بکش">${ ic('grip') }</button>` }${ is00 ? '' : `<b class="gsnum">صحنه ${ fa(sceneNo(sc)) }</b>` }<span class="gstitle">${ esc(sc.title || (is00 ? 'تامبنیل' : '')) }${ timeHtml(sc) }</span><span class="gscount">${ fa(scTiles.length) } تصویر</span></div><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span></div>`;
     const tilesHtml = scTiles.map(t => {
       const first = prev && prev !== t.sc.id;
       prev = t.sc.id;
@@ -92,7 +93,7 @@ function paint() {
   }).join('');
   const batches = [...new Set(all.map(t => t.m.batch).filter(Boolean))].sort();
   const un = S.P.unplaced || [], inbox = (S.P.inbox || []).filter(f => f.kind === 'image');
-  g.innerHTML = `<div id="gqres" class="gqres" ${ S.q ? '' : 'hidden' }>${ searchRowsHtml(S.q) }</div><div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
+  g.innerHTML = `<div id="gqres" class="gqres" ${ S.q ? '' : 'hidden' }>${ searchRowsHtml(S.q) }</div><div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود؛ دستهٔ ⠿ گوشهٔ تصویر بدون این حالت هم کار می‌کند">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><p class="ghint muted">جابه‌جایی صحنه‌ها و تصویرها اینجاست: تصویر را با دستهٔ ⠿ بکش، صحنه را با دستهٔ کنار عنوانش. منوی ⋯ صحنه هم بالا و پایین می‌برد.</p><div class="gnewsc" data-drag="newscene" tabindex="0" role="button" aria-label="صحنهٔ جدید" title="بکش بین صحنه‌ها، یا کلیک کن تا اول صحنه‌ها ساخته شود">${ ic('plus') }<span>صحنهٔ جدید</span><small>بکش و بین صحنه‌ها رها کن</small></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
   g.classList.toggle('reorder', REORD);
   count();
 }
@@ -171,7 +172,22 @@ export const galleryRefresh = () => {
 };
 /* ---- where a drop lands: just before / after a tile (in reading order, so "before" is on the right in a right-to-left page) */
 const ordered = () => $$('#ggrid .tile[data-id]');
+function sceneTarget(y) {
+  let best = null, bd = 1e9;
+  $$('#ggrid .gsec').forEach(sc => {
+    if (sc.dataset.scene === 'scene-00')
+      return;
+    const r = sc.getBoundingClientRect(), d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    if (d < bd) {
+      bd = d;
+      best = { sec: sc, el: sc, id: sc.dataset.scene, before: y < (r.top + r.bottom) / 2 };
+    }
+  });
+  return best;
+}
 function target(x, y) {
+  if (D && (D.kind === 'scene' || D.kind === 'newscene'))
+    return sceneTarget(y);
   const el = document.elementFromPoint(x, y);
   const dz = el && el.closest('#ggrid [data-gdrop]');
   if (dz && dz.dataset.gdrop !== 'scene-00')
@@ -199,17 +215,23 @@ function target(x, y) {
 function showLine(d) {
   const ln = $('#ggrid .gline');
   $$('#ggrid [data-gdrop].dragover').forEach(e => e.classList.remove('dragover'));
-  if (!ln)
-    return;
+  $$('#ggrid .gsec.drop-before, #ggrid .gsec.drop-after').forEach(e => e.classList.remove('drop-before', 'drop-after'));
+  if (d && d.sec)
+    d.sec.classList.add(d.before ? 'drop-before' : 'drop-after');
   if (!d) {
-    ln.hidden = true;
+    if (ln)
+      ln.hidden = true;
     return;
   }
-  if (d.scene) {
-    ln.hidden = true;
-    d.el.classList.add('dragover');
+  if (d.sec || d.scene) {
+    if (ln)
+      ln.hidden = true;
+    if (!d.sec && d.el)
+      d.el.classList.add('dragover');
     return;
   }
+  if (!ln || !d.el)
+    return;
   ln.hidden = false;
   const gr = $('#ggrid').getBoundingClientRect(), r = d.el.getBoundingClientRect(), edgeLeft = rtl() ? !d.before : d.before;
   ln.style.cssText = `left:${ (edgeLeft ? r.left : r.right) - gr.left - 2 }px;top:${ r.top - gr.top }px;height:${ r.height }px`;
@@ -224,7 +246,7 @@ function begin() {
   ids.forEach(i => $(`#ggrid .tile[data-id="${ i }"]`)?.classList.add('lift'));
   const gh = document.createElement('div');
   gh.className = 'gghost';
-  gh.textContent = D.kind === 'tile' ? (ids.length > 1 ? fa(ids.length) : D.id) : D.uid || '+';
+  gh.textContent = D.kind === 'scene' ? ($(`#ggrid .gsec[data-scene="${ D.scene }"] .gsnum`)?.textContent.trim() || '') : D.kind === 'tile' ? (ids.length > 1 ? fa(ids.length) : D.id) : D.uid || '+';
   document.body.appendChild(gh);
   D.ghost = gh;
 }
@@ -244,7 +266,36 @@ function end(ok) {
   if (ok && d.on && d.drop)
     drop(d);
 }
+async function newScene(after, first) {
+  try {
+    const sc = await createSceneFlow(after, first);
+    if (!sc)
+      return;
+    await reload();
+    $(`#ggrid .gsec[data-scene="${ sc }"]`)?.scrollIntoView({ block: 'center' });
+  } catch (e) {
+    fail(e);
+  }
+}
 async function drop(d) {
+  if (d.kind === 'newscene') {
+    const secs = $$('#ggrid .gsec').map(x => x.dataset.scene);
+    let after = d.drop.id;
+    if (d.drop.before) {
+      const i = secs.indexOf(d.drop.id);
+      after = i > 0 ? secs[i - 1] : '';
+    }
+    return newScene(after, !after);
+  }
+  if (d.kind === 'scene') {
+    if (d.drop.id !== d.scene)
+      try {
+        await api('/api/scenemove', { scene: d.scene, [d.drop.before ? 'before' : 'after']: d.drop.id });
+      } catch (e) {
+        fail(e);
+      }
+    return reload();
+  }
   const pos = d.drop.scene ?
     { to_end_of_scene: d.drop.scene } :
     (d.drop.before ? { before: d.drop.id } : { after: d.drop.id });
@@ -271,7 +322,7 @@ function pointerMove(e) {
   if (!D || e.pointerId !== D.pid)
     return;
   if (!D.on) {
-    if ((e.pointerType !== 'touch' || REORD) && Math.hypot(e.clientX - D.x, e.clientY - D.y) > 6)
+    if ((e.pointerType !== 'touch' || REORD || D.handle) && Math.hypot(e.clientX - D.x, e.clientY - D.y) > 6)
       begin();
     else if (Math.hypot(e.clientX - D.x, e.clientY - D.y) > 10)
       clearTimeout(D.timer);
@@ -418,12 +469,14 @@ export function boot_gallery() {
       kind: t.dataset.drag,
       id: t.dataset.id,
       uid: t.dataset.uid,
+      scene: t.dataset.scene,
+      handle: t.dataset.drag === 'scene' || t.dataset.drag === 'newscene' || !!e.target.closest('.ghandle'),
       x: e.clientX,
       y: e.clientY,
       pid: e.pointerId,
       on: false
     };
-    if (e.pointerType === 'touch' && !REORD)
+    if (e.pointerType === 'touch' && !REORD && !D.handle)
       D.timer = setTimeout(begin, 350);
   });
   window.addEventListener('pointermove', pointerMove, { passive: false });
@@ -441,6 +494,8 @@ export function boot_gallery() {
     const iz = e.target.closest('[data-inbzoom]');
     if (iz)
       return lightbox(iz.dataset.inbzoom, iz.dataset.name);
+    if (e.target.closest('.gnewsc'))
+      return newScene($('#ggrid .gsec[data-scene="scene-00"]') ? 'scene-00' : '', true);
     const b = e.target.closest('button');
     if (b && b.id === 'gMove') {
       REORD = !REORD;
@@ -518,6 +573,13 @@ export function boot_gallery() {
     LAST = id;
     $$('#ggrid .tile[data-id]').forEach(x => x.classList.toggle('sel', SEL.has(x.dataset.id)));
     count();
+  });
+  g.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.gnewsc')) {
+      e.preventDefault();
+      if (!e.repeat)
+        newScene($('#ggrid .gsec[data-scene="scene-00"]') ? 'scene-00' : '', true);
+    }
   });
   g.addEventListener('keydown', async e => {
     if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

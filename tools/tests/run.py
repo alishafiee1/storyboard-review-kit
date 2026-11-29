@@ -185,6 +185,15 @@ def smore(page):
     page.wait_for_selector(".blk.on .pghead .pop.menu:not([hidden])")
 
 
+def gsmore(page, sid):
+    """Open the «⋯» menu of a scene header in the gallery (moving scenes and adding pictures/scenes live there)."""
+    page.evaluate("location.hash = 'gallery'")
+    page.wait_for_selector("#gallery .gsec[data-scene=%s] [data-smore]" % sid)
+    page.click("#gallery .gsec[data-scene=%s] [data-smore]" % sid)
+    page.wait_for_selector("#gallery .gsec[data-scene=%s] .pop.menu:not([hidden])" % sid)
+    return "#gallery .gsec[data-scene=%s] .pop.menu" % sid
+
+
 def ask_ok(page, needle=None):
     """Wait for our paper <dialog class="dlg ask"> and accept it."""
     page.wait_for_selector("dialog.ask[open]")
@@ -885,19 +894,20 @@ def move_scenes(proj, page):
     """Reordering moves whole blocks; ids and file names never change, the shown scene numbers follow the order."""
     at(page, "IMG003")
     assert label(page).startswith("صحنه ۲ · پایان")
-    smore(page)
-    page.click(".blk.on .pghead [data-smv='-1']")
-    page.wait_for_function("document.querySelector('.blk.on .slabel').textContent.startsWith('صحنه ۱')")
+    page.click(gsmore(page, "scene-02") + " [data-smv='-1']")
+    page.wait_for_function("window.__kit.S.P.scenes[1].id === 'scene-02'")
+    at(page, "IMG003")
+    assert label(page).startswith("صحنه ۱")
     st = proj.story()
     assert st.index("=== scene-02") < st.index("=== scene-01") and "\n\n=== scene-01" in st
     at(page, "IMG001")
     assert label(page).startswith("صحنه ۲ · شروع")
     for needle in ("[IMG001]", "[IMG002]", "[IMG003]", "say: تست | یک خط"):
         assert needle in st
+    page.click(gsmore(page, "scene-02") + " [data-smv='1']")
+    page.wait_for_function("window.__kit.S.P.scenes[1].id === 'scene-01'")
     at(page, "IMG003")
-    smore(page)
-    page.click(".blk.on .pghead [data-smv='1']")
-    page.wait_for_function("document.querySelector('.blk.on .slabel').textContent.startsWith('صحنه ۲')")
+    assert label(page).startswith("صحنه ۲")
     assert proj.story().index("=== scene-01") < proj.story().index("=== scene-02")
     assert proj.api("/api/scenemove", {"scene": "scene-01", "step": -1})[0] == 400  # the thumbnail stays first
     assert proj.api("/api/scenemove", {"scene": "scene-02", "step": 1})[0] == 400  # nothing below the last scene
@@ -997,23 +1007,21 @@ def image_menu_has_archive_copy_items(proj, page):
 @test
 def scene_menu_and_add_image(proj, page):
     """One «⋯» popover on the page; Esc and outside clicks close it; «new picture» appends an empty slot to the scene and shows it."""
-    at(page, "IMG001")
-    pop = ".blk.on .pghead .pop.menu"
-    assert page.locator(pop).is_hidden()
-    smore(page)
-    assert page.get_attribute(".blk.on .pghead [data-smore]", "aria-expanded") == "true" and page.locator(pop + " [role=menuitem]").count() >= 5
+    pop = gsmore(page, "scene-01")
+    sm = "#gallery .gsec[data-scene=scene-01] [data-smore]"
+    assert page.get_attribute(sm, "aria-expanded") == "true" and page.locator(pop + " [role=menuitem]").count() >= 5
     page.keyboard.press("Escape")
-    assert page.locator(pop).is_hidden() and page.get_attribute(".blk.on .pghead [data-smore]", "aria-expanded") == "false"
-    smore(page)
+    assert page.locator(pop).is_hidden() and page.get_attribute(sm, "aria-expanded") == "false"
+    pop = gsmore(page, "scene-01")
     page.click("#title")
     assert page.locator(pop).is_hidden()
-    smore(page)
+    pop = gsmore(page, "scene-01")
     page.click(pop + " [data-addimg=scene-01]")
     proj.wait("scenario/story.txt", "[IMG004]")
     st = proj.story()
     assert st.index("[IMG002]") < st.index("[IMG004]") < st.index("=== scene-02"), "the new slot goes to the end of that scene"
     assert "\n\n=== scene-02" in st
-    page.wait_for_selector(".blk.on figure.shot[data-id=IMG004]")  # and the page shows it
+    page.wait_for_selector("#gallery .tile[data-id=IMG004]")  # and the gallery shows it
     assert proj.api("/api/addimage", {"scene": "scene-77"})[0] == 400
     assert proj.api("/api/addimage", {"scene": "bad"})[0] == 400
 
@@ -1065,23 +1073,88 @@ def pick_from_all_images_copies(proj, page):
 
 
 @test
-def add_scene(proj, page):
+def gallery_moves_scenes_and_storyboard_menus_slim(proj, page):
+    """Scenes and pictures move in the gallery (handles); the storyboard menus only point there."""
     at(page, "IMG001")
+    more(page)
+    pop = ".blk.on figure.shot .pop.menu"
+    txt = page.inner_text(pop)
+    for gone in ("یک تصویر بالاتر", "تصویر جدید بعد از این", "انتخاب یا جابه‌جایی به بعد…"):
+        assert gone not in txt, gone
+    assert "جابه‌جایی و افزودن در گالری" in txt
+    page.click(pop + " [data-togal]")
+    page.wait_for_selector("#gallery .tile[data-id=IMG001]:visible")
+    assert page.locator("#gallery").is_visible()
+    page.evaluate("location.hash = 'IMG001'")
+    page.wait_for_selector(".blk.on")
     smore(page)
-    page.click(".blk.on .pghead [data-addscene=scene-01]")  # unified paper dialog for title + image count
+    assert "یک صحنه بالاتر" not in page.inner_text(".blk.on .pghead .pop.menu")
+    pop = gsmore(page, "scene-02")
+    assert "یک صحنه بالاتر" in page.inner_text(pop)
+    page.keyboard.press("Escape")
+    assert page.locator("#gallery .tile[data-id] .ghandle").count() >= 3
+    assert page.locator("#gallery .gsec[data-scene=scene-00] .ghandle").count() == 0
+    hb = page.locator("#gallery .gsec[data-scene=scene-01] .gshandle").bounding_box()
+    nb = page.locator("#gallery .gsec[data-scene=scene-01] .gsnum").bounding_box()
+    assert abs((hb["x"] + hb["width"] / 2) - (nb["x"] + nb["width"] / 2)) < 60, (hb, nb)
+    orig = story_bytes(proj)
+    h = page.locator("#gallery .gsec[data-scene=scene-02] .gshandle").bounding_box()
+    t = page.locator("#gallery .gsec[data-scene=scene-01]").bounding_box()
+    page.mouse.move(h["x"] + h["width"] / 2, h["y"] + h["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(h["x"] + 5, (h["y"] + t["y"] + 4) / 2, steps=5)
+    page.mouse.move(h["x"] + 5, t["y"] + 4, steps=8)
+    page.mouse.up()
+    page.wait_for_function("window.__kit.S.P.scenes[1].id === 'scene-02'")
+    st = proj.story()
+    assert st.index("=== scene-02") < st.index("=== scene-01")
+    assert proj.api("/api/undo", {})[0] == 200
+    assert story_bytes(proj) == orig
+
+
+@test
+def add_scene(proj, page):
+    page.click(gsmore(page, "scene-01") + " [data-addscene=scene-01]")  # unified paper dialog for title + image count
     ask_ok(page)
     proj.wait("scenario/story.txt", "=== scene-03 | صحنهٔ جدید | - ===")
     st = proj.story()
     assert st.index("=== scene-01") < st.index("=== scene-03") < st.index("=== scene-02"), "new scene goes right after the chosen one"
     assert "[IMG004]\n\n=== scene-02" in st
-    page.wait_for_selector("section[data-scene=scene-03] figure.shot", state="attached")
-    page.wait_for_function("document.querySelector('.blk.on figure.shot').dataset.id==='IMG004'")  # the page shows the new scene
+    page.wait_for_selector("#gallery .gsec[data-scene=scene-03]", state="attached")
     code, data = proj.api("/api/addscene", {"after": "scene-03", "title": "دو تایی", "images": 2})
     assert code == 200 and data["scene"] == "scene-04"
     assert "[IMG005]\n[IMG006]" in proj.story()
     assert proj.api("/api/addscene", {"after": "scene-01", "title": "a|b", "images": 1})[0] == 400
     assert proj.api("/api/addscene", {"after": "scene-01", "title": "x", "images": 99})[0] == 400
     assert proj.api("/api/addscene", {"after": "scene-77", "title": "x", "images": 1})[0] == 400
+
+
+@test
+def gallery_new_scene_template(proj, page):
+    """The «صحنهٔ جدید» card in the gallery: drag it between scenes, or click for the top."""
+    page.evaluate("location.hash = 'gallery'")
+    page.wait_for_selector("#gallery .gnewsc")
+    box = page.locator("#gallery .gnewsc").bounding_box()
+    sec = page.locator("#gallery .gsec[data-scene=scene-01]").bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 40, box["y"] + 30, steps=4)
+    page.mouse.move(sec["x"] + sec["width"] / 2, sec["y"] + sec["height"] - 4, steps=8)
+    page.mouse.up()
+    page.wait_for_selector("dialog.ask[open]")
+    page.fill("dialog.ask [data-ns=title]", "صحنهٔ تست")
+    ask_ok(page)
+    proj.wait("scenario/story.txt", "| صحنهٔ تست |")
+    st = proj.story()
+    i = st.index("| صحنهٔ تست")
+    assert st.index("=== scene-01") < i < st.index("=== scene-02"), st
+    page.wait_for_selector("#gallery .gsec[data-scene=scene-03]", state="attached")
+    page.click("#gallery .gnewsc")
+    page.fill("dialog.ask [data-ns=title]", "بالا")
+    ask_ok(page)
+    proj.wait("scenario/story.txt", "| بالا |")
+    st = proj.story()
+    assert st.index("=== scene-00") < st.index("| بالا") < st.index("=== scene-01"), st
 
 
 @test
@@ -1502,42 +1575,18 @@ def image_menu_moves_and_scene_marks(proj, page):
     at(page, "IMG001")
     more(page)
     assert page.get_attribute(".blk.on figure.shot [data-pact='more']", "aria-expanded") == "true"
-    assert not page.locator(pop + " [data-imv='-1']").count(), "nothing above the first picture (the thumbnail scene is closed)"
+    for gone in ("data-imv", "data-ipick", "data-iadd"):
+        assert not page.locator(pop + " [%s]" % gone).count()
     assert not page.locator(pop + " [data-imerge]").count()
     page.keyboard.press("Escape")
     at(page, "IMG000")
     more(page)
-    assert not page.locator(pop + " [data-imv], " + pop + " [data-iadd]").count(), "the thumbnail picture has no move items"
+    assert not page.locator(pop + " [data-togal]").count(), "the thumbnail picture has no move items"
     page.keyboard.press("Escape")
     at(page, "IMG001")
     more(page)
-    page.click(pop + " [data-imv='1']")  # down: past IMG002
-    page.wait_for_function("document.querySelector('section[data-scene=scene-01] figure.shot').dataset.id==='IMG002'")
-    st = proj.story()
-    assert st.index("[IMG002]") < st.index("[IMG001]") < st.index("=== scene-02")
-    assert "رنگ‌ها شاد باشه" in st.split("[IMG001]")[1].split("=== scene-02")[0], "its note went along"
-    assert page.get_attribute(".blk.on", "data-bid") == "IMG001", "the page stays on the picture that was moved"
-    more(page)
-    page.click(pop + " [data-imv='1']")  # down again: over the header, first in the next scene
-    page.wait_for_function("document.querySelector('section[data-scene=scene-02] figure.shot').dataset.id==='IMG001'")
-    assert proj.story().index("=== scene-02") < proj.story().index("[IMG001]") < proj.story().index("[IMG003]")
-    more(page)
-    page.click(pop + " [data-imv='-1']")  # up: back to the end of the scene above
-    page.wait_for_function("document.querySelectorAll('section[data-scene=scene-01] figure.shot').length===2")
-    assert proj.story().index("[IMG001]") < proj.story().index("=== scene-02")
-    for i in range(3):  # undo the three moves
-        assert proj.api("/api/undo", {})[0] == 200
-    assert story_bytes(proj) == orig
-    page.evaluate("history.replaceState(null, '', '#review')")
-    page.reload()
-    page.wait_for_selector(".blk.on")
-    at(page, "IMG002")
-    more(page)  # a slot after this picture
-    page.click(pop + " [data-iadd]")
-    page.wait_for_selector(".blk.on " + fig("IMG004"))
-    st = proj.story()
-    assert st.index("[IMG002]") < st.index("[IMG004]") < st.index("=== scene-02")
-    assert proj.api("/api/undo", {})[0] == 200
+    page.click(pop + " [data-togal]")  # moving and adding pictures happens in the gallery
+    page.wait_for_selector("#gallery .tile[data-id=IMG001]")
     page.evaluate("history.replaceState(null, '', '#review')")
     page.reload()
     page.wait_for_selector(".blk.on")
@@ -2200,17 +2249,6 @@ def gallery_open_tiles_drag_picker_batch(proj, page):
     page.click("dialog.gpick [data-pk=new]")
     page.wait_for_function("document.querySelectorAll('#ggrid .tile[data-id]').length == %d" % (n + 1))
     assert len(order()) == n + 1 and order()[-1][0] == "scene-01"
-    # the review menu's item opens the same picker, then shows the new picture
-    page.click('#ggrid .tile[data-id="IMG001"]')
-    page.wait_for_selector(".blk.on")
-    more(page)
-    page.click(".blk.on figure.shot .pop.menu [data-ipick]")
-    page.wait_for_selector("dialog.gpick[open]")
-    page.click("dialog.gpick [data-pk=new]")
-    page.wait_for_function("window.__kit.S.P.scenes.flatMap(s => s.blocks).flatMap(b => b.images).length == %d" % (n + 2))
-    ids = [i for _, i in order()]
-    assert ids[ids.index("IMG001") + 1] == page.evaluate("location.hash").lstrip("#"), (ids, page.evaluate("location.hash"))
-    page.click("#galBtn")
     page.wait_for_selector("#ggrid .tile[data-id]")
     page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=proj.url)
     page.click("[data-gbatch=b01]")
@@ -2487,15 +2525,17 @@ def scene_actions_on_no_picture_block(proj, page):
     noimg = page.evaluate("document.querySelector('.blk.noimg').dataset.bid")
     at(page, noimg)
     assert page.locator(".blk.on.noimg").count() == 1
+    sid = page.evaluate("document.querySelector('.blk.on').closest('section[data-scene]').dataset.scene")
     smore(page)
-    spop = ".blk.on .pghead .pop.menu"
+    assert page.locator(".blk.on .pghead .pop.menu [data-togal]").count() == 1 and page.locator(".blk.on .pghead .pop.menu [data-addimg]").count() == 0
+    page.keyboard.press("Escape")
+    spop = gsmore(page, sid)
     assert page.locator(spop + " [data-sedit]").count() == 1
     assert page.locator(spop + " [data-addimg]").count() == 1
     assert page.locator(spop + " [data-addscene]").count() == 1
     assert page.locator(spop + " [data-soff]").count() == 1
     page.click(spop + " [data-addimg]")
-    page.wait_for_selector(".blk.on figure.shot")
-    assert not page.evaluate("document.querySelector('.blk.on').classList.contains('noimg')")
+    page.wait_for_function("window.__kit.S.P.scenes.find(s => s.id === '%s').blocks.some(b => b.images.length)" % sid)
 
 
 @test
@@ -2512,8 +2552,10 @@ def refs_seed_empty_state_storyboard(proj, page):
     assert page.locator(".blk.on .txt").count() >= 1
     txt = open(rf, encoding="utf-8").read()
     assert "[CH_ALI]" in txt and "[IMG" not in txt
-    smore(page)
-    page.click(".blk.on .pghead .pop.menu [data-addimg]")
+    page.evaluate("location.hash = 'refs/gallery'")
+    page.wait_for_selector("#gallery .gsec [data-smore]")
+    page.click("#gallery .gsec [data-smore]")
+    page.click("#gallery .gsec .pop.menu:not([hidden]) [data-addimg]")
     page.wait_for_selector("dialog.gpick")
     assert "[IMG" not in open(rf, encoding="utf-8").read()
 

@@ -1300,3 +1300,12 @@ dialog.gpick .btns {
   font-size:.8em;
   opacity:.65;
 }
+.tile .ghandle{position:absolute;top:3px;inset-inline-end:3px;width:20px;height:20px;display:grid;place-items:center;border-radius:5px;background:rgba(0,0,0,.45);color:#fff;opacity:.75;touch-action:none;cursor:grab;z-index:2}
+.tile .ghandle svg{width:14px;height:14px}
+.gshandle{touch-action:none;cursor:grab}
+.gnewsc{display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 14px;border:2px dashed var(--line,#8886);border-radius:12px;cursor:grab;color:inherit;touch-action:none}
+.gnewsc small{opacity:.6;margin-inline-start:auto}
+.gnewsc:hover,.gnewsc:focus-visible{border-color:var(--accent,#4a8cff)}
+.gsec.drop-before{border-top:3px solid var(--accent,#4a8cff)}
+.gsec.drop-after{border-bottom:3px solid var(--accent,#4a8cff)}
+.ghint{font-size:12px;margin:4px 8px;color:var(--muted,#888)}

@@ -7,6 +7,14 @@ export const isEmptySlot = (m, b) => !!m && !m.src && !(m.versions && m.versions
 export const blockOfImg = m => S.BL.find(b => b.images.includes(m));
 export function boot_pictures() {
   document.addEventListener('click', async e => {
+    const tg = e.target.closest('[data-togal]');
+    if (tg) {
+      const id = tg.closest('figure.shot')?.dataset.id;
+      location.hash = S.book === 'refs' ? 'refs/gallery' : 'gallery';
+      if (id)
+        setTimeout(() => document.querySelector(`#gallery [data-id="${ id }"]`)?.scrollIntoView({ block: 'center' }), 150);
+      return;
+    }
     const pa = e.target.closest('[data-ipa]');
     if (pa) {
       const id = pa.closest('figure.shot')?.dataset.id;

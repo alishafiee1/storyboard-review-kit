@@ -220,7 +220,34 @@ def scenemove(d):
     if not rules["section_re"].fullmatch(sid):
         raise ValueError("bad scene")
     lines = read_lines(bpath)
-    move_scene(lines, sid, -1 if int(d["step"]) < 0 else 1, book=book)
+    other = str(d.get("before") or d.get("after") or "")
+    if not other:
+        move_scene(lines, sid, -1 if int(d["step"]) < 0 else 1, book=book)
+    else:
+        if not rules["section_re"].fullmatch(other) or other == sid:
+            raise ValueError("bad scene")
+        if book == "story" and sid == "scene-00":
+            raise ValueError("صحنهٔ scene-00 همیشه اول می‌ماند و جابه‌جا نمی‌شود")
+        if book == "story" and other == "scene-00" and d.get("before"):
+            raise ValueError("چیزی نمی‌تواند پیش از scene-00 بیاید")
+        for _ in range(500):
+            ids = [r[0] for r in scene_ranges(lines, book=book)]
+            if sid not in ids or other not in ids:
+                raise ValueError("bad scene")
+            i, j = ids.index(sid), ids.index(other)
+            goal = j - 1 if d.get("before") and i < j else j + 1 if d.get("after") and i > j else i
+            if d.get("before") and i > j:
+                goal = j
+            if d.get("after") and i < j:
+                goal = j
+            if goal == i:
+                break
+            move_scene(lines, sid, -1 if goal < i else 1, book=book)
+            ids2 = [r[0] for r in scene_ranges(lines, book=book)]
+            if sid not in ids2 or ids2.index(sid) == i:
+                raise ValueError("جابه‌جایی صحنه انجام نشد")
+        else:
+            raise ValueError("جابه‌جایی صحنه انجام نشد")
     write_lines(bpath, lines)
 
 
@@ -234,7 +261,7 @@ def addscene(d):
     if after and not rules["section_re"].fullmatch(after):
         raise ValueError("bad scene")
     lines = read_lines(bpath)
-    sid = add_scene(lines, after, d.get("title", ""), d.get("images", 1), book=book)
+    sid = add_scene(lines, after, d.get("title", ""), d.get("images", 1), book=book, at_start=bool(d.get("first")) and not after)  # if both first and after are given, after wins
     write_lines(bpath, lines)
     return {"ok": True, "scene": sid}
 

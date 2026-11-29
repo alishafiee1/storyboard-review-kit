@@ -86,6 +86,14 @@ export const askNewScene = () => runAsk(`<h3>صحنهٔ جدید</h3><div class=
   title: d.querySelector('[data-ns=title]').value,
   images: Math.max(0, Math.min(12, +d.querySelector('[data-ns=n]').value || 0))
 }));
+/* ask title + image count, then create the scene: after = scene id, '' = end, first = before the first scene. Returns the new id or null */
+export async function createSceneFlow(after, first) {
+  const res = await askNewScene();
+  if (!res)
+    return null;
+  const r = await api('/api/addscene', { after, ...first ? { first: true } : {}, title: res.title, images: res.images });
+  return r.scene;
+}
 export const fail = e => askAlert(e.message || e, 'خطا');
 /* Persian digits for numbers shown in the chrome (۴۵ / ۵۰) */
 export const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);

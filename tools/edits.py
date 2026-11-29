@@ -258,7 +258,7 @@ def next_image_id(lines):
     return max(used or [0]) + 1
 
 
-def add_scene(lines, after, title, images, book="story"):
+def add_scene(lines, after, title, images, book="story", at_start=False):
     """A new scene with `images` empty picture slots, put after the scene `after` (or at the end). Returns the new scene id."""
     title = re.sub(r"\s+", " ", str(title or "")).strip() or ("رفرنس‌های جدید" if book == "refs" else "صحنهٔ جدید")
     if "|" in title or len(title) > 60:
@@ -279,7 +279,10 @@ def add_scene(lines, after, title, images, book="story"):
         if first + images - 1 > 9999:
             raise ValueError("too many pictures")
         block += [f"[IMG{first + k:03d}]" for k in range(images)]
-    if after:
+    if at_start and rs:
+        # never before scene-00 (story): insert right after it
+        at = rs[0][2] if book == "story" and rs[0][0] == "scene-00" else rs[0][1]
+    elif after:
         at = next((r[2] for r in rs if r[0] == after), None)
         if at is None:
             raise ValueError("scene not found")

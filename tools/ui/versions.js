@@ -3,7 +3,7 @@ import {
   $$,
   api,
   askConfirm,
-  askNewScene,
+  createSceneFlow,
   askPrompt,
   copyText,
   esc,
@@ -197,6 +197,7 @@ export function closeMenus() {
   });
 }
 const item = (attr, text, extra = '', icon = '') => `<button type="button" role="menuitem" ${ attr } ${ extra }>${ icon ? ic(icon) : '' }<span>${ text }</span></button>`;
+const TOGAL = item('data-togal="1"', 'جابه‌جایی و افزودن در گالری', 'title="جابه‌جایی صحنه و تصویر، و افزودن تصویر یا صحنه، در گالری انجام می‌شود"', 'grid');
 export function moreHtml(m, sc) {
   if (!m) {
     const c = curImg();
@@ -210,12 +211,7 @@ export function moreHtml(m, sc) {
   out.push(m.title ? `<div class="mhead">${ esc(m.title) } (<bdi dir="ltr">${ esc(m.id) }</bdi>)</div>` : `<div class="mhead">تصویر <bdi dir="ltr">${ esc(m.id) }</bdi></div>`);
   out.push(item('data-ititle="1"', 'نام تصویر…', '', 'pencil'));
   if (sid !== 'scene-00') {
-    if (moveTarget(m.id, -1))
-      out.push(item('data-imv="-1"', 'یک تصویر بالاتر', '', 'up'));
-    if (moveTarget(m.id, 1))
-      out.push(item('data-imv="1"', 'یک تصویر پایین‌تر', '', 'down'));
-    out.push(item('data-ipick="1"', 'انتخاب یا جابه‌جایی به بعد…', '', 'grid'));
-    out.push(item('data-iadd="1"', 'تصویر جدید بعد از این', '', 'plus'));
+    out.push(TOGAL);
     out.push(item('data-iassign="1"', 'انتخاب از تصاویر', '', 'image'));
     const first = sc.blocks.flatMap(b => b.images)[0]?.id === m.id;
     if (!first)
@@ -229,7 +225,7 @@ export function moreHtml(m, sc) {
   out.push(isEmptySlot(m, blockOfImg(m)) ? item('data-idel="1"', 'حذف جای خالی', 'title="این جای خالی کامل حذف می‌شود"', 'close') : item('data-ioff="1"', m.off ? 'برگردان تصویر' : 'کنار بگذار', 'title="فایلش پاک نمی‌شه"', 'tray'));
   return out.join('');
 }
-export function sceneMenuHtml(sc) {
+export function sceneMenuHtml(sc, inGallery) {
   if (!sc)
     sc = sceneObj(sceneId());
   if (!sc)
@@ -238,10 +234,13 @@ export function sceneMenuHtml(sc) {
   out.push('<div class="mhead">این صحنه</div>');
   out.push(item(`data-sedit="${ sid }"`, 'ویرایش عنوان، محیط و ادیت', '', 'pencil'));
   if (sid !== 'scene-00') {
-    out.push(item('data-smv="-1"', 'یک صحنه بالاتر', '', 'up'));
-    out.push(item('data-smv="1"', 'یک صحنه پایین‌تر', '', 'down'));
-    out.push(item(`data-addimg="${ sid }"`, 'تصویر جدید در انتهای صحنه', '', 'plus'));
-    out.push(item(`data-addscene="${ sid }"`, 'صحنهٔ جدید بعد از این', '', 'list'));
+    if (inGallery) {
+      out.push(item('data-smv="-1"', 'یک صحنه بالاتر', '', 'up'));
+      out.push(item('data-smv="1"', 'یک صحنه پایین‌تر', '', 'down'));
+      out.push(item(`data-addimg="${ sid }"`, 'تصویر جدید در انتهای صحنه', '', 'plus'));
+      out.push(item(`data-addscene="${ sid }"`, 'صحنهٔ جدید بعد از این', '', 'list'));
+    } else
+      out.push(TOGAL);
     const vis = S.P.scenes.filter(s => !s.off);
     const idx = vis.indexOf(sc);
     const prev = idx > 0 ? vis[idx - 1] : null;
@@ -305,7 +304,7 @@ const run = async fn => {
 async function onItem(b) {
   const fig = b.closest('figure.shot');
   const scEl = b.closest('section[data-scene]');
-  const sid = b.dataset.addimg || b.dataset.addscene || b.dataset.soff || b.dataset.imerge || b.dataset.sedit || scEl?.dataset.scene || sceneId();
+  const sid = b.dataset.addimg || b.dataset.addscene || b.dataset.soff || b.dataset.imerge || b.dataset.sedit || scEl?.dataset.scene || b.closest('.gsec')?.dataset.scene || sceneId();
   const d = b.dataset;
   const m = (fig ? S.BL.flatMap(x => x.images).find(x => x.id === fig.dataset.id) : null) || curImg()?.m;
   if (d.sedit)
@@ -333,13 +332,6 @@ async function onItem(b) {
       }
     });
   }
-  if (d.imv)
-    return run(async () => {
-      const body = moveTarget(m.id, +d.imv);
-      if (body)
-        await api('/api/move', body);
-      await reload();
-    });
   if (d.ititle)
     return run(async () => {
       const t = await askPrompt('نام این تصویر؟ (خالی = بدون نام)', m.title || '');
@@ -348,18 +340,8 @@ async function onItem(b) {
       await api('/api/image', { id: m.id, title: t });
       await reload();
     });
-  if (d.ipick)
-    return openPicker({ after: m.id }, true);
   if (d.iassign)
     return openPicker({ after: m.id }, true, m.id);
-  if (d.iadd && S.book === 'refs')
-    return openPicker({ after: m.id }, true);
-  if (d.iadd)
-    return run(async () => {
-      const r = await api('/api/addimage', { after: m.id });
-      await reload();
-      goImage(r.id);
-    });
   if (d.isc)
     return run(async () => {
       const title = await askPrompt('عنوان صحنهٔ جدید که از این تصویر شروع می‌شه؟', 'صحنهٔ جدید');
@@ -436,16 +418,11 @@ async function onItem(b) {
     });
   if (d.addscene)
     return run(async () => {
-      const res = await askNewScene();
-      if (!res)
+      const sc = await createSceneFlow(d.addscene);
+      if (!sc)
         return;
-      const r = await api('/api/addscene', {
-        after: d.addscene,
-        title: res.title,
-        images: res.images
-      });
       await reload();
-      goScene(r.scene);
+      goScene(sc);
     });
 }
 /* bring a scene that was set aside back (from the scene list in the drawer) */
@@ -509,7 +486,7 @@ export function boot_versions() {
       const wasHidden = pop.hidden;
       closeMenus();
       if (wasHidden && sc) {
-        pop.innerHTML = sceneMenuHtml(sc);
+        pop.innerHTML = sceneMenuHtml(sc, !!sm.closest('#gallery'));
         pop.hidden = false;
         sm.setAttribute('aria-expanded', 'true');
       }

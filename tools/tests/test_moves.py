@@ -487,3 +487,52 @@ class Endpoints(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SceneMoveTo(unittest.TestCase):
+    def test_scene_00_after_another_scene_is_refused(self):
+        ids = [r[0] for r in story.scene_ranges(MODERN.split("\n"))]
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "story.txt")
+            open(p, "w", encoding="utf-8").write(MODERN)
+            old = api.book_file
+            api.book_file = lambda book: p
+            try:
+                fn = api.ROUTES["/api/scenemove"]
+                fn = getattr(fn, "fn", fn)
+                with self.assertRaises(ValueError):
+                    fn({"scene": "scene-00", "after": ids[-1]})
+            finally:
+                api.book_file = old
+
+    def _ids(self, lines):
+        return [r[0] for r in story.scene_ranges(lines)]
+
+    def test_before_after(self):
+        lines = MODERN.split("\n")
+        ids = self._ids(lines)
+        self.assertGreaterEqual(len(ids), 3)
+        a, b = ids[1], ids[-1]
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "story.txt")
+            open(p, "w", encoding="utf-8").write(MODERN)
+            old = api.book_file
+            api.book_file = lambda book: p
+            try:
+                fn = api.ROUTES["/api/scenemove"]
+                fn = getattr(fn, "fn", fn)
+                fn({"scene": b, "before": a})
+                got = self._ids(open(p, encoding="utf-8").read().split("\n"))
+                self.assertEqual(got[got.index(b) + 1], a)
+                fn({"scene": b, "before": a})  # no-op
+                fn({"scene": b, "after": a})
+                got = self._ids(open(p, encoding="utf-8").read().split("\n"))
+                self.assertEqual(got[got.index(a) + 1], b)
+                with self.assertRaises(ValueError):
+                    fn({"scene": "scene-00", "after": a})
+                with self.assertRaises(ValueError):
+                    fn({"scene": b, "before": "scene-00"})
+                with self.assertRaises(ValueError):
+                    fn({"scene": b, "before": "scene-77"})
+            finally:
+                api.book_file = old
