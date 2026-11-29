@@ -346,7 +346,7 @@ def _resolve_line_index(lines, ref, book="story"):
 
 def move_line(lines, source=None, before=None, after=None, to_image=None, scene=None, index=None, line=None, image=None, book="story"):
     """Move an entire dialogue or action line chunk (say/act + id: + en: + voice: + voice-stale: + format-issue:)
-    strictly preserving its id:, within the picture or to a neighboring picture (before/after target line, or onto another image)."""
+    strictly preserving its id:, within the picture or to any picture of the book (before/after target line, or onto another image)."""
     if source is None:
         if image and (index is not None or line is not None):
             source = {"image": image, "index": index if index is not None else line}
@@ -376,13 +376,7 @@ def move_line(lines, source=None, before=None, after=None, to_image=None, scene=
                 for l in lines[s + 1:e] for m in [mr.match(l.strip())] if m]
     if src_img not in all_imgs:
         raise ValueError("source picture not found")
-    src_idx = all_imgs.index(src_img)
-    allowed_imgs = {src_img}
-    if src_idx > 0:
-        allowed_imgs.add(all_imgs[src_idx - 1])
-    if src_idx < len(all_imgs) - 1:
-        allowed_imgs.add(all_imgs[src_idx + 1])
-
+    allowed_imgs = set(all_imgs)
     targets = [x for x in (before, after, to_image) if x is not None]
     if len(targets) != 1:
         raise ValueError("exactly one target (before, after, or to_image) must be specified")
@@ -390,9 +384,11 @@ def move_line(lines, source=None, before=None, after=None, to_image=None, scene=
     rules = BOOK_RULES.get(book, BOOK_RULES["story"])
     if to_image is not None or (isinstance(before, str) and rules["item_re"].fullmatch(before)) or (isinstance(after, str) and rules["item_re"].fullmatch(after)):
         dst_img = str(to_image or before or after)
-        if dst_img not in allowed_imgs:
-            raise ValueError("target image not in picture or neighbor")
+        if dst_img not in all_imgs:
+            raise ValueError("target picture not found")
         dst_sid, dst_s, _, _ = image_range(lines, dst_img, book=book)
+        if book == "story" and dst_sid == "scene-00":
+            raise ValueError("target picture is in the thumbnail scene")
 
         ins_src = materialize_ids(lines, src_sid, book=book)
         s_src, _ = scene_span(lines, src_sid, book=book)

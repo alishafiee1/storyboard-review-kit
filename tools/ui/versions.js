@@ -34,7 +34,7 @@ import {
 } from './player.js';
 import { openPicker } from './gallery.js';
 import { openSceneDialog } from './dialogs.js';
-import { blockOfImg, isEmptySlot } from './pictures.js';
+import { blockOfImg, isEmptySlot, pickPicture } from './pictures.js';
 /* Picture versions, the image «⋯» menu, scene management and voice variants. Everything is written to story.txt; no file is renamed or deleted. */
 /* ---------- where we are */
 const sceneId = () => $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
@@ -276,17 +276,6 @@ export function lineMoveTarget(sid, ln, step) {
   }
   return null;
 }
-export function lineNeighborImages(sid, ln) {
-  const sc = S.P.scenes.find(s => s.id === sid);
-  const block = sc?.blocks.find(b => b.items.some(it => it.ln === ln));
-  if (!block) return [];
-  const bi = S.BL.indexOf(block), res = [];
-  const pim = bi > 0 ? S.BL[bi - 1]?.images[0] : null;
-  if (pim && pim.id !== 'IMG000') res.push(pim.id);
-  const nim = bi < S.BL.length - 1 ? S.BL[bi + 1]?.images[0] : null;
-  if (nim) res.push(nim.id);
-  return res;
-}
 export function lineMenuHtml(sc, ln) {
   const up = lineMoveTarget(sc.id, ln, -1), dn = lineMoveTarget(sc.id, ln, 1), out = ['<div class="mhead">جابه‌جایی این خط</div>'];
   if (up) out.push(item(`data-lmv="-1" data-ln="${ ln }"`, 'یک خط بالاتر', '', 'up'));
@@ -322,13 +311,10 @@ async function onItem(b) {
   if (d.lpic) {
     const ln = +d.ln;
     return run(async () => {
-      const neighbors = lineNeighborImages(sid, ln);
-      if (neighbors.length) {
-        const chosen = await askPrompt('انتقال این خط به کدام تصویر؟', neighbors[0], { chips: neighbors });
-        if (chosen) {
-          await api('/api/moveline', { ...lineRef(sid, ln), to_image: chosen.trim() });
-          await reload();
-        }
+      const chosen = await pickPicture('انتقال این خط به کدام تصویر؟', lineRef(sid, ln).image);
+      if (chosen) {
+        await api('/api/moveline', { ...lineRef(sid, ln), to_image: chosen });
+        await reload();
       }
     });
   }

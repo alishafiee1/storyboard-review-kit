@@ -1309,3 +1309,4 @@ dialog.gpick .btns {
 .gsec.drop-before{border-top:3px solid var(--accent,#4a8cff)}
 .gsec.drop-after{border-bottom:3px solid var(--accent,#4a8cff)}
 .ghint{font-size:12px;margin:4px 8px;color:var(--muted,#888)}
+.pkrow[hidden]{display:none}

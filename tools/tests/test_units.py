@@ -247,10 +247,16 @@ class StableLineIds(unittest.TestCase):
         moved_it = next(it for it in b2_items if "این علیه" in it["fa"])
         self.assertEqual(moved_it["id"], "IMG001_1")
 
+    def test_moving_line_to_any_picture_in_another_scene(self):
+        ls = lines()
+        lineedits.move_line(ls, {"image": "IMG001", "index": 4}, to_image="IMG003")
+        sid = [x for x in story.story_scenes(ls) if x["id"] == "scene-02"][0]
+        self.assertTrue(any("این علیه" in it["fa"] for b in sid["blocks"] for it in b["items"]))
+
     def test_moving_line_refuses_invalid_targets(self):
         ls = lines()
         with self.assertRaises(ValueError):
-            lineedits.move_line(ls, {"image": "IMG001", "index": 3}, to_image="IMG003")
+            lineedits.move_line(ls, {"image": "IMG001", "index": 3}, to_image="IMG999")
         with self.assertRaises(ValueError):
             lineedits.move_line(ls, {"image": "IMG001", "index": 3}, to_image="IMG000")
         with self.assertRaises(ValueError):

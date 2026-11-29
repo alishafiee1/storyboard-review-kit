@@ -40,10 +40,20 @@ def picarchive(d):
     """take a whole picture {id} (marker + its lines) out of story.txt into .kit/archived-pictures/<id>.json."""
     if req_book(d) != "story":
         raise ValueError("آرشیو کامل تصویر فقط برای داستان ممکن است")
-    import picstore
-    iid = str(d.get("id") or "")
+    ids = [str(x) for x in d["ids"]] if isinstance(d.get("ids"), list) else [str(d.get("id") or "")]
     path = book_file("story")
     lines = read_lines(path)
+    if len(set(ids)) != len(ids):
+        raise ValueError("شناسهٔ تصویر تکراری است")
+    for iid in ids:
+        image_range(lines, iid)
+    for iid in ids:
+        _archive_one(lines, iid)
+    write_lines(path, lines)
+
+
+def _archive_one(lines, iid):
+    import picstore
     sid, s, i, end = image_range(lines, iid)
     prev = [m.group(1) for l in lines[s + 1:i] for m in [picstore.MARK.match(l)] if m]
     title = next((l.split(":", 1)[1].strip() for l in lines[i + 1:end] if l.strip().startswith("title:")), "")
@@ -54,7 +64,8 @@ def picarchive(d):
         json.dump(dict(id=iid, scene=sid, after=prev[-1] if prev else None, lines=lines[i:end], title=title,
                        time=datetime.datetime.now().isoformat(timespec="microseconds")), fh, ensure_ascii=False)
     del lines[i:end]
-    write_lines(path, lines)
+
+
 
 
 @route("/api/picrestore", snapshot=True)

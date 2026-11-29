@@ -1,5 +1,7 @@
 import { S } from './state.js';
+import { pickScene } from './pictures.js';
 import {
+  askConfirm,
   $,
   $$,
   api,
@@ -93,7 +95,7 @@ function paint() {
   }).join('');
   const batches = [...new Set(all.map(t => t.m.batch).filter(Boolean))].sort();
   const un = S.P.unplaced || [], inbox = (S.P.inbox || []).filter(f => f.kind === 'image');
-  g.innerHTML = `<div id="gqres" class="gqres" ${ S.q ? '' : 'hidden' }>${ searchRowsHtml(S.q) }</div><div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود؛ دستهٔ ⠿ گوشهٔ تصویر بدون این حالت هم کار می‌کند">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><p class="ghint muted">جابه‌جایی صحنه‌ها و تصویرها اینجاست: تصویر را با دستهٔ ⠿ بکش، صحنه را با دستهٔ کنار عنوانش. منوی ⋯ صحنه هم بالا و پایین می‌برد.</p><div class="gnewsc" data-drag="newscene" tabindex="0" role="button" aria-label="صحنهٔ جدید" title="بکش بین صحنه‌ها، یا کلیک کن تا اول صحنه‌ها ساخته شود">${ ic('plus') }<span>صحنهٔ جدید</span><small>بکش و بین صحنه‌ها رها کن</small></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
+  g.innerHTML = `<div id="gqres" class="gqres" ${ S.q ? '' : 'hidden' }>${ searchRowsHtml(S.q) }</div><div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود؛ دستهٔ ⠿ گوشهٔ تصویر بدون این حالت هم کار می‌کند">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="scene">بردن به صحنه…</button><button type="button" class="quiet sm" data-gbulk="parch">آرشیو</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><p class="ghint muted">جابه‌جایی صحنه‌ها و تصویرها اینجاست: تصویر را با دستهٔ ⠿ بکش، صحنه را با دستهٔ کنار عنوانش. منوی ⋯ صحنه هم بالا و پایین می‌برد.</p><div class="gnewsc" data-drag="newscene" tabindex="0" role="button" aria-label="صحنهٔ جدید" title="بکش بین صحنه‌ها، یا کلیک کن تا اول صحنه‌ها ساخته شود">${ ic('plus') }<span>صحنهٔ جدید</span><small>بکش و بین صحنه‌ها رها کن</small></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
   g.classList.toggle('reorder', REORD);
   count();
 }
@@ -519,7 +521,16 @@ export function boot_gallery() {
       }
       try {
         const ids = [...SEL];
-        if (k === 'redo')
+        if (k === 'scene') {
+          const to = await pickScene('بردن به کدام صحنه؟');
+          if (!to)
+            return;
+          await api('/api/move', { ids, to_end_of_scene: to });
+        } else if (k === 'parch') {
+          if (!(await askConfirm(`${ ids.length } تصویر با دیالوگ‌هایشان به آرشیو بروند؟`, 'آرشیو')))
+            return;
+          await api('/api/picarchive', { ids });
+        } else if (k === 'redo')
           await api('/api/imagebulk', { ids, status: 'redo' });
         else if (k === 'unredo' || k === 'clear_redo')
           await api('/api/imagebulk', { ids, status: '' });

@@ -25,7 +25,7 @@ class DelSlot(unittest.TestCase):
         write(self.story, STORY)
         write(self.prompts, "")
         patches = [mock.patch.object(media, "ROOT", self.tmp), mock.patch.object(media, "book_path", lambda b="story": self.story),
-                   mock.patch.object(api, "STORY", self.story), mock.patch.object(kitcore, "PROMPTS", self.prompts)]
+                   mock.patch.object(api, "STORY", self.story), mock.patch.object(kitcore, "PROMPTS", self.prompts), mock.patch.object(kitcore, "ROOT", self.tmp)]
         for name, val in (("ROOT", self.tmp), ("DIR", os.path.join(self.tmp, ".kit", "history")), ("UNDONE", os.path.join(self.tmp, ".kit", "undone"))):
             patches.append(mock.patch.object(history, name, val))
         patches.append(mock.patch.object(history, "book_file", lambda b="story": self.story))

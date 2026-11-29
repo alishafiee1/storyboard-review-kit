@@ -25,7 +25,7 @@ class PicArchive(unittest.TestCase):
         write(self.story, STORY)
         write(self.prompts, "")
         patches = [mock.patch.object(media, "ROOT", self.tmp), mock.patch.object(media, "book_path", lambda b="story": self.story),
-                   mock.patch.object(api, "STORY", self.story), mock.patch.object(kitcore, "PROMPTS", self.prompts)]
+                   mock.patch.object(api, "STORY", self.story), mock.patch.object(kitcore, "PROMPTS", self.prompts), mock.patch.object(kitcore, "ROOT", self.tmp)]
         for name, val in (("ROOT", self.tmp), ("DIR", os.path.join(self.tmp, ".kit", "history")), ("UNDONE", os.path.join(self.tmp, ".kit", "undone"))):
             patches.append(mock.patch.object(history, name, val))
         patches.append(mock.patch.object(history, "book_file", lambda b="story": self.story))
@@ -60,6 +60,19 @@ class PicArchive(unittest.TestCase):
         with self.assertRaises(ValueError):
             api.handle("/api/picrestore", {"id": "IMG002"})
         self.assertEqual(open(img, "rb").read(), b"x")
+
+    def test_ids(self):
+        api.handle("/api/picarchive", {"ids": ["IMG002", "IMG003"]})
+        self.assertEqual(self.raw().decode(), "=== scene-01 | One | 0:00-0:10 ===\n[IMG001]\nstatus: ok\n")
+        self.assertEqual(sorted(self.lst()), ["IMG002", "IMG003"])
+        api.handle("/api/undo", {})
+        self.assertEqual(self.raw(), STORY.encode())
+
+    def test_bad_id_leaves_nothing(self):
+        with self.assertRaises(ValueError):
+            api.handle("/api/picarchive", {"ids": ["IMG001", "IMG999"]})
+        self.assertEqual(self.raw(), STORY.encode())
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, ".kit", "archived-pictures", "IMG001.json")))
 
 
 if __name__ == "__main__":

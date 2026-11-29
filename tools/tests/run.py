@@ -2809,6 +2809,46 @@ def named_text_backup_and_restore(proj, page):
 
 
 @test
+def move_line_to_any_picture_and_gallery_bulk(proj, page):
+    """A line goes to ANY picture via the search dialog; gallery bulk archive (one undo) and move to scene."""
+    at(page, "IMG001")
+    settle(page)
+    page.locator("#b1 .it.sp", has_text="این علیه").locator(".grip").click()
+    page.click(".pop.menu:not([hidden]) [data-lpic]")
+    page.fill(".pksearch", "IMG003")
+    page.click(".pkrow:not([hidden])")
+    proj.wait_in("[IMG003]", "این علیه")
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    page.click("#gSel")
+    page.click('#ggrid .tile[data-id="IMG002"]')
+    page.click('#ggrid .tile[data-id="IMG003"]')
+    page.click('[data-gbulk="parch"]')
+    page.click("[data-ask=ok]")
+    page.wait_for_function("!document.querySelector('#ggrid .tile[data-id=IMG002]') && !document.querySelector('#ggrid .tile[data-id=IMG003]')")
+    assert sorted(a["id"] for a in proj.api("/api/project")[1]["parchive"]) == ["IMG002", "IMG003"]
+    proj.api("/api/undo", {})
+    page.reload()
+    page.wait_for_selector('#ggrid .tile[data-id="IMG003"]')
+    assert page.locator('#ggrid .tile[data-id="IMG002"]').count() == 1
+    page.click("#gSel")
+    page.click('#ggrid .tile[data-id="IMG001"]')
+    page.click('[data-gbulk="scene"]')
+    page.fill(".pksearch", "01")
+    page.click(".pkrow:not([hidden])")
+    page.wait_for_timeout(500)
+    st = proj.story()
+    sc1 = st.split("=== scene-02")[0]
+    assert sc1.rstrip().split("[IMG")[-1].startswith("001"), "IMG001 is last of scene-01"
+    page.goto(proj.url + "/review.html#review")
+    page.wait_for_selector("#bUndo")
+    drawer(page, "help")
+    page.wait_for_function("document.querySelector('#pHelp').dataset.ready === '1'")
+    t = page.text_content("#pHelp")
+    assert "Ctrl+Y" in t and "Alt+" in t
+
+
+@test
 def picture_archive_full(proj, page):
     """«آرشیو کامل تصویر» takes the picture and its lines off the page; the drawer lists it; undo/redo/restore work."""
     at(page, "IMG002")

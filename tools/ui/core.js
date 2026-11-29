@@ -31,7 +31,7 @@ export async function api(path, body) {
     throw new Error(j.error || 'خطا ' + r.status);
   return j;
 }
-function runAsk(html, onOpen, valFn) {
+export function runAsk(html, onOpen, valFn) {
   return new Promise(res => {
     const dlg = document.createElement('dialog');
     dlg.className = 'dlg ask';

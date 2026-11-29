@@ -1,7 +1,8 @@
-import { $, api, askConfirm, esc, fail, toast, toastAct } from './core.js';
+import { $, fa, api, askConfirm, runAsk, esc, fail, toast, toastAct } from './core.js';
 import { undo } from './drawer.js';
 import { reload } from './panels.js';
 import { S } from './state.js';
+import { sceneNo } from './render.js';
 /* Deleting an empty picture slot (no picture, versions, prompt or lines): the marker leaves story.txt; Ctrl+Z brings it back. */
 export const isEmptySlot = (m, b) => !!m && !m.src && !(m.versions && m.versions.length) && !m.prompt && !m.off && !(m.archived && m.archived.length) && !!b && b.images.length === 1 && !b.items.length;
 export const blockOfImg = m => S.BL.find(b => b.images.includes(m));
@@ -60,3 +61,37 @@ export function buildPicArchive() {
   const a = S.P.parchive || [];
   $('#pPArch').innerHTML = a.length ? a.map(x => `<div class="vrow2">${ x.src ? `<img class="thumb" src="${ esc(x.src) }" alt="">` : '<span class="thumb"></span>' }<span class="vt">${ x.title ? esc(x.title) + ' · ' : '' }<bdi dir="ltr">${ esc(x.id) }</bdi> · <bdi dir="ltr">${ esc(x.scene) }</bdi></span><button type="button" class="quiet sm" data-punarch="${ esc(x.id) }">بیرون آوردن از آرشیو</button></div>`).join('') : '<p class="muted">تصویری در آرشیو نیست</p>';
 }
+/* a searchable list dialog: items [{v, html, q}]; returns the chosen v or null */
+function pickFrom(title, items, cls = '') {
+  const rows = items.map(x => `<button type="button" class="quiet pkrow ${ cls }" data-ask="ok" data-pick="${ esc(x.v) }" data-q="${ esc(x.q.toLowerCase()) }">${ x.html }</button>`).join('');
+  return runAsk(`<h3>${ esc(title) }</h3><input type="search" class="pksearch" placeholder="جست‌وجو" autocomplete="off"><div class="pklist" style="max-height:55vh;overflow:auto;display:flex;flex-wrap:wrap;gap:6px">${ rows || '<p class="muted">موردی نیست</p>' }</div><div class="dbar"><span class="sp"></span><button type="button" class="quiet" data-ask="cancel">انصراف</button></div>`, d => {
+    const inp = d.querySelector('.pksearch');
+    inp.focus();
+    inp.addEventListener('input', () => {
+      const ts = inp.value.toLowerCase().split(/\s+/).filter(Boolean);
+      d.querySelectorAll('.pkrow').forEach(b => {
+        b.hidden = !ts.every(t => b.dataset.q.includes(t));
+      });
+    });
+    d.querySelector('.pklist').addEventListener('click', e => {
+      const b = e.target.closest('[data-pick]');
+      if (b)
+        d.dataset.v = b.dataset.pick;
+    });
+  }, d => d.dataset.v || null);
+}
+/* choose ANY picture of the book (not scene-00, not excludeId) */
+export function pickPicture(title, excludeId) {
+  const items = S.P.scenes.filter(sc => sc.id !== 'scene-00' && !sc.off).flatMap(sc => sc.blocks.flatMap(b => b.images.filter(m => m.id !== excludeId).map(m => ({
+    v: m.id,
+    q: `${ m.id } ${ m.title || '' } ${ sc.title || '' } ${ sc.id }`,
+    html: `${ m.src ? `<img class="thumb" src="${ esc(m.src) }" alt="" style="height:48px">` : '' }<span>${ m.title ? esc(m.title) + ' · ' : '' }<bdi dir="ltr">${ esc(m.id) }</bdi> · ${ fa(sceneNo(sc)) }</span>`
+  }))));
+  return pickFrom(title, items);
+}
+/* choose a scene: number + title */
+export const pickScene = title => pickFrom(title, S.P.scenes.filter(sc => sc.id !== 'scene-00' && !sc.off).map(sc => ({
+  v: sc.id,
+  q: `${ sc.id } ${ sc.title || '' }`,
+  html: `<span>${ esc(sc.id.replace(/\D+/g, '') || sc.id) } · ${ esc(sc.title || '') }</span>`
+})));
