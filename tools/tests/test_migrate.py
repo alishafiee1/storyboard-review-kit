@@ -320,7 +320,7 @@ class Export(Base):
 
     def test_timeline_from_story_order_with_relative_paths(self):
         self.export("--lang", "en")
-        tree = ET.parse(self.path("videos/final/premiere_en.xml"))
+        tree = ET.parse(self.path("premiere/premiere_en.xml"))
         vclips = tree.getroot().findall("./sequence/media/video/track/clipitem")
         names = [c.find("name").text for c in vclips]
         self.assertEqual([n[:6] for n in names], ["IMG001", "IMG002", "IMG003", "IMG004", "IMG005", "IMG006", "IMG010"])  # story order, IMG000 left out
@@ -329,12 +329,12 @@ class Export(Base):
         self.assertEqual(starts, sorted(starts))
         self.assertEqual(int(vclips[1].find("start").text), int(vclips[0].find("end").text))  # no gaps
         urls = [e.text for e in tree.getroot().iter("pathurl")]
-        self.assertTrue(all(u.startswith("../../") for u in urls), urls[:3])
+        self.assertTrue(all(u.startswith("../") for u in urls), urls[:3])
         aud = tree.getroot().findall("./sequence/media/audio/track/clipitem")
         self.assertEqual([c.find("name").text for c in aud][:4], ["IMG001-1.mp3", "IMG003-1.mp3", "IMG003-2.eleven-v3.mp3", "IMG005-1.mp3"])  # the voice the line picked
         self.assertEqual(int(aud[0].find("start").text), int(vclips[0].find("start").text))
         self.assertEqual(int(aud[0].find("end").text) - int(aud[0].find("start").text), int(vclips[0].find("end").text) - int(vclips[0].find("start").text))
-        r = run(self.root, "tools/premiere_check.py", "videos/final/premiere_en.xml")
+        r = run(self.root, "tools/premiere_check.py", "premiere/premiere_en.xml")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("0 missing, 0 with an absolute path", r.stdout)
 
@@ -344,7 +344,7 @@ class Export(Base):
         open(p, "w", encoding="utf-8").write(st)
         os.remove(self.path("audio/fa/IMG010-1.mp3"))
         self.export("--lang", "fa")
-        root = ET.parse(self.path("videos/final/premiere_fa.xml")).getroot()
+        root = ET.parse(self.path("premiere/premiere_fa.xml")).getroot()
         names = [c.find("name").text[:6] for c in root.findall("./sequence/media/video/track/clipitem")]
         self.assertNotIn("IMG004", names)
         last = root.findall("./sequence/media/video/track/clipitem")[-1]

@@ -413,20 +413,25 @@ const plain = t => t.replace(/^```.*$/gm, '').replace(/\*\*/g, '').replace(/`/g,
 async function loadHelp() {
   if (HELP.cards)
     return;
-  const get = async u => {
-    try {
-      const r = await fetch(u);
-      return r.ok ? await r.text() : '';
-    } catch (e) {
-      return '';
-    }
-  };
-  const guide = await get('/skills/how-to-write-prompts-for-flow.md'), own = await get('/skills/project-scripts.md');
+  let h = {};
+  try {
+    const r = await fetch('/api/help');
+    h = r.ok ? await r.json() : {};
+  } catch (e) {
+    h = {};
+  }
+  const guide = h.guide || '', own = h.scripts || '';
   const cards = [{
     title: 'میانبرهای صفحه‌کلید',
     summary: '← → تصویر قبلی/بعدی · ↑ ↓ نسخهٔ قبلی/بعدی · Space پخش · Ctrl+Z برگردان',
     body: '← / → : رفتن به تصویر قبلی یا بعدی (مطابق فیلتر)\n↑ / ↓ : جابه‌جایی بین نسخه‌های تصویر و تأیید خودکار\nSpace : پخش یا توقف خودکار صداهای صحنه\nCtrl+Z : برگرداندن آخرین تغییر ساختاری\nEsc : بستن پنجره، منو یا کشو\nEnter (در ویرایش خط و یادداشت) : ذخیره (Shift+Enter = خط بعد)'
   }];
+  if (!guide)
+    cards.push({
+      title: 'راهنمای نوشتن پرامپت',
+      summary: 'راهنما پیدا نشد.',
+      body: 'فایل راهنمای پرامپت (skills/how-to-write-prompts-for-flow.md) در این پروژه پیدا نشد.'
+    });
   guide.split(/^## /m).slice(1).forEach(part => {
     const lines = part.replace(/<style>[\s\S]*$/, '').split('\n'), title = lines[0].replace(/^[\d۰-۹]+\)\s*/, '').trim();
     const sum = lines.findIndex(l => l.startsWith('> خلاصه:'));

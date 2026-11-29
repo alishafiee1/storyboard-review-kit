@@ -1732,6 +1732,17 @@ def help_panel_shows_the_guide_cards_with_more(proj, page):
 
 
 @test
+def approved_filter_needs_a_picture_file_and_help_uses_api(proj, page):
+    """«تأیید‌شده» counts only a picture with a file, status ok and not set aside; help comes from /api/help."""
+    r = page.evaluate("""async () => { const c = await import('/tools/ui/core.js'); const f = m => c.matchFilter(m, 'ok');
+      return [f({ src: 'a.png', status: 'ok' }), f({ status: 'ok' }), f({ src: 'a.png', status: 'ok', off: true }), f({ src: 'a.png', status: 'redo' })]; }""")
+    assert r == [True, False, False, False], r
+    h = page.evaluate("fetch('/api/help').then(r => r.json())")
+    assert set(h) == {"guide", "scripts"}, h
+    assert page.evaluate("fetch('/favicon.ico').then(r => r.status)") == 204
+
+
+@test
 def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     """Settings in the drawer: the key goes to .env (never shown again), the Downloads folder and the watcher switch go to kit-config.json, a foreign origin is refused."""
     drawer(page, "settings")
@@ -2388,7 +2399,7 @@ def flow_panel_menu_and_controls(proj, page):
     assert flow_calls["resume"] >= 1
 
     # 7. Assert Progress text & bar
-    page.wait_for_function("document.querySelector('#flowProgText').textContent.includes('Batch 2/4')")
+    page.wait_for_function("document.querySelector('#flowProgText').textContent.includes('دسته ۲ از ۴')")
     assert page.locator("#flowProgFill").count() == 1
 
     # 8. Assert Failed list and click Resend button

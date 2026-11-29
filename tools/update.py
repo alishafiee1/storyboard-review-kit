@@ -98,14 +98,14 @@ def ensure_ignore(root):
     open(p, "a", encoding="utf-8", newline="").write(("\n" if cur and cur[-1] else "") + MARK + "\n" + "\n".join(add) + "\n")
 
 
-def update():
+def update(check=False):
     z, pre = fetch()
     new_v = read(z, pre, "VERSION").strip()
     files = [l.strip() for l in read(z, pre, "ENGINE.txt").splitlines() if l.strip() and not l.startswith("#")]
     if not files:
         sys.exit("ENGINE.txt not found in the download; nothing changed.")
     old_v = local_version()
-    if "--check" in sys.argv:
+    if check:
         print(f"installed: {old_v} | latest: {new_v}" + ("  (up to date)" if old_v == new_v else "  (update available: python tools/update.py)"))
         return
     stamp = os.path.join(ROOT, ".engine-backup", time.strftime("%Y%m%d-%H%M%S") + "-v" + old_v)
@@ -155,12 +155,28 @@ def new_project(folder):
     print("Start it with click-for-review.bat (Windows) or: python tools/serve.py")
 
 
+USAGE = """Usage:
+  python tools/update.py                 update this project
+  python tools/update.py --check         only say whether a newer version exists
+  python tools/update.py --new FOLDER    create a new project in FOLDER
+  python tools/update.py --help          show this text"""
+
+
+def main(argv):
+    """Parse argv (without the program name) and run. Returns the exit code; nothing is fetched or written for --help or a bad command line."""
+    if argv in (["--help"], ["-h"]):
+        print(USAGE)
+        return 0
+    if argv == [] or argv == ["--check"]:
+        update(check=bool(argv))
+        return 0
+    if len(argv) == 2 and argv[0] == "--new" and not argv[1].startswith("-"):
+        new_project(argv[1])
+        return 0
+    print(("Unknown or misplaced argument: " + " ".join(argv) + "\n" if argv else "") + USAGE, file=sys.stderr)
+    return 2
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    if "--new" in sys.argv:
-        i = sys.argv.index("--new")
-        if i + 1 >= len(sys.argv):
-            sys.exit("Usage: python tools/update.py --new FOLDER")
-        new_project(sys.argv[i + 1])
-    else:
-        update()
+    sys.exit(main(sys.argv[1:]))

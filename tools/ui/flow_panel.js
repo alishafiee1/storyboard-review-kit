@@ -25,8 +25,9 @@ function renderModalHtml() {
         <button type="button" class="outline" id="flowLaunchChrome">باز کردن کروم</button>
       </div>
       <div id="flowChromeNote" class="muted" style="font-size:13px;margin-top:4px">
-        کروم با درگاه اشکال‌زدایی 9222 و پروفایل پایدار اجرا می‌شود تا ورود به گوگل فقط یک‌بار انجام شود.
+        کروم با درگاه اشکال‌زدایی ${fa(9222)} و پروفایل پایدار اجرا می‌شود تا ورود به گوگل فقط یک‌بار انجام شود.
       </div>
+      <div id="flowLaunchMsg" class="muted" style="font-size:13px;margin-top:4px" role="status"></div>
     </div>
 
     <!-- Actions (R3, R4) -->
@@ -43,7 +44,7 @@ function renderModalHtml() {
       <div class="flow-prog-bar">
         <div id="flowProgFill" class="flow-prog-fill" style="width:0%"></div>
       </div>
-      <div id="flowProgText" class="flow-prog-text">Batch 0/0 | 0/0 images generated (0%)</div>
+      <div id="flowProgText" class="flow-prog-text">دسته ۰ از ۰ | ۰ از ۰ تصویر ساخته شد (۰٪)</div>
       <div id="flowStepInfo" class="muted" style="font-size:13px"></div>
     </div>
 
@@ -105,7 +106,10 @@ function updatePanelUI(st) {
   const isRunning = st.state === 'running';
   const isPaused = st.state === 'paused';
 
-  if (btnStart) btnStart.disabled = isRunning || isPaused;
+  if (btnStart) {
+    btnStart.disabled = isRunning || isPaused || !st.chrome_connected;
+    btnStart.title = st.chrome_connected ? '' : 'اول کروم رو باز کن';
+  }
   if (btnPause) btnPause.disabled = !isRunning;
   if (btnResume) btnResume.disabled = !isPaused;
 
@@ -130,9 +134,9 @@ function updatePanelUI(st) {
   if (progFill) progFill.style.width = pct + '%';
   if (progText) {
     if (st.total > 0) {
-      progText.textContent = `Batch ${st.active_batch || 1}/${st.total_batches || 1} | ${st.done || 0}/${st.total || 0} images generated (${pct}%)`;
+      progText.textContent = `دسته ${fa(st.active_batch || 1)} از ${fa(st.total_batches || 1)} | ${fa(st.done || 0)} از ${fa(st.total || 0)} تصویر ساخته شد (${fa(pct)}٪)`;
     } else {
-      progText.textContent = st.progress_text || `Batch 0/0 | 0/0 images generated (0%)`;
+      progText.textContent = st.progress_text && !/[A-Za-z]/.test(st.progress_text) ? st.progress_text : 'دسته ۰ از ۰ | ۰ از ۰ تصویر ساخته شد (۰٪)';
     }
   }
   if (stepInfo) {
@@ -231,19 +235,24 @@ function bindPanelEvents(dlg) {
     }
 
     if (t.id === 'flowLaunchChrome') {
+      const msg = dlgEl.querySelector('#flowLaunchMsg'), say = x => { if (msg) msg.textContent = x; };
+      say('');
       t.disabled = true;
       try {
         const r = await api('/api/flow/launch-chrome', {});
-        if (r.already_connected) {
-          toast('کروم از قبل روی پورت ۹۲۲۲ باز است');
-        } else if (r.ok) {
-          toast('کروم اجرا شد');
-        } else {
-          toast('خطا: ' + (r.error || 'کروم اجرا نشد'));
-        }
+        if (r.already_connected)
+          say('کروم از قبل روی پورت ' + fa(9222) + ' باز است');
+        else if (r.ok)
+          say('کروم اجرا شد');
+        else
+          say('خطا: ' + (r.error || 'کروم اجرا نشد'));
         await fetchFlowStatus();
+        for (let i = 0; i < 4 && dlgEl.open; i++) {
+          await new Promise(res => setTimeout(res, 1000));
+          await fetchFlowStatus();
+        }
       } catch (err) {
-        fail(err);
+        say('خطا: ' + (err.message || err));
       } finally {
         t.disabled = false;
       }

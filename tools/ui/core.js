@@ -118,7 +118,7 @@ function showToast(msg, label, fn) {
   TOAST_T = setTimeout(() => t.hidden = true, label ? 7000 : 2600);
 }
 export const voiceUrl = (v, lg, id, name) => (v && v.srcs && v.srcs[name]) || (name === 'default' ? `audio/${ lg }/${ id }.mp3` : /^[0-9a-f]{8}$/.test(name) ? `audio/${ lg }/${ id }_${ name }.mp3` : `audio/${ lg }/${ id }.${ name }.mp3`);
-export const matchFilter = (m, v = S.filter) => !m ? false : v === 'all' || (v === 'missing' ? !m.src : v === 'none' ? !m.status : v === 'note' ? !!m.note : v === 'stale' ? m.stale : m.status === v);
+export const matchFilter = (m, v = S.filter) => !m ? false : v === 'all' || (v === 'missing' ? !m.src : v === 'none' ? !m.status : v === 'note' ? !!m.note : v === 'stale' ? m.stale : v === 'ok' ? !!m.src && m.status === 'ok' && !m.off : m.status === v);
 export const matchSearch = ({ m, b, sc }, q = S.q) => {
   q = (q || '').trim().toLowerCase();
   if (!q)

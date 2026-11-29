@@ -81,6 +81,17 @@ class H(http.server.SimpleHTTPRequestHandler):
             if res is None or (isinstance(res, dict) and res.get("error") == "not found"):
                 return self._json(404, {"error": "not found"})
             return self._json(200, res)
+        if p == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
+        if p == "/api/help":
+            def text(n):
+                try:
+                    return open(os.path.join(ROOT, "skills", n), encoding="utf-8").read()
+                except OSError:
+                    return None
+            return self._json(200, {"guide": text("how-to-write-prompts-for-flow.md"), "scripts": text("project-scripts.md")})
         if p == "/api/ping":
             last_ping[0], seen_ping[0] = time.time(), True
             return self._json(200, {"ok": True})

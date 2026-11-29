@@ -92,7 +92,7 @@ function paint() {
   count();
 }
 const stat = () => {
-  const all = tiles(), ok = all.filter(t => t.m.status === 'ok' && !t.m.off).length, pct = all.length ? Math.round(ok * 100 / all.length) : 0;
+  const all = tiles(), ok = all.filter(t => t.m.src && t.m.status === 'ok' && !t.m.off).length, pct = all.length ? Math.round(ok * 100 / all.length) : 0;
   $('#gst').textContent = `${ fa(ok) } / ${ fa(all.length) } تأیید شده`;
   $('#gpct').textContent = fa(pct) + '٪';
   $('#gstat .gbar i').style.width = pct + '%';

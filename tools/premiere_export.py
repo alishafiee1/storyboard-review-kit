@@ -5,7 +5,7 @@ Every picture that is not set aside (off; the thumbnail IMG000 never counts) is 
 voices (the voice file's own length; a line without a voice file counts by its text, about 2.5 words a second; a picture without dialogue 3 s).
 The voices (the chosen variant of each line in --lang) go to one audio track, each starting where its picture starts, one after the other.
 Paths are relative to the XML's folder by default (they survive moving the project); --absolute writes file://localhost/... paths.
-Default output: videos/final/premiere_<lang>.xml. `python tools/premiere_check.py` checks the result.
+Default output: premiere/premiere_<lang>.xml. `python tools/premiere_check.py` checks the result.
 Note for projects that have their own tools/export_premiere.py: this engine file has another name (premiere_export.py) on purpose, so an update never replaces yours."""
 import argparse, os, re, struct, sys, urllib.parse
 from xml.sax.saxutils import escape
@@ -101,7 +101,7 @@ def clip(n, name, url, start, dur, fps, kind):
 
 def build(lang="fa", absolute=False, fps=25, out=None):
     """Write the xmeml file. Returns (path, [warnings])."""
-    out = out or os.path.join(ROOT, "videos", "final", "premiere_%s.xml" % lang)
+    out = out or os.path.join(ROOT, "premiere", "premiere_%s.xml" % lang)
     xdir = os.path.dirname(os.path.abspath(out))
     tl, warns, n = timeline(lang), [], 0
     vid, aud, end = [], [], 0.0
