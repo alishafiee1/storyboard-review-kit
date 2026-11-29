@@ -937,6 +937,28 @@ def scene_menu_and_add_image(proj, page):
 
 
 @test
+def assign_loose_image_from_picker(proj, page):
+    d = os.path.join(proj.root, "images", "scenes", "b01")
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "hero_shot.png"), "wb").write(png())
+    os.makedirs(os.path.join(proj.root, "inbox"), exist_ok=True)
+    open(os.path.join(proj.root, "inbox", "x.png"), "wb").write(png())
+    page.reload()
+    at(page, "IMG001")
+    page.click(".blk.on figure.shot[data-id=IMG001] [data-pact=more]")
+    page.click(".blk.on figure.shot[data-id=IMG001] [data-iassign]")
+    page.click(".gpick .pktile[data-file$='hero_shot.png']")
+    proj.wait("scenario/story.txt", "pick:")
+    assert not os.path.exists(os.path.join(d, "hero_shot.png"))
+    assert any(re.fullmatch(r"IMG001_[0-9a-f]{8}\.png", f) for f in os.listdir(d)), os.listdir(d)
+    page.wait_for_selector("figure.shot[data-id=IMG001] img")
+    # inbox «+»
+    r = proj.api("/api/assign", {"file": "inbox/x.png", "after": "IMG001"})
+    assert r[0] == 200 and not os.path.exists(os.path.join(proj.root, "inbox", "x.png"))
+    assert "[%s]" % r[1]["id"] in proj.story()
+
+
+@test
 def add_scene(proj, page):
     at(page, "IMG001")
     smore(page)

@@ -2,7 +2,7 @@
 """What is on disk next to the text: picture versions, references, videos, voice variants, and the archive folders (nothing here deletes a file)."""
 import glob, os, re, time
 from kitcore import BOOK_RULES, IMG_EXT, LANGS, ROOT, VID_EXT, book_path, replace_file
-from flowname import LEGACY_IMG, REF_KINDS, audio_parse, batch_of, find_version, group, parse, settings, walk
+from flowname import LEGACY_IMG, SKIP_DIRS, REF_KINDS, audio_parse, batch_of, find_version, group, parse, settings, walk
 
 
 def rel(p):
@@ -285,3 +285,73 @@ def archive_item(kind, id_, name, lang="", back=False):
     if not v:
         raise ValueError("no such voice file")
     return archive_move(v["path"], archive_dir("voice", lang))
+
+
+def _placed_ids():
+    p = book_path("story")
+    if not os.path.exists(p):
+        return set()
+    with open(p, encoding="utf-8") as fh:
+        return set(re.findall(r"^\s*\[(IMG\d{3,4})\]\s*$", fh.read(), re.M))
+
+
+def _loose_roots():
+    return [(os.path.join(ROOT, "images", "scenes"), SKIP_DIRS), (os.path.join(ROOT, "images", "_unmatched"), SKIP_DIRS), (os.path.join(ROOT, "inbox"), ())]
+
+
+def loose_images(limit=300):
+    """[{path, src, name}] image files in images/scenes, images/_unmatched and inbox/ that are not a version of a picture placed in story.txt, newest first."""
+    cfg, placed, found = settings(), _placed_ids(), []
+    for root, skip in _loose_roots():
+        for f in walk(root, skip=skip) if os.path.isdir(root) else []:
+            name = os.path.basename(f)
+            if name.startswith(".") or not name.lower().endswith(IMG_EXT):
+                continue
+            p = parse(name, cfg) or _legacy(name)
+            if p and p["base"] in placed:
+                continue
+            found.append((os.path.getmtime(f), f))
+    found.sort(key=lambda x: (-x[0], x[1]))
+    return [dict(path=rel(f), src=rel(f), name=os.path.basename(f)) for _, f in found[:limit]]
+
+
+def assign_file(path, image_id):
+    """Move a loose image file to images/scenes/<batch>/<image_id>_<rid>.<ext> (never copies, never overwrites). Returns (new rel path, rid)."""
+    import secrets
+    path = str(path or "").replace("\\", "/")
+    if not path or path.startswith("/") or ".." in path.split("/") or not path.lower().endswith(IMG_EXT):
+        raise ValueError("فایل نامعتبر است")
+    src = os.path.normpath(os.path.join(ROOT, *path.split("/")))
+    src = os.path.realpath(src)
+    ok = False
+    for r, _ in _loose_roots():
+        try:
+            if os.path.commonpath([src, os.path.realpath(r)]) == os.path.realpath(r):
+                ok = True
+        except ValueError:
+            pass
+    if not ok or not os.path.isfile(src):
+        raise ValueError("فایل پیدا نشد یا مجاز نیست")
+    name = os.path.basename(src)
+    p = parse(name, settings()) or _legacy(name)
+    parts = path.split("/")
+    if (p and p["base"] in _placed_ids()) or (parts[:2] in (["images", "scenes"], ["images", "_unmatched"]) and any(x in SKIP_DIRS for x in parts[2:-1])):
+        raise ValueError("این فایل مال تصویر دیگری است")
+    if not re.fullmatch(r"IMG\d{3,4}", str(image_id)):
+        raise ValueError("bad id")
+    folder = os.path.join(ROOT, "images", "scenes", batch_of(image_id) or "b00")
+    os.makedirs(folder, exist_ok=True)
+    ext = os.path.splitext(src)[1].lower()
+    while True:
+        rid = secrets.token_hex(4)
+        dst = os.path.join(folder, "%s_%s%s" % (image_id, rid, ext))
+        if not os.path.exists(dst):
+            break
+    replace_file(src, dst)
+    return rel(dst), rid, src, dst
+
+
+def log_assign(src, dst):
+    os.makedirs(os.path.join(ROOT, ".kit"), exist_ok=True)
+    with open(os.path.join(ROOT, ".kit", "assign-log.tsv"), "a", encoding="utf-8") as fh:
+        fh.write("%s\t%s\t%s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), rel(src), rel(dst)))

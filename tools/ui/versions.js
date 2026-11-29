@@ -214,6 +214,7 @@ export function moreHtml(m, sc) {
       out.push(item('data-imv="1"', 'یک تصویر پایین‌تر', '', 'down'));
     out.push(item('data-ipick="1"', 'انتخاب یا جابه‌جایی به بعد…', '', 'grid'));
     out.push(item('data-iadd="1"', 'تصویر جدید بعد از این', '', 'plus'));
+    out.push(item('data-iassign="1"', 'انتخاب از تصاویر', '', 'image'));
     const first = sc.blocks.flatMap(b => b.images)[0]?.id === m.id;
     if (!first)
       out.push(item('data-isc="1"', 'شروع صحنهٔ جدید از اینجا', '', 'list'));
@@ -338,6 +339,8 @@ async function onItem(b) {
     });
   if (d.ipick)
     return openPicker({ after: m.id }, true);
+  if (d.iassign)
+    return openPicker({ after: m.id }, true, m.id);
   if (d.iadd)
     return run(async () => {
       const r = await api('/api/addimage', { after: m.id });
@@ -514,7 +517,7 @@ export function boot_versions() {
       closeMenus();
       onItem(mi);
     }
-    const o = e.target.closest('[data-ioff]');
+    const o = e.target.closest('[data-ioff], .ph [data-iassign]');
     if (o && !o.closest('.pop.menu'))
       onItem(o);
   });

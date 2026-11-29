@@ -5,7 +5,7 @@ import os, re
 import history, settings
 from kitcore import BOOK_RULES, LANGS, MARKS, MODEL_RE, PROMPTS, REFS_FILE, STORY, VPROMPTS, book_path, read_lines, write_lines
 from story import clean_name, clean_tone, ensure_speaker, parse_prompts, parse_speakers, scene_ranges, story_scenes
-from media import archive_item, audio_variants, find_version, scan_images, scan_refs
+from media import archive_item, assign_file, log_assign, audio_variants, find_version, scan_images, scan_refs
 from edits import add_image, add_scene, mark_stale, move_scene, patch_image, set_default_model, set_flag, set_line_pick, set_scene_off, set_stale, speech_scenes
 from moves import add_image_at, move_images, scene_mark
 from lineedits import add_issue, add_line, clear_issue, delete_line, edit_line, locate, move_line
@@ -252,6 +252,38 @@ def addimage(d):
             iid = add_image(lines, sid, book=book)
     write_lines(bpath, lines)
     return {"ok": True, "id": iid}
+
+
+@route("/api/assign", snapshot=True)
+def assign(d):
+    """give a loose image file {file} to a placed picture {id}, or to a new slot made {after} / {before} / {scene} first; the picture picks it"""
+    if req_book(d) == "refs":
+        raise ValueError("برای رفرنس‌ها هنوز پشتیبانی نمی‌شود")
+    lines = read_lines(STORY)
+    anchors = [k for k in ("after", "before") if d.get(k)]
+    if d.get("id"):
+        iid = str(d["id"])
+        if not any(l.strip() == "[%s]" % iid for l in lines):
+            raise ValueError("picture not in story")
+    elif len(anchors) + bool(d.get("scene")) == 1:
+        if anchors:
+            iid = add_image_at(lines, before=d.get("before"), after=d.get("after"), book="story")
+        else:
+            sid = str(d["scene"])
+            if not BOOK_RULES["story"]["section_re"].fullmatch(sid) or not any(r[0] == sid for r in scene_ranges(lines, book="story")):
+                raise ValueError("scene not found")
+            iid = add_image(lines, sid, book="story")
+    else:
+        raise ValueError("id یا یکی از scene و after و before لازم است")
+    _, rid, src, dst = assign_file(d.get("file"), iid)
+    try:
+        patch_image(lines, iid, "", None, None, None, rid, None, book="story")
+        write_lines(STORY, lines)
+    except Exception:
+        os.replace(dst, src)
+        raise
+    log_assign(src, dst)
+    return {"ok": True, "id": iid, "file": rid}
 
 
 @route("/api/move", snapshot=True)

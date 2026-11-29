@@ -89,7 +89,7 @@ function paint() {
   }).join('');
   const batches = [...new Set(all.map(t => t.m.batch).filter(Boolean))].sort();
   const un = S.P.unplaced || [], inbox = (S.P.inbox || []).filter(f => f.kind === 'image');
-  g.innerHTML = `<div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
+  g.innerHTML = `<div class="gtools"><button type="button" class="quiet sm" id="gSel" aria-pressed="${ PICK }">انتخاب</button><button type="button" class="quiet sm" id="gMove" aria-pressed="${ REORD }" title="در حالت جابه‌جایی، با کشیدن انگشت تصویر جابه‌جا می‌شود و صفحه جابه‌جا نمی‌شود">جابه‌جایی</button><span class="gcount" id="gCount"></span><span class="gbulk" id="gBulk" hidden><button type="button" class="quiet sm" data-gbulk="redo">بازسازی</button><button type="button" class="quiet sm" data-gbulk="off">کنار بگذار</button><button type="button" class="quiet sm" data-gbulk="clear">لغو</button></span><span class="gsp"></span>${ batches.map(b => `<button type="button" class="quiet sm" data-gbatch="${ b }" title="کپی پرامپت‌های این دسته">${ ic('batch') }<bdi dir="ltr">${ b }</bdi></button>`).join('') }</div><div class="glegend"><span><i class="dot ok"></i>تأیید شده</span><span><i class="dot redo"></i>نیاز به بازسازی</span><span><i class="dot pend"></i>بررسی نشده</span><span><i class="dot off"></i>کنار گذاشته شده</span><span><i class="sbar"></i>شروع صحنه</span></div><div class="ggrid" id="ggrid">${ grid }<div class="gline" hidden></div></div>${ un.length || inbox.length ? `<div class="gun"><h4>جا نگرفته‌ها <small>(بکش توی گالری، یا + بزن)</small></h4><div class="gur">${ un.map(u => `<div class="uit" data-drag="un" data-uid="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" draggable="false">` : '<span class="uph"></span>' }<bdi dir="ltr">${ u.id }</bdi><button type="button" class="ib sm" data-gun="${ u.id }" aria-label="جاگذاری ${ u.id }">${ ic('plus') }</button></div>`).join('') }${ inbox.map(f => `<div class="uit" data-drag="un" data-uid="">${ f.src ? `<img src="${ esc(f.src) }" alt="" loading="lazy" draggable="false" data-inbzoom="${ esc(f.src) }" data-name="${ esc(f.name) }" title="بزرگ‌نمایی">` : '<span class="uph"></span>' }<bdi dir="ltr">${ esc(f.name) }</bdi><button type="button" class="ib sm" data-gun="" data-gfile="inbox/${ esc(f.name) }" aria-label="جای تازه">${ ic('plus') }</button></div>`).join('') }</div></div>` : '' }`;
   g.classList.toggle('reorder', REORD);
   count();
 }
@@ -279,15 +279,19 @@ function pointerMove(e) {
   showLine(D.drop);
 }
 /* ---- the picker: a new empty slot, a picture that has no place yet, or an existing picture moved here. pos = {after} | {before} | {scene} */
-export function openPicker(pos, open) {
+export function openPicker(pos, open, target) {
   if (pos.scene === 'scene-00')
     return;
   const un = S.P.unplaced || [], all = tiles(), dlg = document.createElement('dialog');
   dlg.className = 'dlg gpick';
-  dlg.innerHTML = `<h3>افزودن تصویر</h3><button type="button" class="opt" data-pk="new"><span>جای خالی تازه</span><span class="c">شمارهٔ بعدی</span></button>${ un.length ? '<h4>جا نگرفته‌ها</h4>' + un.map(u => `<button type="button" class="opt" data-pk="${ u.id }"><span><bdi dir="ltr">${ u.id }</bdi></span><span class="c">${ u.src ? 'فایل دارد' : 'فقط پرامپت' }</span></button>`).join('') : '' }<h4>جابه‌جایی یک تصویر به اینجا</h4><div class="pkgrid" id="pkGrid">${ all.map(t => {
+  const loose = (S.P.loose || []).map(f => `<button type="button" class="pktile" data-pk="file" data-file="${ esc(f.path) }" title="${ esc(f.name) }"><img src="${ esc(f.src) }" alt="" loading="lazy"><span class="pid" dir="ltr">${ esc(f.name) }</span></button>`).join('');
+  const looseH = loose ? `<h4>تصاویر آزاد (در پوشهٔ پروژه، وصل‌نشده)</h4><div class="pkgrid">${ loose }</div>` : target ? '<p class="muted">تصویر آزادی در پوشهٔ پروژه نیست</p>' : '';
+  const unH = un.length ? '<h4>جا نگرفته‌ها</h4>' + un.map(u => `<button type="button" class="opt" data-pk="${ u.id }">${ u.src ? `<img src="${ esc(u.src) }" alt="" loading="lazy" style="height:36px">` : '' }<span><bdi dir="ltr">${ u.id }</bdi></span><span class="c">${ u.src ? 'فایل دارد' : 'فقط پرامپت' }</span></button>`).join('') : '';
+  const moveH = `<h4>جابه‌جایی یک تصویر به اینجا</h4><div class="pkgrid" id="pkGrid">${ all.map(t => {
     const is00 = t.sc.id === 'scene-00';
     return `<button type="button" class="pktile" data-pk="move" data-id="${ t.m.id }" ${ is00 ? 'disabled title="تصویر تامبنیل جابه‌جا نمی‌شود"' : `title="${ t.m.id } · صحنه ${ fa(sceneNo(t.sc)) }"` } aria-label="${ t.m.id }">${ t.m.src ? `<img src="${ esc(t.m.src) }" alt="" loading="lazy">` : `<span class="ph">${ t.m.id }</span>` }<span class="pid" dir="ltr">${ t.m.id }</span></button>`;
-  }).join('') }</div><div class="btns"><button type="button" class="quiet" data-pk="">انصراف</button></div>`;
+  }).join('') }</div>`;
+  dlg.innerHTML = `<h3>${ target ? 'انتخاب از تصاویر' : 'افزودن تصویر' }</h3>${ target ? looseH : '<button type="button" class="opt" data-pk="new"><span>جای خالی تازه</span><span class="c">شمارهٔ بعدی</span></button>' + unH + looseH + moveH }<div class="btns"><button type="button" class="quiet" data-pk="">انصراف</button></div>`;
   document.body.appendChild(dlg);
   dlg.addEventListener('close', () => dlg.remove());
   dlg.addEventListener('click', async e => {
@@ -301,7 +305,12 @@ export function openPicker(pos, open) {
     }
     try {
       let id;
-      if (k === 'move') {
+      if (k === 'file')
+        id = (await api('/api/assign', {
+          file: b.dataset.file,
+          ...target ? { id: target } : pos
+        })).id;
+      else if (k === 'move') {
         id = b.dataset.id;
         if (!id)
           return;
@@ -438,10 +447,16 @@ export function boot_gallery() {
       return openPicker(b.dataset.gdrop ? { scene: b.dataset.gdrop } : endPos());
     if (b && b.dataset.gun !== undefined) {
       try {
-        await api('/api/addimage', {
-          ...endPos(),
-          ...b.dataset.gun ? { id: b.dataset.gun } : {}
-        });
+        if (b.dataset.gfile)
+          await api('/api/assign', {
+            file: b.dataset.gfile,
+            ...endPos()
+          });
+        else
+          await api('/api/addimage', {
+            ...endPos(),
+            ...b.dataset.gun ? { id: b.dataset.gun } : {}
+          });
         toast('تصویر جا گرفت');
       } catch (er) {
         fail(er);

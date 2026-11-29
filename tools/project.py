@@ -3,7 +3,7 @@
 import datetime, os, re
 from kitcore import BOOK_RULES, LANGS, ROOT, STORY, VOICE_LIST, VPROMPTS, book_path, read_lines
 from story import default_model, parse_prompts, parse_speakers, story_scenes
-from media import archived_images, archived_voices, audio_index, audio_url, image_state, refs_triage, scan_inbox, scan_images, scan_refs, scan_videos, video_for
+from media import loose_images, archived_images, archived_voices, audio_index, audio_url, image_state, refs_triage, scan_inbox, scan_images, scan_refs, scan_videos, video_for
 from jobs import JOB
 import history, watch
 
@@ -101,5 +101,5 @@ def project(book="story"):
     unplaced = [dict(dict(id=i, prompt=bool(prompts.get(i, {}).get("prompt"))), **image_state(dict(id=i, pick="", status=""), images.get(i, {})))
                 for i in sorted((set(images) | set(prompts)) - placed) if item_re.fullmatch(i) and (images.get(i) or prompts.get(i, {}).get("prompt"))]  # ids with files or a prompt but no [IMG] marker
     probs = get_voice_problems(story_lines, book=book, cfg=voices.load_config())
-    return dict(name=os.path.basename(ROOT), scenes=scenes, unplaced=unplaced, refs=refs, speakers=parse_speakers(story_lines), voices=VOICE_LIST, voice_problems=probs, inbox=scan_inbox(), triage=refs_triage(), imports=watch.recent_imports(n=20), history=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.entries(book=book)],
+    return dict(name=os.path.basename(ROOT), scenes=scenes, unplaced=unplaced, loose=loose_images() if book == "story" else [], refs=refs, speakers=parse_speakers(story_lines), voices=VOICE_LIST, voice_problems=probs, inbox=scan_inbox(), triage=refs_triage(), imports=watch.recent_imports(n=20), history=[dict(id=h["id"], label=h["label"], time=h["time"]) for h in history.entries(book=book)],
                 tts=dict(default=dm, catalog=cat, tones=voices.tones_for_page(), job=JOB, voice_problems=probs, **voices.status()), time=datetime.datetime.now().isoformat(timespec="seconds"))
