@@ -890,6 +890,17 @@ def image_menu_has_archive_copy_items(proj, page):
     for label in ("کنار بگذار", "آرشیو کردن این نسخه", "آرشیو این تصویر", "کپی پرامپت تصویر", "کپی شناسه (IMG001)"):
         assert label in txt, (label, txt)
     assert page.evaluate("() => { const p = document.querySelector('#pos'); return getComputedStyle(p).whiteSpace === 'nowrap' && p.getBoundingClientRect().height < 40 }")
+    page.keyboard.press("Escape")
+    for w, h in ((390, 844), (1280, 800)):
+        page.set_viewport_size({"width": w, "height": h})
+        r = page.evaluate("""() => { const f = document.querySelector('.blk.on figure.shot'), b = f.querySelector('[data-pact=more]').getBoundingClientRect(), m = f.querySelector('.mount').getBoundingClientRect();
+          return {dl: b.left - m.left, dt: b.top - m.top, w: b.width, h: b.height} }""")
+        assert abs(r["dl"]) <= 12 and abs(r["dt"]) <= 12 and r["w"] >= 40 and r["h"] >= 40, (w, r)
+        more(page)
+        r = page.evaluate("""() => { const f = document.querySelector('.blk.on figure.shot'), n = f.nextElementSibling && f.nextElementSibling.matches('figure.shot') ? f.nextElementSibling : null, q = f.querySelector('.pop.menu').getBoundingClientRect(), it = f.querySelector('.pop.menu [role=menuitem]').getBoundingClientRect(), fr = n && n.querySelector('.frame').getBoundingClientRect();
+          return {hit: !!fr && q.left < fr.right && q.right > fr.left && q.top < fr.bottom && q.bottom > fr.top, iw: it.width, ih: it.height} }""")
+        assert not r["hit"] and r["iw"] > 0 and r["ih"] > 0, (w, r)
+        page.keyboard.press("Escape")
 
 
 @test

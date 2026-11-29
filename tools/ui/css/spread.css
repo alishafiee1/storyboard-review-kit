@@ -1013,3 +1013,18 @@ dialog.archdlg .btns {
   color:var(--ink-muted);
   font-size:.85em;
 }
+
+/* the picture «⋯»: top-left of the paper mount (visual left), filled so it reads on any image */
+figure.shot { position:relative; }
+figure.shot:has(.mount > .mw .pop.menu:not([hidden])) { z-index:40; }
+.mount > .mw { position:absolute; left:4px; top:4px; z-index:35; }
+.mount > .mw > .ib {
+  width:44px; height:44px;
+  background:var(--paper-bright);
+  border:2px solid var(--ink);
+  box-shadow:0 1px 3px rgba(42,39,35,.3);
+}
+.mount > .mw > .ib .ic { width:24px; height:24px; }
+.mount > .mw > .pop.menu { left:0; right:auto; max-width:calc(100vw - 24px); }
+.mount > .tape.a { display:none; }
+.mount:has(.vmeta) .vmeta { max-width:calc(100% - 8px); }
