@@ -18,6 +18,7 @@ tools/ui/core.js
 tools/ui/render.js
 tools/ui/editors.js
 tools/ui/versions.js
+tools/ui/pictures.js
 tools/ui/drawer.js
 tools/ui/prompts.js
 tools/ui/dialogs.js
@@ -29,6 +30,7 @@ click-for-review.bat
 tools/serve.py
 tools/kitcore.py
 tools/api.py
+tools/picapi.py
 tools/story.py
 tools/flowname.py
 tools/media.py

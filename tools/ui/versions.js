@@ -34,6 +34,7 @@ import {
 } from './player.js';
 import { openPicker } from './gallery.js';
 import { openSceneDialog } from './dialogs.js';
+import { blockOfImg, isEmptySlot } from './pictures.js';
 /* Picture versions, the image «⋯» menu, scene management and voice variants. Everything is written to story.txt; no file is renamed or deleted. */
 /* ---------- where we are */
 const sceneId = () => $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
@@ -224,7 +225,7 @@ export function moreHtml(m, sc) {
   out.push(item('data-irest="1"', 'آرشیو این تصویر', '', 'restore'));
   out.push(item('data-icopyp="1"', 'کپی پرامپت تصویر', m.prompt ? '' : 'disabled', 'image'));
   out.push(item('data-icopyid="1"', 'کپی شناسه (<bdi dir="ltr">' + esc(m.id) + '</bdi>)', '', 'copy'));
-  out.push(item('data-ioff="1"', m.off ? 'برگردان تصویر' : 'کنار بگذار', 'title="فایلش پاک نمی‌شه"', 'tray'));
+  out.push(isEmptySlot(m, blockOfImg(m)) ? item('data-idel="1"', 'حذف جای خالی', 'title="این جای خالی کامل حذف می‌شود"', 'close') : item('data-ioff="1"', m.off ? 'برگردان تصویر' : 'کنار بگذار', 'title="فایلش پاک نمی‌شه"', 'tray'));
   return out.join('');
 }
 export function sceneMenuHtml(sc) {

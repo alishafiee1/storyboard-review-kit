@@ -548,3 +548,4 @@ def tts_estimate_route(d):
     """Calculate character count and estimated cost prior to voice synthesis."""
     import tts
     return tts.estimate(d or {})
+import picapi  # registers the picture routes

@@ -2017,6 +2017,38 @@ def mobile_stack_and_drawer(proj, page):
 
 
 @test
+def delete_empty_slot(proj, page):
+    """An empty slot can be deleted entirely (undo brings it back); a picture with a file only offers «set aside»."""
+    st, res = proj.api("/api/addimage", {"after": "IMG001"})
+    assert st == 200, res
+    nid = res["id"]
+    page.reload()
+    page.wait_for_selector("figure.shot")
+    at(page, nid)
+    more(page)
+    menu = page.inner_text(".blk.on figure.shot .pop.menu")
+    assert "حذف جای خالی" in menu and "کنار بگذار" not in menu, menu
+    page.click(".blk.on figure.shot .pop.menu [data-idel]")
+    ask_ok(page, "این جای خالی حذف شود؟")
+    proj.wait("scenario/story.txt", "[%s]" % nid, absent=True)
+    settle(page)
+    page.click("#bUndo")
+    proj.wait("scenario/story.txt", "[%s]" % nid)
+    at(page, "IMG001")
+    more(page)
+    menu = page.inner_text(".blk.on figure.shot .pop.menu")
+    assert "کنار بگذار" in menu and "حذف جای خالی" not in menu, menu
+    st, res = proj.api("/api/image", {"id": nid, "off": True})
+    assert st == 200, res
+    page.reload()
+    page.wait_for_selector("figure.shot")
+    at(page, nid)
+    more(page)
+    menu = page.inner_text(".blk.on figure.shot .pop.menu")
+    assert "برگردان تصویر" in menu and "حذف جای خالی" not in menu, menu
+
+
+@test
 def engine_manifest_is_complete(proj, page):
     files = [l.strip() for l in open(os.path.join(KIT, "ENGINE.txt"), encoding="utf-8") if l.strip() and not l.startswith("#")]
     missing = [f for f in files if not os.path.exists(os.path.join(KIT, *f.split("/")))]
