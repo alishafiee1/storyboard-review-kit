@@ -27,6 +27,7 @@ tools/ui/panels.js
 tools/ui/player.js
 tools/ui/gallery.js
 tools/ui/voicecheck.js
+tools/ui/flow_panel.js
 click-for-review.bat
 tools/serve.py
 tools/kitcore.py
@@ -57,5 +58,15 @@ tools/watch.py
 tools/batch.py
 tools/update.py
 tools/settings.py
+tools/flow_api.py
+tools/flow_download.py
+tools/flow_heal.py
+tools/flow_launch.py
+tools/flow_recover.py
+tools/flow_retry.py
+tools/flow_state.py
+tools/flow_submit.py
+tools/flow_sync.py
+tools/flow_selectors.json
 VERSION
 skills/how-to-write-prompts-for-flow.md

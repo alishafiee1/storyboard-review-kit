@@ -2169,6 +2169,11 @@ def engine_manifest_is_complete(proj, page):
     files = [l.strip() for l in open(os.path.join(KIT, "ENGINE.txt"), encoding="utf-8") if l.strip() and not l.startswith("#")]
     missing = [f for f in files if not os.path.exists(os.path.join(KIT, *f.split("/")))]
     assert not missing, "listed in ENGINE.txt but missing: %s" % missing
+    import glob
+    for pat in ("tools/*.py", "tools/*.json", "tools/ui/*.js"):  # every shipped-type file must be listed
+        for p in glob.glob(os.path.join(KIT, *pat.split("/"))):
+            rel = os.path.relpath(p, KIT).replace(os.sep, "/")
+            assert rel in files, "%s exists in KIT but ENGINE.txt does not list it" % rel
     html = open(os.path.join(KIT, "review.html"), encoding="utf-8").read()
     for ref in re.findall(r'(?:src|href)="(tools/[^"]+)"', html):  # everything the page loads must be shipped to projects
         assert ref in files, "review.html loads %s but ENGINE.txt does not list it" % ref
