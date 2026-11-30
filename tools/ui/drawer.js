@@ -225,7 +225,7 @@ function buildScenes() {
 function paintFilter() {
   if ($('#q') && $('#q').value !== S.q)
     $('#q').value = S.q;
-  if (!S.q)
+  if (!S.q.trim())
     S.qf = '';
   const all = imgs(), q = S.q;
   const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: S.P.scenes.find(s => s.blocks.includes(b)) })));
@@ -636,7 +636,7 @@ export function boot_drawer() {
       copyBatch(d.batch);
   });
   $('#q').addEventListener('input', e => {
-    S.q = e.target.value.trim();
+    S.q = e.target.value;
     if ($('#gq'))
       $('#gq').value = S.q;
     gqres();

@@ -982,6 +982,26 @@ def search_words_and_title_keys(proj, page):
 
 
 @test
+def search_typed_key_by_key_keeps_space(proj, page):
+    """Typing a multi-word search key by key keeps the space in the drawer box and in the gallery box."""
+    page.reload()
+    page.wait_for_selector(".blk")
+    drawer(page, "filter")
+    page.click("#q")
+    page.keyboard.type("قهوه IMG001", delay=30)
+    page.wait_for_timeout(200)
+    assert page.input_value("#q") == "قهوه IMG001" and "چیزی پیدا نشد" not in page.inner_text("#fopts")
+    page.keyboard.press("Escape")
+    page.goto(page.url.split("#")[0] + "#gallery")
+    page.wait_for_selector("#gSearch")
+    page.click("#gSearch")
+    page.fill("#gq", "")
+    page.click("#gq")
+    page.keyboard.type("قهوه IMG001", delay=30)
+    assert page.input_value("#gq") == "قهوه IMG001"
+
+
+@test
 def version_hint_explains_approve(proj, page):
     """A multi-version picture shows a muted hint explaining that resting on a version approves it."""
     at(page, "IMG001")

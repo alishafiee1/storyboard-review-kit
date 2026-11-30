@@ -150,7 +150,7 @@ export const matchSearch = (t, q = S.q, field = '') => {
   return tk.every(w => fs.some(vs => vs.some(v => v.includes(w))));
 };
 export const searchRowsHtml = q => {
-  if (!q)
+  if (!(q || '').trim())
     return '';
   const scOf = b => S.P.scenes.find(s => s.blocks.includes(b));
   const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: scOf(b) })));

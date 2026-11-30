@@ -339,7 +339,7 @@ export function filt(force) {
   if (FILTERING)
     return;
   FILTERING = true;
-  const v = S.filter, q = S.q.toLowerCase();
+  const v = S.filter, q = S.q.trim().toLowerCase();
   const all = S.BL.flatMap(b => b.images);
   $$('figure.shot').forEach(f => {
     const m = all.find(x => x.id === f.dataset.id);
