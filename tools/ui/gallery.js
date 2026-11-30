@@ -73,6 +73,7 @@ const tileHtml = (t, first) => {
   const tip = `${ m.title ? m.title + ' · ' : '' }${ m.id } · ${ stw } · ${ sc.title }${ m.note ? ' · دارای یادداشت' : '' }${ m.stale ? ' · کهنه' : '' }${ first ? ` · شروع صحنهٔ ${ fa(sceneNo(sc)) }` : '' }`;
   return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }" data-drag="tile" tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ sc.id === 'scene-00' ? '' : `<span class="ghandle" aria-hidden="true">${ ic('grip') }</span>` }${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }</div>`;
 };
+const isS0 = id => S.book !== 'refs' && !!document.querySelector(`#ggrid .gsec[data-scene="scene-00"] .tile[data-id="${ id }"]`);
 function paint() {
   const g = $('#gallery');
   if (!S.P || !g)
@@ -520,7 +521,9 @@ export function boot_gallery() {
         return paint();
       }
       try {
-        const ids = [...SEL];
+        const ids = [...SEL].filter(i => !isS0(i));
+        if (!ids.length)
+          return;
         if (k === 'scene') {
           const to = await pickScene('بردن به کدام صحنه؟');
           if (!to)
@@ -569,9 +572,11 @@ export function boot_gallery() {
     if (!t)
       return;
     const id = t.dataset.id;
+    if (isS0(id) && (PICK || e.shiftKey || e.ctrlKey || e.metaKey))
+      return;
     if (e.shiftKey && LAST) {
       const ids = ordered().map(x => x.dataset.id), a = ids.indexOf(LAST), z = ids.indexOf(id);
-      ids.slice(Math.min(a, z), Math.max(a, z) + 1).forEach(i => SEL.add(i));
+      ids.slice(Math.min(a, z), Math.max(a, z) + 1).forEach(i => isS0(i) || SEL.add(i));
     } else if (PICK || e.ctrlKey || e.metaKey) {
       if (SEL.has(id))
         SEL.delete(id);

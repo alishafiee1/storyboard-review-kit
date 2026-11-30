@@ -2869,6 +2869,22 @@ def move_line_to_any_picture_and_gallery_bulk(proj, page):
 
 
 @test
+def gallery_thumbnail_not_selectable(proj, page):
+    """The scene-00 thumbnail tile cannot be selected or bulk-archived."""
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    page.click("#gSel")
+    page.click('#ggrid .tile[data-id="IMG000"]')
+    page.click('#ggrid .tile[data-id="IMG002"]')
+    assert "sel" not in (page.get_attribute('#ggrid .tile[data-id="IMG000"]', "class") or "").split()
+    assert "sel" in page.get_attribute('#ggrid .tile[data-id="IMG002"]', "class").split()
+    page.click('[data-gbulk="parch"]')
+    page.click("[data-ask=ok]")
+    page.wait_for_timeout(500)
+    assert [a["id"] for a in proj.api("/api/project")[1]["parchive"]] == ["IMG002"]
+
+
+@test
 def picture_archive_full(proj, page):
     """«آرشیو کامل تصویر» takes the picture and its lines off the page; the drawer lists it; undo/redo/restore work."""
     at(page, "IMG002")
