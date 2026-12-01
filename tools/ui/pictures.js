@@ -7,7 +7,36 @@ import { sceneNo } from './render.js';
 export const isEmptySlot = (m, b) => !!m && !m.src && !(m.versions && m.versions.length) && !m.prompt && !m.off && !(m.archived && m.archived.length) && !!b && b.images.length === 1 && !b.items.length;
 export const isThumb = m => !!m && S.P.scenes.some(sc => sc.id === 'scene-00' && sc.blocks.some(b => b.images.includes(m)));
 export const blockOfImg = m => S.BL.find(b => b.images.includes(m));
+let CTXIV = 0;
+const openMenu = f => {
+  const b = f && f.querySelector('[data-pact="more"]'), m = f && f.querySelector('.pop.menu');
+  if (b && (!m || m.hidden))
+    b.click();
+};
 export function boot_pictures() {
+  document.addEventListener('contextmenu', e => {
+    const fr = e.target.closest?.('figure.shot .frame');
+    if (fr) {
+      e.preventDefault();
+      openMenu(fr.closest('figure.shot'));
+      return;
+    }
+    const t = e.target.closest?.('#ggrid .tile[data-id]');
+    if (!t || e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents)  // a long-press on a phone is for dragging, not this menu
+      return;
+    e.preventDefault();
+    const id = t.dataset.id;
+    location.hash = S.book === 'refs' ? 'refs/' + id : id;
+    let n = 0;
+    clearInterval(CTXIV);
+    const iv = CTXIV = setInterval(() => {
+      const f = document.querySelector(`.blk.on figure.shot[data-id="${ id }"]`);
+      if (f || ++n > 40) {
+        clearInterval(iv);
+        openMenu(f);
+      }
+    }, 50);
+  });
   document.addEventListener('click', async e => {
     const tg = e.target.closest('[data-togal]');
     if (tg) {

@@ -1031,6 +1031,22 @@ def version_hint_explains_approve(proj, page):
 
 
 @test
+def right_click_opens_picture_menu(proj, page):
+    """Right-click on a picture opens its ⋯ menu (also from a gallery tile); on a line the browser menu stays."""
+    at(page, "IMG001")
+    page.click(".blk.on figure.shot .frame", button="right")
+    page.wait_for_selector(".blk.on figure.shot .pop.menu:not([hidden])")
+    assert "کپی شناسه" in page.inner_text(".blk.on figure.shot .pop.menu")
+    page.keyboard.press("Escape")
+    if page.query_selector(".blk.on .it"):
+        assert not page.evaluate("() => { const ev = new MouseEvent('contextmenu', {bubbles: true, cancelable: true}); document.querySelector('.blk.on .it').dispatchEvent(ev); return ev.defaultPrevented }")
+    page.evaluate("() => { location.hash = 'gallery' }")
+    page.wait_for_selector('#ggrid .tile[data-id="IMG002"]')
+    page.click('#ggrid .tile[data-id="IMG002"]', button="right")
+    page.wait_for_selector('.blk.on[data-bid="IMG002"] figure.shot .pop.menu:not([hidden])')
+
+
+@test
 def image_menu_has_archive_copy_items(proj, page):
     """The per-picture «⋯» menu lists set-aside, archive this version, archive of the picture, copy prompt and copy id; the counter stays on one line at 390px."""
     page.set_viewport_size({"width": 390, "height": 844})
