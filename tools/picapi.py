@@ -28,6 +28,16 @@ def delslot(d):
     write_lines(path, lines)
 
 
+@route("/api/promptcopy")
+def promptcopy(d):
+    """read-only: the copy-ready prompt text (as /api/batch) of the pictures {ids}, in the order given."""
+    import batch
+    ids = d.get("ids")
+    if not isinstance(ids, list) or not ids or not all(re.fullmatch(r"IMG\d{3,4}", str(i)) for i in ids):
+        raise ValueError("شناسهٔ تصویر نامعتبر است")
+    return batch.ids_text(list(dict.fromkeys(str(i) for i in ids)))
+
+
 def _store_path(iid):
     import picstore
     if not re.fullmatch(r"IMG\d{3,4}", iid):

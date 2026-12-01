@@ -14,6 +14,7 @@ import {
   toast
 } from './core.js';
 import { ic } from './icons.js';
+import { add, checkBtn, clear as clearSel, onChange, prune, refresh, sel, toggle } from './select.js';
 import { edgeScroll, normScene, normTile, stopEdgeScroll, tileNoop } from './gdrop.js';
 import {
   filt,
@@ -33,7 +34,8 @@ import {
 } from './drawer.js';
 /* The gallery: the page the app opens on. A dense grid of 16:9 tiles (one per picture, in file order), drag to reorder, the strip of pictures that have no
    place yet, the "+" tile and its picker. The address is review.html#gallery; review.html#IMG045 is the spread of that picture. */
-let SEL = new Set(), LAST = null, PICK = false, D = null, SWALLOW = false, REORD = false;
+const SEL = sel;
+let LAST = null, PICK = false, D = null, SWALLOW = false, REORD = false;
 const gal = () => document.body.classList.contains('gal');
 const rtl = () => getComputedStyle($('#gallery')).direction === 'rtl';
 const modeOf = h => {
@@ -72,7 +74,7 @@ const tileHtml = (t, first) => {
   const st = m.off ? 'off' : m.status === 'redo' ? 'redo' : m.status === 'ok' ? 'ok' : 'pend', n = m.versions.length;
   const stw = { ok: 'تأیید شده', redo: 'نیاز به بازسازی', pend: 'بررسی نشده', off: 'کنار گذاشته شده' }[st];
   const tip = `${ m.title ? m.title + ' · ' : '' }${ m.id } · ${ stw } · ${ sc.title }${ m.note ? ' · دارای یادداشت' : '' }${ m.stale ? ' · کهنه' : '' }${ first ? ` · شروع صحنهٔ ${ fa(sceneNo(sc)) }` : '' }`;
-  return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }"${ sc.id === 'scene-00' && S.book !== 'refs' ? '' : ' data-drag="tile"' } tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ sc.id === 'scene-00' ? '' : `<span class="ghandle" aria-hidden="true">${ ic('grip') }</span>` }${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }</div>`;
+  return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }"${ sc.id === 'scene-00' && S.book !== 'refs' ? '' : ' data-drag="tile"' } tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ sc.id === 'scene-00' ? '' : `<span class="ghandle" aria-hidden="true">${ ic('grip') }</span>` }${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }${ sc.id === 'scene-00' && S.book !== 'refs' ? '' : checkBtn(m.id) }</div>`;
 };
 const isS0 = id => S.book !== 'refs' && !!document.querySelector(`#ggrid .gsec[data-scene="scene-00"] .tile[data-id="${ id }"]`);
 function paint() {
@@ -80,7 +82,7 @@ function paint() {
   if (!S.P || !g)
     return;
   const all = tiles(), ids = new Set(all.map(t => t.m.id));
-  SEL = new Set([...SEL].filter(i => ids.has(i)));
+  prune(ids);
   const scenes = S.P.scenes.filter(s => !s.off);
   let prev = null;
   const grid = scenes.map(sc => {
@@ -325,7 +327,7 @@ async function drop(d) {
         ids: d.ids,
         ...pos
       });
-      SEL.clear();
+      clearSel();
     } else
       await api('/api/addimage', {
         ...d.drop.scene ? { scene: d.drop.scene } : pos,
@@ -434,6 +436,7 @@ const endPos = () => {
   return l ? { after: l.m.id } : { scene: lastScene() };
 };
 export function boot_gallery() {
+  onChange(() => $('#ggrid') && count());
   window.addEventListener('hashchange', () => setMode(modeOf(location.hash)));
   $('#galBtn').addEventListener('click', () => {
     location.hash = S.book === 'refs' ? 'refs/gallery' : 'gallery';
@@ -536,7 +539,7 @@ export function boot_gallery() {
     if (b && b.dataset.gbulk) {
       const k = b.dataset.gbulk;
       if (k === 'clear') {
-        SEL.clear();
+        clearSel();
         return paint();
       }
       try {
@@ -560,7 +563,7 @@ export function boot_gallery() {
           await api('/api/imagebulk', { ids, off: false });
         else if (k === 'off')
           await api('/api/imagebulk', { ids, off: true });
-        SEL.clear();
+        clearSel();
         toast('تغییر گروهی انجام شد');
       } catch (er) {
         fail(er);
@@ -588,26 +591,23 @@ export function boot_gallery() {
       return reload();
     }
     const t = e.target.closest('.tile[data-id]');
-    if (!t)
+    if (!t || e.target.closest('.pcheck'))
       return;
     const id = t.dataset.id;
     if (isS0(id) && (PICK || e.shiftKey || e.ctrlKey || e.metaKey))
       return;
     if (e.shiftKey && LAST) {
       const ids = ordered().map(x => x.dataset.id), a = ids.indexOf(LAST), z = ids.indexOf(id);
-      ids.slice(Math.min(a, z), Math.max(a, z) + 1).forEach(i => isS0(i) || SEL.add(i));
+      ids.slice(Math.min(a, z), Math.max(a, z) + 1).forEach(i => isS0(i) || add(i));
+      refresh();
     } else if (PICK || e.ctrlKey || e.metaKey) {
-      if (SEL.has(id))
-        SEL.delete(id);
-      else
-        SEL.add(id);
+      toggle(id);
     } else {
       location.hash = S.book === 'refs' ? 'refs/' + id : id;
       return;
     }
     LAST = id;
-    $$('#ggrid .tile[data-id]').forEach(x => x.classList.toggle('sel', SEL.has(x.dataset.id)));
-    count();
+    $('#ggrid') && count();
   });
   g.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.gnewsc')) {

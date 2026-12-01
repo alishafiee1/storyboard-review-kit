@@ -23,6 +23,7 @@ import {
 } from './panels.js';
 import { wire } from './editors.js';
 import { ic } from './icons.js';
+import { allIds, checkBtn, prune, selCls } from './select.js';
 import { drawerRefresh } from './drawer.js';
 import { playUI } from './player.js';
 import { galleryRefresh, setMode } from './gallery.js';
@@ -164,7 +165,7 @@ function figHtml(m, sc) {
   const pic = m.src ? `<img src="${ m.src }" alt="" draggable="false">` : `<div class="ph"><b>${ m.id }</b><span>${ m.archived && m.archived.length ? 'این تصویر آرشیو است' : 'هنوز ساخته نشده' }</span>${ m.archived && m.archived.length ? '<button type="button" class="quiet sm" data-pact="archlist">بیرون آوردن از آرشیو</button>' : '' }<button type="button" class="quiet sm" data-iassign="1">انتخاب از تصاویر</button>${ isEmptySlot(m, blockOfImg(m)) ? '<button type="button" class="quiet sm" data-idel="1">حذف جای خالی</button>' : '' }</div>`;
   const arrows = n > 1 ? `<button class="va l" data-help="verprev" data-vn="-1" aria-label="نسخهٔ قبلی" title="نسخهٔ قبلی (↑)">${ ic('chevL') }</button><button class="va r" data-help="vernext" data-vn="1" aria-label="نسخهٔ بعدی" title="نسخهٔ بعدی (↓)">${ ic('chevR') }</button>` : '';
   const acts = `<span class="pacts"><button class="ib${ m.note || m.fx ? ' has' : '' }" type="button" data-pact="note" aria-label="یادداشت و ادیت" title="یادداشت و توصیهٔ ادیت">${ ic('pencil') }</button><button class="ib${ m.stale ? ' has' : '' }" type="button" data-pact="prompt" aria-label="پرامپت تصویر" title="پرامپت تصویر">${ ic('image') }</button><button class="ib${ m.vprompt ? ' has' : '' }" type="button" data-pact="vprompt" aria-label="پرامپت ویدیو" title="پرامپت ویدیو">${ ic('clapper') }</button><button class="ib" type="button" data-pact="flag" aria-label="نشانه‌گذاری مشکل" title="نشانه‌گذاری (ثبت مشکل برای هوش مصنوعی)">${ ic('flag') }</button><button class="ib${ m.status === 'redo' ? ' has' : '' }" type="button" data-pact="redo" aria-pressed="${ m.status === 'redo' ? 'true' : 'false' }" aria-label="نیاز به بازسازی" title="${ m.status === 'redo' ? 'برداشتن علامت «نیاز به بازسازی»' : 'علامت‌گذاری: نیاز به بازسازی' }">${ ic('redo') }</button><button class="ib" type="button" data-pact="arch" ${ !(m.versions && m.versions.length) ? 'disabled ' : '' }aria-label="آرشیو کردن این نسخه" title="این نسخه بره توی آرشیو (فایل پاک نمی‌شه)">${ ic('archive') }</button><button class="ib${ m.archived && m.archived.length ? ' has' : '' }" type="button" data-pact="archlist" aria-label="نسخه‌های بایگانی‌شده" title="${ m.archived && m.archived.length ? `نسخه‌های بایگانی‌شده (${ m.archived.length } مورد): بازگردانی` : 'نسخه‌های بایگانی‌شده: هنوز چیزی توش نیست' }">${ ic('restore') }</button></span>`;
-  return `<figure class="shot${ m.off ? ' off' : '' }" data-id="${ m.id }" data-m="${ m.status }"><div class="mount"><span class="mw"><button class="ib" type="button" data-pact="more" aria-label="منوی تصویر" aria-haspopup="menu" aria-expanded="false" title="منوی تصویر">${ ic('dotsInk') }</button><div class="pop menu" role="menu" hidden></div></span><i class="tape a"></i><i class="tape b"></i><div class="frame">${ pic }${ arrows }<span class="vmeta">${ vmetaHtml(m) }</span></div></div>
+  return `<figure class="shot${ m.off ? ' off' : '' }${ selCls(m.id) }" data-id="${ m.id }" data-m="${ m.status }"><div class="mount"><span class="mw"><button class="ib" type="button" data-pact="more" aria-label="منوی تصویر" aria-haspopup="menu" aria-expanded="false" title="منوی تصویر">${ ic('dotsInk') }</button><div class="pop menu" role="menu" hidden></div></span><i class="tape a"></i><i class="tape b"></i><div class="frame">${ pic }${ arrows }${ checkBtn(m.id) }<span class="vmeta">${ vmetaHtml(m) }</span></div></div>
    <div class="idrow">${ m.title ? `<span class="ititle">${ esc(m.title) }</span> ` : '' }<bdi class="iid${ m.title ? ' ititle-id' : '' }" dir="ltr">${ m.id }</bdi>${ m.off ? '<span class="offl">کنار گذاشته شده</span>' : '' }${ m.video ? `<button class="quiet sm vid" data-vid="${ esc(m.video) }" data-name="${ m.id }" title="پخش ویدیوی این تصویر">${ ic('play') }ویدیو</button>` : '' }</div>
    ${ n > 1 ? '<p class="vhint">ایستادن روی یک نسخه یعنی تأیید آن. با ↑ ↓ یا فلش‌های روی عکس نسخه عوض کن؛ برای برگشت، روی نسخهٔ دیگر بایست.</p>' : '' }
    ${ m.stale ? `<div class="stalebox">پرامپت عوض شده؛ تصویر کهنه است <button class="quiet sm" data-help="imgfresh" data-clrimg="1">تصویر به‌روز شد</button></div>` : '' }${ issHtml(m.issues) }
@@ -181,7 +182,7 @@ function sceneModel(sc) {
     const s = (S.P.speakers || []).find(x => x.name === n);
     return s && !m.voices.some(v => v.name === s.voice);
   }) : [];
-  return `<button class="quiet" data-help="scenevoice" data-regen="${ sc.id }">${ ic('speaker') }ساخت صدای این صحنه</button><span class="jobst" data-job="${ sc.id }"></span>${ bad.length ? `<span class="bad">مدل پیش‌فرض صدای ${ bad.map(esc).join('، ') } رو نداره</span>` : '' }`;
+  return `<span class="jobst" data-job="${ sc.id }"></span>${ bad.length ? `<span class="bad">مدل پیش‌فرض صدای ${ bad.map(esc).join('، ') } رو نداره</span>` : '' }`;
 }
 /* a folder like «1-mimo-white-head» is shown as the title «mimo white head» with the muted label «اپیزود ۱» */
 const nameParts = () => {
@@ -248,6 +249,7 @@ export function render() {
   labelList();
   toneList();
   filt();
+  prune(new Set(allIds()));
   drawerRefresh();
   galleryRefresh();
 }

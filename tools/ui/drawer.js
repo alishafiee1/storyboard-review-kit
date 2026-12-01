@@ -32,7 +32,6 @@ const PANELS = {
   filter: '#pFilter',
   spk: '#spk',
   archive: '#pArchive',
-  batch: '#pBatch',
   inbox: '#pInbox',
   settings: '#pSettings',
   export: '#pExport',
@@ -53,11 +52,6 @@ const ROWS = [
     'archive',
     'archive',
     'نسخه و آرشیو'
-  ],
-  [
-    'batch',
-    'batch',
-    'کپی پرامپت‌های دسته'
   ],
   [
     'inbox',
@@ -87,7 +81,7 @@ const ROWS = [
 ];
 const GROUPS = [
   ['ناوبری و مرور', ['filter', 'archive']],
-  ['تولید و رسانه', ['spk', 'batch', 'inbox', 'flow']],
+  ['تولید و رسانه', ['spk', 'inbox', 'flow']],
   ['خروجی و تحویل', ['export']],
   ['سیستم و راهنما', ['settings', 'help']]
 ];
@@ -270,17 +264,7 @@ export async function redo(force) {
     }
   }
 }
-/* ---- batch prompts */
-function buildBatch() {
-  const isRefs = S.book === 'refs';
-  const notice = isRefs ? `<p class="muted" style="color:var(--accent,#b55a42);margin-bottom:8px">توجه: دسته‌ها مربوط به تصویرهای داستان (story.txt) هستند.</p>` : '';
-  const by = new Map();
-  imgs().forEach(m => {
-    if (m.batch)
-      by.set(m.batch, (by.get(m.batch) || 0) + 1);
-  });
-  $('#pBatch').innerHTML = notice + (by.size ? `<p class="muted">پرامپت‌های یک دسته (۱۰ تصویر) با خط رفرنس و اسم خروجی، یک‌جا کپی می‌شن.</p>` + [...by].sort().map(([b, n]) => `<button type="button" class="opt" data-batch="${ b }"><span>دستهٔ <bdi dir="ltr">${ b }</bdi></span><span class="c">${ fa(n) } تصویر</span></button>`).join('') + '<div id="bmsg" class="muted" role="status"></div>' : '<p class="muted">تصویری توی پروژه نیست.</p>');
-}
+/* ---- batch prompts (copied from the gallery's batch buttons) */
 export async function copyBatch(b) {
   try {
     const j = await (await fetch('/api/batch?b=' + encodeURIComponent(b))).json();
@@ -292,8 +276,6 @@ export async function copyBatch(b) {
     }
     await copyText(j.text);
     toast(`${ fa(j.ids.length) } پرامپت دستهٔ ${ b } کپی شد`);
-    if ($('#bmsg'))
-      $('#bmsg').innerHTML = j.missing.length ? 'بدون پرامپت یا فایل رفرنس: <bdi dir="ltr">' + j.missing.map(esc).join('، ') + '</bdi>' : '';
   } catch (e) {
     fail(e);
   }
@@ -496,7 +478,6 @@ function build(name) {
   ({
     filter: paintFilter,
     archive: buildArchive,
-    batch: buildBatch,
     inbox: buildInbox,
     settings: buildSettings,
     export: buildExport,

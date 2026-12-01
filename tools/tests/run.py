@@ -253,6 +253,7 @@ def baseline(name, text):
 
 def open_page(browser, proj, errors, wait_ready=True):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900}, locale="fa-IR")
+    ctx.add_init_script("try { localStorage.getItem('showEN') === null && localStorage.setItem('showEN', '0') } catch (e) {}")  # the older tests start in Persian; en_on_by_default checks the real default
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append("pageerror: %s" % e))
     page.on("console", lambda m: errors.append("console.error: %s" % m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
@@ -1410,7 +1411,7 @@ def old_project_keeps_its_voices_and_images_apart(proj, page):
     assert page.locator("section[data-scene=scene-02] .blk.noimg .it.act").count() == 1  # the line above the first picture is still shown
     assert "before the first [IMG]" in json.dumps(proj.api("/api/project")[1]["scenes"][2]["warnings"], ensure_ascii=False)
     assert page.locator("#b2 .it.sp.vstale").count() == 2 and page.locator("#b3 .it.sp.vstale").count() == 1  # the old scene-level flag reaches every line
-    assert page.locator("section[data-scene=scene-01] [data-regen]").count() == 2  # one under each block that has a line out of date
+    assert page.locator("section[data-scene=scene-01] [data-regen]").count() == 0  # the scene voice button is gone (the selection bar makes voices)
     if shutil.which("ffmpeg"):
         items = {i["id"]: i for b in proj.api("/api/project")[1]["scenes"][1]["blocks"] for i in b["items"] if i["k"] == "say"}
         assert list(items) == ["IMG001_1", "IMG001_2", "L001"]
@@ -1788,13 +1789,7 @@ def intake_inbox_imports_batch(proj, page):
     page.wait_for_selector(".blk.on")
     drawer(page, "inbox")
     assert page.locator("#pInbox ul[data-inbox] li").count() == 1 and page.locator("#pInbox ul[data-triage] li").count() == 1 and page.locator("#pInbox ul[data-imports] li").count() == 1
-    drawer(page, "batch")  # the batch panel copies the text of /api/batch
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=proj.url)
-    page.click("[data-batch=b01]")
-    page.wait_for_function("document.querySelector('#toast') && !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('b01')")
-    assert "پرامپت دستهٔ b01 کپی شد" in page.inner_text("#toast")
-    copied = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
-    assert copied == proj.api("/api/batch?b=b01")[1]["text"] and "=== IMG001 ===" in copied, copied[:200]
+    assert page.locator("#dmenu [data-panel=batch]").count() == 0 and page.locator("#pBatch").count() == 0  # the batch panel is gone (the gallery batch buttons stay)
     undrawer(page)
     code, b = proj.api("/api/batch?b=b01")
     assert code == 200 and b["ids"][:2] == ["IMG001", "IMG002"] and "=== IMG001 ===" in b["text"] and "[REFS TO ATTACH: STYLE_ANCHOR| CH_ALI.png]" in b["text"], b
@@ -2029,6 +2024,25 @@ def approved_filter_needs_a_picture_file_and_help_uses_api(proj, page):
 
 
 @test
+def en_on_by_default_and_the_choice_is_remembered(proj, page):
+    """t82: a new user (nothing saved) sees the English lines; the فا / EN choice is remembered over a reload."""
+    ctx = page.context.browser.new_context(viewport={"width": 1280, "height": 900}, locale="fa-IR")
+    try:
+        p = ctx.new_page()
+        p.goto(proj.url + "/review.html#IMG001")
+        p.wait_for_selector(".blk.on")
+        assert p.evaluate("document.querySelector('#showEN').checked") is True
+        p.click("#lang")
+        p.wait_for_timeout(500)
+        assert p.evaluate("localStorage.getItem('showEN')") == "0"
+        p.reload()
+        p.wait_for_selector(".blk.on")
+        assert p.evaluate("document.querySelector('#showEN').checked") is False
+    finally:
+        ctx.close()
+
+
+@test
 def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     """Settings in the drawer: the key goes to .env (never shown again), the Downloads folder and the watcher switch go to kit-config.json, a foreign origin is refused."""
     drawer(page, "settings")
@@ -2131,6 +2145,7 @@ def mobile_stack_and_drawer(proj, page):
     """Phone (390x844): one fixed page (bar, picture, playback line, scrolling text, action bar), the drawer takes ~80% from the right, the prompt is a
     bottom sheet, nothing scrolls sideways and every control is at least 44px."""
     ctx = page.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="fa-IR", has_touch=True)
+    ctx.add_init_script("try { localStorage.getItem('showEN') === null && localStorage.setItem('showEN', '0') } catch (e) {}")  # the older tests start in Persian; en_on_by_default checks the real default
     m = ctx.new_page()
     errs = []
     m.on("pageerror", lambda e: errs.append(str(e)))
@@ -3130,7 +3145,8 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     page.on("request", lambda r: regen_calls.append(r.url) if "/api/regen" in r.url else None)
 
     # Click scene regen
-    page.click("section[data-scene='scene-01'] [data-regen] >> nth=0")
+    drawer(page, "spk")
+    page.click("#spk [data-regen-all]")
     page.wait_for_selector("dialog.ask[open]")
     askmsg = page.locator("dialog.ask .askmsg").text_content()
     assert "خط" in askmsg and "حرف" in askmsg
@@ -3142,7 +3158,7 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     assert len(regen_calls) == 0
 
     # Click scene regen again and Confirm -> /api/regen is sent
-    page.click("section[data-scene='scene-01'] [data-regen] >> nth=0")
+    page.click("#spk [data-regen-all]")
     page.wait_for_selector("dialog.ask[open]")
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_selector("dialog.ask", state="hidden")
@@ -3166,6 +3182,7 @@ def help_tip_hover_and_more_modal(proj, page):
     page.keyboard.press("Escape")
     page.wait_for_selector("dialog.helpdlg[open]", state="detached")
     ctx = page.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="fa-IR", has_touch=True)
+    ctx.add_init_script("try { localStorage.getItem('showEN') === null && localStorage.setItem('showEN', '0') } catch (e) {}")  # the older tests start in Persian; en_on_by_default checks the real default
     m = ctx.new_page()
     m.goto(proj.url + "/review.html#IMG001")
     m.wait_for_selector(".blk.on")
@@ -3217,6 +3234,104 @@ def every_tool_has_help_text(proj, page):
     bad = page.evaluate("""async () => { const t = await import('/tools/ui/help_texts.js');
       return Object.entries(t.HELP).filter(([k, v]) => !(v.short && v.long && v.long.purpose && v.long.how && v.long.benefits)).map(e => e[0]); }""")
     assert not bad, "HELP entries incomplete: %s" % bad
+
+
+def _sel_ids(page):
+    return page.evaluate("[...document.querySelectorAll('.pcheck[aria-pressed=true]')].map(b => b.dataset.pcheck)")
+
+
+@test
+def select_check_and_ctrl_click(proj, page):
+    """The round check on a card selects it (the picture does not open); Ctrl+click on a card selects too; scene-00 has no check; Escape clears."""
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    assert page.is_visible("#selbar") and "۲" in page.inner_text("#selcount")
+    at(page, "IMG003")
+    h = page.evaluate("location.hash")
+    page.click("figure.shot[data-id=IMG003] .frame", modifiers=["Control"], position={"x": 20, "y": 20})
+    assert "۳" in page.inner_text("#selcount") and page.evaluate("location.hash") == h
+    assert page.locator("dialog[open]").count() == 0 and "psel" in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+    assert page.locator("figure.shot[data-id=IMG000] .pcheck").count() == 0 and page.locator('#ggrid .tile[data-id="IMG000"] .pcheck').count() == 0
+    page.keyboard.press("Escape")
+    assert page.is_hidden("#selbar") and not _sel_ids(page)
+
+
+@test
+def select_shared_with_gallery(proj, page):
+    """The storyboard selection is the gallery selection; clearing in the gallery clears the storyboard marks."""
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    page.click("#galBtn")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    assert page.locator("#ggrid .tile.sel").evaluate_all("e => e.map(x => x.dataset.id)") == ["IMG001", "IMG002"]
+    assert page.is_visible("#selbar")
+    page.click('[data-gbulk="clear"]')
+    assert page.locator("#ggrid .tile.sel").count() == 0 and page.is_hidden("#selbar")
+    page.click('#ggrid .tile[data-id="IMG003"] .pcheck')
+    assert page.locator("#ggrid .tile.sel").count() == 1
+    at(page, "IMG003")
+    assert "psel" in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+    page.click("#selbar [data-sel=clear]")
+    assert "psel" not in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+
+
+@test
+def select_copy_prompts(proj, page):
+    """The copy button puts the prompts of the selected pictures (with their output names) on the clipboard."""
+    page.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t }; document.execCommand = () => false")
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__clip = t }}, configurable: true})")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=copy]")
+    page.wait_for_function("window.__clip")
+    txt = page.evaluate("window.__clip")
+    assert "Output name: IMG001" in txt and "Output name: IMG002" in txt and "IMG003" not in txt, txt[:300]
+
+
+@test
+def select_archive_is_undoable(proj, page):
+    """Archive the selected pictures from the bar; undo brings them back."""
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=arch]")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_function("document.querySelectorAll('#ggrid .tile[data-id=IMG001]').length === 0")
+    P = proj.api("/api/project")[1]
+    assert sorted(a["id"] for a in P["parchive"]) == ["IMG001", "IMG002"] and page.is_hidden("#selbar")
+    page.wait_for_selector("#bUndo:not([disabled])")
+    page.click("#bUndo")
+    page.wait_for_selector('#ggrid .tile[data-id="IMG002"]')
+    P = proj.api("/api/project")[1]
+    assert not P["parchive"] and {"IMG001", "IMG002"} <= {i["id"] for s in P["scenes"] for b in s["blocks"] for i in b["images"]}
+
+
+@test
+def select_voice_confirms_line_count(proj, page):
+    """The voice button asks the server how many lines are out of date (count_only), confirms with that number, then sends the images."""
+    calls = []
+    def regen(route):
+        body = json.loads(route.request.post_data or "{}")
+        calls.append(body)
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"lines": 3} if body.get("count_only") else {"ok": True}))
+    page.route("**/api/regen", regen)
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=voice]")
+    page.wait_for_selector("dialog.ask[open]")
+    assert "۳" in page.inner_text("dialog.ask .askmsg")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_timeout(400)
+    assert len(calls) == 2 and calls[0]["count_only"] and calls[1]["images"] == ["IMG001", "IMG002"] and "count_only" not in calls[1], calls
 
 
 def main():
@@ -3286,3 +3401,4 @@ def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
     code, data = proj.api("/api/project")
     sc = [x for x in data["scenes"] if x["id"] == "scene-02"][0]
     assert not sc.get("off")
+

@@ -728,7 +728,7 @@
 
 body.gal #list,
 body.gal #foot,
-body.gal .be > :not(#lang):not(#bUndo):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill),
+body.gal .be > :not(#lang):not(#bUndo):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar),
 body.gal #galBtn {
   display:none;
 }
@@ -1310,3 +1310,48 @@ dialog.gpick .btns {
 .gsec.drop-after{border-bottom:3px solid var(--accent,#4a8cff)}
 .ghint{font-size:12px;margin:4px 8px;color:var(--muted,#888)}
 .pkrow[hidden]{display:none}
+
+.selbar {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+}
+.selbar[hidden] {
+  display:none;
+}
+.selcount {
+  font-size:12px;
+  white-space:nowrap;
+  padding:0 6px;
+}
+.pcheck {
+  position:absolute;
+  inset-block-end:6px;
+  right:6px;
+  width:24px;
+  height:24px;
+  padding:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  border:1.5px solid #fff;
+  background:rgba(0,0,0,.45);
+  color:transparent;
+  cursor:pointer;
+  z-index:3;
+}
+.pcheck .ic {
+  width:14px;
+  height:14px;
+}
+.pcheck[aria-pressed="true"] {
+  background:var(--accent,#b55a42);
+  color:#fff;
+}
+figure.shot.psel .frame,
+.tile.psel,
+.tile.sel {
+  outline:3px solid var(--accent,#b55a42);
+  outline-offset:-3px;
+}

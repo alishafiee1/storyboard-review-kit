@@ -13,8 +13,16 @@ import { boot_prompts } from './prompts.js';
 import { boot_panels } from './panels.js';
 import { boot_player } from './player.js';
 import { boot_gallery } from './gallery.js';
+import { boot_select } from './select.js';
 import { boot_flow_panel } from './flow_panel.js';
 import { boot_helptip } from './helptip.js';
+/* the English lines are shown by default for a new user; a choice made with the فا / EN pill is remembered and wins */
+try {
+  const v = localStorage.getItem('showEN');
+  document.getElementById('showEN').checked = v === null || v === '1';
+} catch (e) {
+  document.getElementById('showEN').checked = true;
+}
 boot_core();
 boot_drawer();
 boot_render();
@@ -27,6 +35,7 @@ boot_panels();
 boot_player();
 boot_gallery();
 boot_flow_panel();
+boot_select();
 boot_helptip();
 /* a read-only handle for the browser tests (they wait for the page to finish a reload) */
 window.__kit = {

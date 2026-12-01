@@ -404,6 +404,9 @@ export function boot_player() {
   };
   $('#lang').onclick = () => {
     $('#showEN').checked = !$('#showEN').checked;
+    try {
+      localStorage.setItem('showEN', $('#showEN').checked ? '1' : '0');
+    } catch (e) {}
     S.START = null;
     reload(true);
   };
