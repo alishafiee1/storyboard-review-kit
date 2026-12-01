@@ -943,9 +943,6 @@ body.gal #gstat {
   box-shadow:0 0 0 1.5px var(--paper-bright);
 }
 
-@media (max-width:699px) {
-  .tile .no { top:3px; right:3px; width:18px; height:18px; font-size:11px; line-height:18px; }
-  .tile .dot { bottom:3px; left:3px; }
 }
 
 .tile.ok .dot, .glegend .dot.ok {
@@ -967,8 +964,8 @@ body.gal #gstat {
 
 .tile .gvc {
   position:absolute;
-  bottom:3px;
-  right:3px;
+  bottom:6px;
+  right:36px;
   text-decoration:none;
   padding:0 4px;
   border-radius:2px;
@@ -978,9 +975,14 @@ body.gal #gstat {
 }
 
 .tile .tid {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
   position:absolute;
   top:6px;
-  left:6px;
+  left:50%;
+  transform:translateX(-50%);
+  max-width:calc(100% - 72px);
   padding:0 5px;
   border-radius:2px;
   background:rgba(42,39,35,.68);
@@ -999,7 +1001,7 @@ body.gal #gstat {
 .tile .gstl {
   position:absolute;
   bottom:6px;
-  left:20px;
+  left:22px;
   font:700 11px/12px 'Vazirmatn',sans-serif;
   font-style:normal;
   color:#fff;
@@ -1282,7 +1284,7 @@ dialog.gpick .btns {
   display:none;
 }
 
-.tile .tid, .tile .gid, .pktile .pid {
+.tile .gid, .pktile .pid {
   max-width:calc(100% - 12px);
   overflow:hidden;
   text-overflow:ellipsis;
@@ -1292,7 +1294,7 @@ dialog.gpick .btns {
   font-size:.8em;
   opacity:.65;
 }
-.tile .ghandle{position:absolute;top:3px;inset-inline-end:3px;width:20px;height:20px;display:grid;place-items:center;border-radius:5px;background:rgba(0,0,0,.45);color:#fff;opacity:.75;touch-action:none;cursor:grab;z-index:2}
+.tile .ghandle{position:absolute;top:6px;left:6px;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;background:rgba(0,0,0,.45);color:#fff;opacity:.75;touch-action:none;cursor:grab;z-index:2}
 .tile .ghandle svg{width:14px;height:14px}
 .gshandle{touch-action:none;cursor:grab}
 .gnewsc{display:flex;align-items:center;gap:8px;margin:8px 0;padding:10px 14px;border:2px dashed var(--line,#8886);border-radius:12px;cursor:grab;color:inherit;touch-action:none}
@@ -1317,6 +1319,8 @@ dialog.gpick .btns {
   padding:0 6px;
 }
 .pcheck {
+  min-width:0;
+  min-height:0;
   position:absolute;
   inset-block-end:6px;
   right:6px;
@@ -1341,6 +1345,15 @@ dialog.gpick .btns {
   background:var(--accent,#b55a42);
   color:#fff;
 }
+@media (max-width:699px) {
+  .tile .no { top:3px; right:3px; width:18px; height:18px; font-size:10px; line-height:18px; }
+  .tile .dot { bottom:3px; left:3px; width:8px; height:8px; }
+  .tile .ghandle { top:3px; left:3px; width:18px; height:18px; }
+  .tile .ghandle svg { width:12px; height:12px; }
+  .tile .tid { top:3px; max-width:calc(100% - 54px); }
+  .tile .gstl { bottom:3px; left:14px; font-size:9px; line-height:11px; padding:0 3px; }
+  .tile .gvc { bottom:3px; right:28px; font-size:9px; padding:0 3px; }
+  .tile .pcheck { bottom:3px; right:3px; width:20px; height:20px; min-width:0; min-height:0; }
 figure.shot.psel .frame,
 .tile.psel,
 .tile.sel {

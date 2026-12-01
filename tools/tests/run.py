@@ -3859,6 +3859,45 @@ def topbar_more_menu_on_narrow(proj, page):
     page.evaluate("localStorage.removeItem('fontSize')")
 
 
+@test
+def gallery_tile_badges_do_not_overlap(proj, page):
+    """a tile with every badge: no two badges intersect and all stay inside the tile (3 font sizes x 3 widths)."""
+    assert proj.api("/api/image", {"id": "IMG001", "status": "", "stale": True})[0] == 200
+    sel = '#ggrid .tile[data-id="IMG001"]'
+    js = """() => { const t = document.querySelector('%s'), T = t.getBoundingClientRect(), out = {};
+      for (const c of ['no', 'ghandle', 'pcheck', 'dot', 'gvc', 'gstl', 'tid', 'sbar']) {
+        const e = t.querySelector('.' + c); if (!e) { out[c] = null; continue; }
+        const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        const r = e.getBoundingClientRect(); out[c] = [r.left, r.top, r.right, r.bottom]; }
+      return {T: [T.left, T.top, T.right, T.bottom], out}; }""" % sel
+    bad = []
+    for f in "sml":
+        for w in (1200, 700, 360):
+            page.set_viewport_size({"width": w, "height": 900})
+            page.goto(proj.url + "/review.html#gallery")
+            page.evaluate("f => localStorage.setItem('fontSize', f)", f)
+            page.reload()
+            page.wait_for_selector(sel)
+            page.locator(sel).scroll_into_view_if_needed()
+            page.hover(sel)
+            page.wait_for_timeout(250)
+            r = page.evaluate(js)
+            T, o = r["T"], r["out"]
+            for k in ("no", "ghandle", "pcheck", "dot", "gvc", "gstl", "sbar"):
+                assert o.get(k), f"{k} missing {f}{w}"
+            names = [k for k, v in o.items() if v]
+            for k in names:
+                b = o[k]
+                if k != "sbar" and (b[0] < T[0] - .5 or b[1] < T[1] - .5 or b[2] > T[2] + .5 or b[3] > T[3] + .5):
+                    bad.append(f"{f}{w}:{k} outside")
+            for i, a in enumerate(names):
+                for c in names[i + 1:]:
+                    A, B = o[a], o[c]
+                    if A[0] < B[2] - .5 and B[0] < A[2] - .5 and A[1] < B[3] - .5 and B[1] < A[3] - .5:
+                        bad.append(f"{f}{w}:{a}x{c}")
+    assert not bad, (bad, o, T)
+
+
 def main():
     global UPDATE
     ap = argparse.ArgumentParser()
@@ -3926,3 +3965,4 @@ def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
     code, data = proj.api("/api/project")
     sc = [x for x in data["scenes"] if x["id"] == "scene-02"][0]
     assert not sc.get("off")
+
