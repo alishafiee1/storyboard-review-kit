@@ -6,7 +6,7 @@ import history, settings
 from kitcore import BOOK_RULES, LANGS, MARKS, MODEL_RE, PROMPTS, REFS_FILE, STORY, VPROMPTS, book_path, read_lines, write_lines
 from story import clean_name, clean_tone, ensure_speaker, parse_prompts, parse_speakers, scene_ranges, story_scenes
 from media import archive_item, assign_file, log_assign, audio_variants, find_version, scan_images, scan_refs
-from edits import add_image, add_scene, mark_stale, move_scene, patch_image, set_default_model, set_flag, set_line_pick, set_scene_off, set_stale, speech_scenes
+from edits import image_range, add_image, add_scene, mark_stale, move_scene, patch_image, set_default_model, set_flag, set_line_pick, set_scene_off, set_stale, speech_scenes
 from moves import add_image_at, move_images, scene_mark
 from lineedits import add_issue, add_line, clear_issue, delete_line, edit_line, locate, move_line
 from promptedits import replace_prompt, set_prompt_refs, upsert_prompt
@@ -106,6 +106,8 @@ def image(d):
         title = " ".join(str(title).split())[:80]
         if "|" in title:
             raise ValueError("نام نباید | داشته باشد")
+    if d.get("off") is not None and bool(d["off"]) and book == "story" and image_range(lines, id_)[0] == "scene-00":
+        raise ValueError("تامبنیل کنار گذاشته نمی‌شود")
     patch_image(lines, id_, status, None if d.get("note") is None else str(d["note"])[:4000], d.get("stale"),
                 None if d.get("fx") is None else str(d["fx"])[:2000], pick, None if d.get("off") is None else bool(d["off"]), book=book, title=title)
     write_lines(bpath, lines)
@@ -143,6 +145,8 @@ def imagebulk(d):
     if status is not None:
         status = str(status)
     lines = read_lines(bpath)
+    if off is not None and bool(off) and book == "story" and any(image_range(lines, i)[0] == "scene-00" for i in ids):
+        raise ValueError("تامبنیل کنار گذاشته نمی‌شود")
     for id_ in ids:
         patch_image(lines, id_, status=status, off=off, book=book)
     write_lines(bpath, lines)

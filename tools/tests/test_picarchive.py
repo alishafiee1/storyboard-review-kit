@@ -40,6 +40,18 @@ class PicArchive(unittest.TestCase):
     def lst(self):
         return [e["id"] for e in picstore.archived_pictures(open(self.story, encoding="utf-8").read().split("\n"))]
 
+    def test_thumbnail_protected(self):
+        st = "=== scene-00 | Thumb | 0:00-0:00 ===\n[IMG000]\n" + STORY
+        write(self.story, st)
+        with self.assertRaises(ValueError):
+            api.handle("/api/picarchive", {"id": "IMG000"})
+        with self.assertRaises(ValueError):
+            api.handle("/api/image", {"id": "IMG000", "off": True, "status": ""})
+        with self.assertRaises(ValueError):
+            api.handle("/api/imagebulk", {"ids": ["IMG000"], "action": "off"})
+        self.assertEqual(self.raw().decode(), st)
+        api.handle("/api/image", {"id": "IMG000", "off": False, "status": ""})
+
     def test_flow(self):
         img = os.path.join(self.tmp, "images", "scenes", "IMG002_x_deadbeef.png")
         write(img, b"x")

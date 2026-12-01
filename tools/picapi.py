@@ -46,7 +46,8 @@ def picarchive(d):
     if len(set(ids)) != len(ids):
         raise ValueError("شناسهٔ تصویر تکراری است")
     for iid in ids:
-        image_range(lines, iid)
+        if image_range(lines, iid)[0] == "scene-00":
+            raise ValueError("تامبنیل آرشیو نمی‌شود")
     for iid in ids:
         _archive_one(lines, iid)
     write_lines(path, lines)

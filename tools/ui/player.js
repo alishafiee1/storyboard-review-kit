@@ -22,6 +22,7 @@ import {
   reload
 } from './panels.js';
 import { ic } from './icons.js';
+import { isThumb } from './pictures.js';
 import { startMode } from './gallery.js';
 import { stepVersion } from './versions.js';
 import {
@@ -125,6 +126,7 @@ export function chrome() {
     fc.textContent = (S.filter !== 'all' ? filterLabel(S.filter) : '') + (S.filter !== 'all' && S.q ? ' · ' : '') + (S.q ? `«${ S.q }»` : '') + ' ×';
   const a = $('#aside');
   a.disabled = !m;
+  a.hidden = isThumb(m) && !m.off;
   a.innerHTML = ic('tray') + `<span>${ m && m.off ? 'برگردان' : 'کنار بگذار' }</span>`;
   const en = $('#showEN').checked;
   $('#lang').setAttribute('aria-pressed', en ? 'true' : 'false');

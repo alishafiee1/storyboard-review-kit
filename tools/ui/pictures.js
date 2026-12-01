@@ -5,6 +5,7 @@ import { S } from './state.js';
 import { sceneNo } from './render.js';
 /* Deleting an empty picture slot (no picture, versions, prompt or lines): the marker leaves story.txt; Ctrl+Z brings it back. */
 export const isEmptySlot = (m, b) => !!m && !m.src && !(m.versions && m.versions.length) && !m.prompt && !m.off && !(m.archived && m.archived.length) && !!b && b.images.length === 1 && !b.items.length;
+export const isThumb = m => !!m && S.P.scenes.some(sc => sc.id === 'scene-00' && sc.blocks.some(b => b.images.includes(m)));
 export const blockOfImg = m => S.BL.find(b => b.images.includes(m));
 export function boot_pictures() {
   document.addEventListener('click', async e => {

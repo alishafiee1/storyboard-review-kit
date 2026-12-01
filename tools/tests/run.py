@@ -2929,6 +2929,19 @@ def gallery_thumbnail_not_draggable(proj, page):
 
 
 @test
+def thumbnail_menu_has_no_set_aside_or_archive(proj, page):
+    """the story-book thumbnail picture has no «کنار بگذار» / «آرشیو کامل تصویر»; ordinary pictures keep both."""
+    at(page, "IMG000")
+    more(page)
+    txt = page.inner_text(".blk.on figure.shot .menu") if page.locator(".blk.on figure.shot .menu").count() else page.inner_text("body")
+    assert "کنار بگذار" not in txt and "آرشیو کامل تصویر" not in txt, txt
+    assert not page.locator("#aside").is_visible()
+    at(page, "IMG001")
+    more(page)
+    txt = page.inner_text("body")
+    assert "کنار بگذار" in txt and "آرشیو کامل تصویر" in txt, txt
+
+
 def picture_archive_full(proj, page):
     """«آرشیو کامل تصویر» takes the picture and its lines off the page; the drawer lists it; undo/redo/restore work."""
     at(page, "IMG002")
