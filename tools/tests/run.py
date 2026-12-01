@@ -3196,6 +3196,48 @@ def help_tip_hover_and_more_modal(proj, page):
     ctx.close()
 
 
+@test
+def every_tool_has_help_text(proj, page):
+    """Every visible tool (button / data-help / data-drag) in each state has a HELP entry; every entry is complete."""
+    js = """async () => { const h = await import('/tools/ui/helptip.js'); const t = await import('/tools/ui/help_texts.js');
+      const out = []; document.querySelectorAll(h.HELP_SELECTOR).forEach(el => { if (!el.getClientRects().length) return; const k = h.helpKey(el);
+      if (!k && el.closest(h.HELP_SKIP)) return;
+      if (k && t.HELP[k]) return;
+      const lab = (el.getAttribute('aria-label') || el.getAttribute('title') || el.dataset.title || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 50);
+      out.push((k || 'NOKEY:' + el.tagName + '.' + (el.className || '')) + ' | ' + lab); }); return out; }"""
+    miss = {}
+    def grab(where):
+        for m in page.evaluate(js):
+            miss.setdefault(m, where)
+    grab("story")
+    at(page, "IMG001"); grab("IMG001")
+    more(page); grab("picmenu"); page.keyboard.press("Escape")
+    smore(page); grab("scenemenu"); page.keyboard.press("Escape")
+    page.locator(".blk.on .it .lt-b.grip").first.click(); page.wait_for_timeout(200); grab("linemenu"); page.keyboard.press("Escape")
+    drawer(page); grab("drawer")
+    for pn in page.evaluate("[...document.querySelectorAll('#dmenu [data-panel]')].map(b=>b.dataset.panel)"):
+        try:
+            if pn == "flow":
+                drawer(page)
+                if page.is_visible("#dback"): page.click("#dback")
+                page.click("#dmenu [data-panel=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
+                grab("panel flow"); page.keyboard.press("Escape"); page.wait_for_timeout(200)
+                continue
+            drawer(page, pn); page.wait_for_timeout(300)
+        except Exception as e:
+            raise AssertionError("panel %s did not open: %s" % (pn, str(e)[:80]))
+        grab("panel " + pn)
+    undrawer(page)
+    page.goto(proj.url + "/review.html#gallery"); page.wait_for_selector("#ggrid .tile[data-id]"); grab("gallery")
+    page.click("#gSel"); page.click('#ggrid .tile[data-id="IMG001"]'); grab("gallery sel")
+    page.click("#gSel")
+    gsmore(page, "scene-01"); grab("gallery scenemenu")
+    assert not miss, "ابزار تازه؟ متن راهنمایش را در tools/ui/help_texts.js اضافه کن:\n" + "\n".join("%s  [%s]" % (k, w) for k, w in miss.items())
+    bad = page.evaluate("""async () => { const t = await import('/tools/ui/help_texts.js');
+      return Object.entries(t.HELP).filter(([k, v]) => !(v.short && v.long && v.long.purpose && v.long.how && v.long.benefits)).map(e => e[0]); }""")
+    assert not bad, "HELP entries incomplete: %s" % bad
+
+
 def main():
     global UPDATE
     ap = argparse.ArgumentParser()

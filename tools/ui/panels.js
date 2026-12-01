@@ -65,7 +65,7 @@ export function speakersTab() {
       <div class="srow"><input type="color" value="${ s.color }" data-sc="${ i }" aria-label="رنگ"><span class="st"><b>${ esc(s.name) }</b><small class="muted">${ used[s.name] || 0 } خط</small></span></div>
       <div class="srow">${ speakerVoiceControl(s, i, dm, haveVoices) }</div>
       <div class="srow"><input type="text" list="tonel" maxlength="40" value="${ esc(s.tone || '') }" placeholder="لحن پیش‌فرض" aria-label="لحن پیش‌فرض" data-st="${ i }" class="${ toneKnown(s.tone) ? '' : 'unk' }" style="direction:rtl"></div>
-      ${ toneKnown(s.tone) ? '' : `<div class="vwarn">لحن «${ esc(s.tone) }» تعریف نشده و برچسبی نمی‌فرسته. <button type="button" class="quiet" data-addtone="${ esc(s.tone) }">افزودن به لحن‌ها</button></div>` }
+      ${ toneKnown(s.tone) ? '' : `<div class="vwarn">لحن «${ esc(s.tone) }» تعریف نشده و برچسبی نمی‌فرسته. <button type="button" class="quiet" data-help="addtone" data-addtone="${ esc(s.tone) }">افزودن به لحن‌ها</button></div>` }
     </div>`;
   const toneRow = tn => {
     const m = mark(tn), st = m === 'good' ? '<span class="tag ok">کار می‌کنه</span>' : m === 'bad' ? '<span class="tag bad">کار نمی‌کنه</span>' : '<span class="tag">تست نشده</span>';
@@ -75,7 +75,7 @@ export function speakersTab() {
   const staleAll = S.P.scenes.filter(s => !s.off).flatMap(s => s.blocks.flatMap(b => b.items)).filter(i => i.k === 'say' && i.vstale && i.vstale.length).length;
   $('#spk').innerHTML = `<section class="vsec"><h4>مدل پیش‌فرض</h4>
       <div class="srow"><select data-dm="1" aria-label="مدل پیش‌فرض">${ modelOpts(dm, false) }</select></div>
-      <div class="srow"><span class="st"><small class="muted">فهرست صداها: ${ upd }</small></span><button type="button" class="outline" data-vrf="1" ${ t.has_key ? '' : 'disabled' }>رفرش لیست صداها</button></div>
+      <div class="srow"><span class="st"><small class="muted">فهرست صداها: ${ upd }</small></span><button type="button" class="outline" data-help="vrefresh" data-vrf="1" ${ t.has_key ? '' : 'disabled' }>رفرش لیست صداها</button></div>
       <small class="muted" id="vmsg" role="status"></small>
       ${ t.has_key ? '' : '<div class="vwarn">کلید API تنظیم نشده. <button type="button" class="quiet" data-gosettings="1">رفتن به تنظیمات</button></div>' }
       ${ staleAll ? `<div class="srow"><span class="st"><small class="muted">${ fa(staleAll) } خط صدای کهنه دارد</small></span><button type="button" class="outline" data-regen-all="1">ساخت همهٔ صداهای کهنه</button></div><small class="muted" data-job=""></small>` : '' }
@@ -318,7 +318,7 @@ function jumpToImage(id) {
 export function refsTab() {
   const R = $('#refs');
   R.innerHTML = `<div class="grid">${ S.P.refs.map((r, i) => `<div class="card"><img src="${ r.src }" loading="lazy" data-zoom="${ r.src }" data-name="${ esc(r.name) }"><b>${ esc(r.name) }</b> <small>${ esc(r.kind) }</small>${ r.video ? ` <button class="b vid" data-vid="${ esc(r.video) }" data-name="${ esc(r.name) }">ویدیو</button>` : '' }<div>${ r.used.map(u => `<button class="chip ref" data-img="${ u }" title="رفتن به این تصویر">${ u }</button>`).join('') || '—' }</div>
-  ${ r.prompt ? `<button class="b" data-r="${ i }">پرامپت</button><div class="pr hide"><button class="b" data-rc="${ i }">کپی</button><textarea readonly style="min-height:140px">${ esc(r.prompt) }</textarea></div>` : '' }</div>`).join('') }</div>`;
+  ${ r.prompt ? `<button class="b" data-help="refprompt" data-r="${ i }">پرامپت</button><div class="pr hide"><button class="b" data-rc="${ i }">کپی</button><textarea readonly style="min-height:140px">${ esc(r.prompt) }</textarea></div>` : '' }</div>`).join('') }</div>`;
   R.querySelectorAll('[data-r]').forEach(b => b.onclick = () => b.nextElementSibling.classList.toggle('hide'));
   R.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => copy(b.nextElementSibling.querySelector('textarea').value, b));
   R.querySelectorAll('[data-zoom]').forEach(i => i.onclick = () => lightbox(i.dataset.zoom, i.dataset.name));

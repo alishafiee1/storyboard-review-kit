@@ -92,7 +92,7 @@ function paint() {
       prev = t.sc.id;
       return tileHtml(t, first);
     }).join('');
-    const dropHtml = is00 ? '' : `<button type="button" class="tile add gdrop" data-gdrop="${ sc.id }" data-gadd="${ sc.id }" aria-label="افزودن تصویر به انتهای صحنه" title="کشیدن تصویر به اینجا یا کلیک برای افزودن">${ ic('plus') }</button>`;
+    const dropHtml = is00 ? '' : `<button type="button" class="tile add gdrop" data-help="gadd" data-gdrop="${ sc.id }" data-gadd="${ sc.id }" aria-label="افزودن تصویر به انتهای صحنه" title="کشیدن تصویر به اینجا یا کلیک برای افزودن">${ ic('plus') }</button>`;
     return `<div class="gsec" data-scene="${ sc.id }">${ head }<div class="gtiles">${ tilesHtml }${ dropHtml }</div></div>`;
   }).join('');
   const batches = [...new Set(all.map(t => t.m.batch).filter(Boolean))].sort();

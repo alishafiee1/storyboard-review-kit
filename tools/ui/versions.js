@@ -197,7 +197,7 @@ export function closeMenus() {
   });
 }
 const item = (attr, text, extra = '', icon = '') => `<button type="button" role="menuitem" ${ attr } ${ extra }>${ icon ? ic(icon) : '' }<span>${ text }</span></button>`;
-const TOGAL = item('data-togal="1"', 'جابه‌جایی و افزودن در گالری', 'title="جابه‌جایی صحنه و تصویر، و افزودن تصویر یا صحنه، در گالری انجام می‌شود"', 'grid');
+const TOGAL = item('data-togal="1" data-help="togal"', 'جابه‌جایی و افزودن در گالری', 'title="جابه‌جایی صحنه و تصویر، و افزودن تصویر یا صحنه، در گالری انجام می‌شود"', 'grid');
 export function moreHtml(m, sc) {
   if (!m) {
     const c = curImg();
@@ -235,21 +235,21 @@ export function sceneMenuHtml(sc, inGallery) {
     return '';
   const sid = sc.id, out = [];
   out.push('<div class="mhead">این صحنه</div>');
-  out.push(item(`data-sedit="${ sid }"`, 'ویرایش عنوان، محیط و ادیت', '', 'pencil'));
+  out.push(item(`data-help="scenelabel" data-sedit="${ sid }"`, 'ویرایش عنوان، محیط و ادیت', '', 'pencil'));
   if (sid !== 'scene-00') {
     if (inGallery) {
       out.push(item('data-smv="-1"', 'یک صحنه بالاتر', '', 'up'));
       out.push(item('data-smv="1"', 'یک صحنه پایین‌تر', '', 'down'));
-      out.push(item(`data-addimg="${ sid }"`, 'تصویر جدید در انتهای صحنه', '', 'plus'));
-      out.push(item(`data-addscene="${ sid }"`, 'صحنهٔ جدید بعد از این', '', 'list'));
+      out.push(item(`data-help="addimg" data-addimg="${ sid }"`, 'تصویر جدید در انتهای صحنه', '', 'plus'));
+      out.push(item(`data-help="addscene" data-addscene="${ sid }"`, 'صحنهٔ جدید بعد از این', '', 'list'));
     } else
       out.push(TOGAL);
     const vis = S.P.scenes.filter(s => !s.off);
     const idx = vis.indexOf(sc);
     const prev = idx > 0 ? vis[idx - 1] : null;
     if (prev && prev.id !== 'scene-00')
-      out.push(item(`data-imerge="${ sid }"`, 'ادغام با صحنهٔ قبل', 'title="عنوان این صحنه برداشته می‌شه و تصویرهاش می‌رن توی صحنهٔ قبل"', 'undo'));
-    out.push(item(`data-soff="${ sid }"`, 'کنار گذاشتن این صحنه', 'title="متن و فایل‌ها پاک نمی‌شن"', 'tray'));
+      out.push(item(`data-help="imerge" data-imerge="${ sid }"`, 'ادغام با صحنهٔ قبل', 'title="عنوان این صحنه برداشته می‌شه و تصویرهاش می‌رن توی صحنهٔ قبل"', 'undo'));
+    out.push(item(`data-help="soff" data-soff="${ sid }"`, 'کنار گذاشتن این صحنه', 'title="متن و فایل‌ها پاک نمی‌شن"', 'tray'));
   }
   return out.join('');
 }
