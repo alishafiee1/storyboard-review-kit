@@ -3,7 +3,7 @@
 the whole file is copied, byte for byte, to .kit/history/ (the last 30 are kept). undo() puts the newest copy back and removes it from the history.
 The file name tells what is needed to judge a restore: <time>_<what was done>_<first 8 hex of the sha1 of story.txt right after that edit>.txt.
 The folder starts with a dot, so the server never serves it, and it carries its own .gitignore (projects updated from older versions need nothing)."""
-import datetime, hashlib, os, re
+import datetime, hashlib, json, os, re
 from kitcore import Conflict, REFS_FILE, ROOT, STORY, book_path, replace_file
 
 DIR = os.path.join(ROOT, ".kit", "history")
@@ -101,6 +101,9 @@ def trim(folder):
     names = sorted(f for f in os.listdir(folder) if f.endswith(".txt"))
     for f in names[:-KEEP]:
         os.remove(os.path.join(folder, f))
+    for f in os.listdir(folder):  # a sidecar whose snapshot is gone
+        if f.endswith(".json") and f[:-5] + ".txt" not in names[-KEEP:]:
+            os.remove(os.path.join(folder, f))
 
 
 def redo_entries(book="story"):
@@ -111,12 +114,12 @@ def stamp():
     return datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
 
 
-def record(label, before, book="story"):
+def record(label, before, book="story", force=False):
     """Call after an edit that started from the bytes `before`: when the file really changed, keep `before` as a snapshot."""
     if before is None:
         before = b""
     after = read_bytes(book)
-    if after is None or after == before:
+    if after is None or (after == before and not force):
         return None
     d = history_dir(book)
     name = "%s_%s_%s.txt" % (stamp(), re.sub(r"[^a-z]", "", label.lower()) or "edit", digest(after))
@@ -131,6 +134,32 @@ def record(label, before, book="story"):
     except OSError:  # the edit itself is already saved: a full disk or a locked folder must not turn it into an error
         return None
     return name[:-4]
+
+
+def side_files(src_id, move_to):
+    """Copy the 3 non-story files of a restore from backup `src_id`; the sidecar json moves to `move_to` (a path without extension)."""
+    import backups
+    for rel in backups.FILES[1:]:
+        src = os.path.join(backups.folder(), src_id, rel)
+        if os.path.isfile(src):
+            write_bytes(os.path.join(backups.media.ROOT, rel), open(src, "rb").read())
+
+
+def sidecar(folder, eid):
+    p = os.path.join(folder, eid + ".json")
+    if not os.path.isfile(p):
+        return None, p
+    try:
+        return json.load(open(p, encoding="utf-8")), p
+    except (OSError, ValueError):
+        return None, p
+
+
+def move_sidecar(meta, old, new):
+    if meta is not None:
+        write_bytes(new + ".json", json.dumps(meta).encode("utf-8"))
+    if os.path.exists(old):
+        os.remove(old)
 
 
 def undo(expect=None, force=False, book="story"):
@@ -159,13 +188,17 @@ def undo(expect=None, force=False, book="story"):
     rpath = os.path.join(rd, "%s_%s_%s.txt" % (stamp(), last["label"], digest(data)))
     write_bytes(rpath, now if now is not None else b"")
     trim(rd)
+    meta, mpath = sidecar(d, last["id"])
     try:
         put_back(book, data)
+        if meta and meta.get("before"):
+            side_files(meta["before"], None)
     except Exception:
         if os.path.exists(rpath):
             os.remove(rpath)
         raise
     os.remove(path)
+    move_sidecar(meta, mpath, rpath[:-4])
     return dict(id=last["id"], label=last["label"], time=last["time"])
 
 
@@ -197,11 +230,15 @@ def redo(expect=None, force=False, book="story"):
     hpath = os.path.join(d, "%s_%s_%s.txt" % (stamp(), last["label"], digest(data)))
     write_bytes(hpath, cur)
     trim(d)
+    meta, mpath = sidecar(redo_dir(book), last["id"])
     try:
         put_back(book, data)
+        if meta and meta.get("restored"):
+            side_files(meta["restored"], None)
     except Exception:
         if os.path.exists(hpath):
             os.remove(hpath)
         raise
     os.remove(path)
+    move_sidecar(meta, mpath, hpath[:-4])
     return dict(id=last["id"], label=last["label"], time=last["time"])

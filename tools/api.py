@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The page's write API: one small function per endpoint, registered with @route. Each runs under the file lock and may raise
 ValueError (-> 400) or Conflict (-> 409); returning nothing means {"ok": true}."""
-import os, re
+import json, os, re
 import history, settings
 from kitcore import BOOK_RULES, LANGS, MARKS, MODEL_RE, PROMPTS, REFS_FILE, STORY, VPROMPTS, book_path, read_lines, write_lines
 from story import clean_name, clean_tone, ensure_speaker, parse_prompts, parse_speakers, scene_ranges, story_scenes
@@ -56,7 +56,9 @@ def handle(path, d):
     before = history.read_bytes(book=book) if structural else None
     res = fn(d)
     if structural:
-        history.record(path.rsplit("/", 1)[-1], before, book=book)  # only when the edit succeeded and really changed the file
+        eid = history.record(path.rsplit("/", 1)[-1], before, book=book, force=path == "/api/backuprestore")  # only when the edit succeeded and really changed the file
+        if eid and path == "/api/backuprestore" and res.get("before"):  # the other 3 files ride along as a sidecar
+            history.write_bytes(os.path.join(history.history_dir(book), eid + ".json"), json.dumps(dict(before=res["before"], restored=d["id"])).encode("utf-8"))
     return {"ok": True} if res is None else res
 
 
