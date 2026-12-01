@@ -6,13 +6,14 @@ import { pickFrom, pickScene } from './pictures.js';
 /* The inbox/ file manager inside the drawer: list (image, audio, video), preview / inline player, «بفرست به…», bulk send, undo. */
 const KINDS = ['image', 'audio', 'video'];
 const DEST = { music: 'audio/music', sfx: 'audio/sfx', videos: 'videos/' };
+export const inboxCount = P => (P.inbox || []).filter(f => KINDS.includes(f.kind)).length + (P.triage || []).length;
 export function inboxHtml(list, sz) {
   const ok = list.filter(f => KINDS.includes(f.kind)), hid = list.length - ok.length;
   if (!list.length)
     return '';
   const row = f => {
-    const th = f.kind === 'image' ? `<img class="thumb" loading="lazy" src="${ esc(f.src) }" alt="" style="height:40px;width:40px;object-fit:cover">` : `<span class="inbic" style="width:40px;text-align:center">${ ic(f.kind === 'audio' ? 'speaker' : 'film') }</span>`;
-    return `<li data-name="${ esc(f.name) }" data-kind="${ f.kind }" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><input type="checkbox" data-help="inboxpick" data-ipick="1" aria-label="انتخاب"><button type="button" class="quiet" data-help="inboxprev" data-iprev="1" style="display:flex;align-items:center;gap:8px">${ th }<bdi dir="ltr" style="max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ esc(f.name) }</bdi></button><small>${ sz(f.size) }</small><button type="button" class="outline sm" data-help="inboxsend" data-isend="1">بفرست به…</button></li>`;
+    const th = f.kind === 'image' ? `<img class="thumb" loading="lazy" src="${ esc(f.src) }" alt="">` : `<span class="inbic">${ ic(f.kind === 'audio' ? 'speaker' : 'film') }</span>`;
+    return `<li class="inrow" data-name="${ esc(f.name) }" data-kind="${ f.kind }"><input type="checkbox" data-help="inboxpick" data-ipick="1" aria-label="انتخاب"><button type="button" class="quiet inname" data-help="inboxprev" data-iprev="1">${ th }<bdi dir="ltr">${ esc(f.name) }</bdi></button><small class="insz">${ sz(f.size) }</small><button type="button" class="outline sm" data-help="inboxsend" data-isend="1">بفرست به…</button></li>`;
   };
   return `<h4>inbox/ (${ fa(ok.length) })</h4><div class="srow" id="inbulk" hidden><button type="button" class="outline sm" data-help="inboxbulk" data-ibulk="1">بفرست انتخاب‌ها به…</button></div><ul data-inbox="1">${ ok.map(row).join('') }</ul>${ hid ? `<p class="muted">${ fa(hid) } فایل دیگر نشان داده نشد</p>` : '' }`;
 }
@@ -124,7 +125,6 @@ export function bindInbox(root) {
     m.controls = true;
     m.autoplay = true;
     m.src = f.src;
-    m.style.cssText = 'width:100%;max-height:220px';
     li.append(m);
   };
 }

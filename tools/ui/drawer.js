@@ -32,7 +32,7 @@ import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
 import { buildBackups } from './backups.js';
 import { buildLook } from './look.js';
-import { inboxHtml, bindInbox } from './inbox.js';
+import { inboxHtml, inboxCount, bindInbox } from './inbox.js';
 /* The paper drawer (menu): filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
 const PANELS = {
@@ -477,7 +477,7 @@ function build(name) {
 export function drawerRefresh() {
   const P = S.P, trail = {
       filter: S.filter !== 'all' || S.q ? 'فعال' : '',
-      inbox: ((P.inbox || []).length + (P.triage || []).length) ? fa((P.inbox || []).length + (P.triage || []).length) : ''
+      inbox: inboxCount(P) ? fa(inboxCount(P)) : ''
     };
   const bu = $('#bUndo');
   bu.disabled = !(P.history || []).length;

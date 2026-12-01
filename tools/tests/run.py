@@ -1939,6 +1939,11 @@ def inbox_list_shows_kinds_and_previews(proj, page):
     page.wait_for_selector(".blk.on")
     drawer(page, "inbox")
     assert page.locator("#pInbox ul[data-inbox] li").count() == 3
+    shown = page.locator("#pInbox ul[data-inbox] li").count() + page.locator("#pInbox ul[data-triage] li").count()
+    trail = page.inner_text("#dmenu [data-panel=inbox] .trail").strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
+    assert trail == str(shown), (trail, shown)
+    xs = page.evaluate("[...document.querySelectorAll('#pInbox ul[data-inbox] [data-isend]')].map(b => b.getBoundingClientRect().x)")
+    assert len(xs) == 3 and max(xs) - min(xs) < 1, xs
     assert page.locator("#pInbox li[data-kind=image] img.thumb[loading=lazy]").count() == 1
     assert page.locator("#pInbox li[data-kind=audio] svg").count() >= 1 and page.locator("#pInbox li[data-kind=video] svg").count() >= 1
     assert "notes.txt" not in page.inner_text("#pInbox") and "نشان داده نشد" in page.inner_text("#pInbox")
