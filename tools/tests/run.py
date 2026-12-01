@@ -3169,6 +3169,33 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     assert len(regen_calls) == 1
 
 
+@test
+def help_tip_hover_and_more_modal(proj, page):
+    """Hover shows one short tip next to the tool; its link opens the long help dialog; a touch long-press shows it without firing the tool."""
+    page.evaluate("document.querySelector('#bUndo').disabled = false")  # a disabled tool gets no pointer events
+    page.hover("#bUndo")
+    page.wait_for_timeout(900)
+    short = page.evaluate("async()=> (await import('/tools/ui/help_texts.js')).HELP.bUndo.short")
+    tip = page.locator("#helpTip")
+    assert tip.is_visible() and short in tip.text_content()
+    a, b = tip.bounding_box(), page.locator("#bUndo").bounding_box()
+    assert abs(a["y"] - (b["y"] + b["height"])) < 60 or abs(b["y"] - (a["y"] + a["height"])) < 60, (a, b)
+    page.click("#helpTip [data-helpmore]")
+    assert "برای چه ساخته شده" in page.locator("dialog.helpdlg[open]").text_content()
+    page.keyboard.press("Escape")
+    page.wait_for_selector("dialog.helpdlg[open]", state="detached")
+    ctx = page.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="fa-IR", has_touch=True)
+    m = ctx.new_page()
+    m.goto(proj.url + "/review.html#IMG001")
+    m.wait_for_selector(".blk.on")
+    m.wait_for_timeout(300)
+    m.evaluate("document.querySelector('#galBtn').dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true,clientX:5,clientY:5}))")
+    m.wait_for_timeout(800)
+    assert m.locator("#helpTip").is_visible()
+    assert "gallery" not in m.evaluate("location.hash")
+    ctx.close()
+
+
 def main():
     global UPDATE
     ap = argparse.ArgumentParser()

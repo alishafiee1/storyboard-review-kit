@@ -14,6 +14,7 @@ import { boot_panels } from './panels.js';
 import { boot_player } from './player.js';
 import { boot_gallery } from './gallery.js';
 import { boot_flow_panel } from './flow_panel.js';
+import { boot_helptip } from './helptip.js';
 boot_core();
 boot_drawer();
 boot_render();
@@ -26,6 +27,7 @@ boot_panels();
 boot_player();
 boot_gallery();
 boot_flow_panel();
+boot_helptip();
 /* a read-only handle for the browser tests (they wait for the page to finish a reload) */
 window.__kit = {
   S,

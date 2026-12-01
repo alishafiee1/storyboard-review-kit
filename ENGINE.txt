@@ -29,6 +29,8 @@ tools/ui/gallery.js
 tools/ui/gdrop.js
 tools/ui/voicecheck.js
 tools/ui/flow_panel.js
+tools/ui/help_texts.js
+tools/ui/helptip.js
 click-for-review.bat
 tools/serve.py
 tools/kitcore.py
