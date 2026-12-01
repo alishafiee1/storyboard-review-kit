@@ -35,3 +35,31 @@ export function normScene(t, secs, own) {
   }
   return t;
 }
+
+/* edge auto-scroll while dragging: a rAF loop scrolls `g` faster the closer the pointer is to its top/bottom edge.
+   st = the drag state (holds lx/ly/raf); onScroll() re-targets the drop line; alive() says whether the drag is still going. */
+export function edgeScroll(st, g, onScroll, alive) {
+  if (st.raf)
+    return;
+  const tick = () => {
+    st.raf = 0;
+    if (!alive())
+      return;
+    const r = g.getBoundingClientRect(), Z = 60;
+    const k = st.ly < r.top + Z ? -(Z - (st.ly - r.top)) / Z : st.ly > r.bottom - Z ? (Z - (r.bottom - st.ly)) / Z : 0;
+    if (!k)
+      return;
+    const top = g.scrollTop;
+    g.scrollBy(0, Math.sign(k) * Math.round(4 + 18 * Math.min(1, Math.abs(k))));
+    if (g.scrollTop === top)  // already at the end: stop; the next pointer move starts it again
+      return;
+    onScroll();
+    st.raf = requestAnimationFrame(tick);
+  };
+  st.raf = requestAnimationFrame(tick);
+}
+export function stopEdgeScroll(st) {
+  if (st.raf)
+    cancelAnimationFrame(st.raf);
+  st.raf = 0;
+}

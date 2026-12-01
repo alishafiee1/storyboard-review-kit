@@ -14,7 +14,7 @@ import {
   toast
 } from './core.js';
 import { ic } from './icons.js';
-import { normScene, normTile, tileNoop } from './gdrop.js';
+import { edgeScroll, normScene, normTile, stopEdgeScroll, tileNoop } from './gdrop.js';
 import {
   filt,
   lightbox,
@@ -269,6 +269,7 @@ function begin() {
 }
 function end(ok) {
   clearTimeout(D.timer);
+  stopEdgeScroll(D);
   if (D.ghost)
     D.ghost.remove();
   document.body.classList.remove('gdrag');
@@ -348,11 +349,12 @@ function pointerMove(e) {
     return;
   e.preventDefault();
   D.ghost.style.cssText = `left:${ e.clientX + 10 }px;top:${ e.clientY + 10 }px`;
-  const g = $('#gallery'), r = g.getBoundingClientRect();
-  if (e.clientY < r.top + 40)
-    g.scrollBy(0, -14);
-  else if (e.clientY > r.bottom - 40)
-    g.scrollBy(0, 14);
+  D.lx = e.clientX;
+  D.ly = e.clientY;
+  edgeScroll(D, $('#gallery'), () => {
+    D.drop = target(D.lx, D.ly);
+    showLine(D.drop);
+  }, () => !!D && D.on);
   D.drop = target(e.clientX, e.clientY);
   showLine(D.drop);
 }

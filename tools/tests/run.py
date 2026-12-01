@@ -2285,6 +2285,35 @@ def gallery_toolbar_search_filter_reorder_a11y(proj, page):
 
 
 @test
+def gallery_drag_edge_autoscroll_is_continuous(proj, page):
+    page.set_viewport_size({"width": 1280, "height": 500})
+    for _ in range(12):
+        proj.api("/api/addimage", {"scene": "scene-01"})
+    page.goto(proj.url + "/review.html")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    st = lambda: page.evaluate("document.querySelector('#gallery').scrollTop")
+    page.locator('#ggrid .tile[data-id="IMG001"]').scroll_into_view_if_needed()
+    a = page.locator('#ggrid .tile[data-id="IMG001"]').bounding_box()
+    page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    assert page.evaluate("document.body.classList.contains('gdrag')"), "drag did not start"
+    r = page.locator("#gallery").bounding_box()
+    page.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] - 10, steps=4)
+    s0 = st()
+    page.wait_for_timeout(600)
+    assert st() > s0 + 60, (s0, st())
+    page.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2, steps=4)
+    page.wait_for_timeout(100)
+    s1 = st()
+    page.wait_for_timeout(300)
+    assert abs(st() - s1) <= 2, (s1, st())
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    assert not page._errors, page._errors
+
+
+@test
 def gallery_drop_line_one_per_position_and_no_noop(proj, page):
     page.goto(proj.url + "/review.html")
     page.wait_for_selector("#ggrid .tile[data-id]")
