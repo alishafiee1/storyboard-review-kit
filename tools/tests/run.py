@@ -2285,6 +2285,53 @@ def gallery_toolbar_search_filter_reorder_a11y(proj, page):
 
 
 @test
+def gallery_drop_line_one_per_position_and_no_noop(proj, page):
+    page.goto(proj.url + "/review.html")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    box = lambda i: page.locator('#ggrid .tile[data-id="%s"]' % i).bounding_box()
+    vis = lambda: page.locator("#ggrid .gline:not([hidden])").count()
+    def hover(i, f):
+        b = box(i)
+        page.mouse.move(b["x"] + b["width"] * f, b["y"] + b["height"] / 2, steps=4)
+    def start(i):
+        a = box(i)
+        page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    def pos():
+        return page.locator("#ggrid .gline").evaluate("e=>[e.style.left,e.style.top]")
+    before = story_bytes(proj)
+    start("IMG001")
+    for i, f in (("IMG001", 0.8), ("IMG001", 0.2), ("IMG002", 0.8)):
+        hover(i, f)
+        assert vis() == 0, (i, f)
+    hover("IMG003", 0.8)
+    assert vis() == 1
+    page.mouse.move(box("IMG001")["x"] + 5, box("IMG001")["y"] + 5, steps=4)
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    assert story_bytes(proj) == before, "a no-op drop must not change the story"
+    start("IMG003")
+    hover("IMG001", 0.2)  # after IMG001 == before IMG002
+    a = pos()
+    assert vis() == 1
+    hover("IMG002", 0.8)
+    assert vis() == 1 and pos() == a, (a, pos())
+    page.mouse.up()
+    page.wait_for_timeout(600)
+    page.goto(proj.url + "/review.html")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    g = page.locator('#ggrid .gshead[data-scene="scene-01"] .gshandle').bounding_box()
+    page.mouse.move(g["x"] + g["width"] / 2, g["y"] + g["height"] / 2)
+    page.mouse.down()
+    s = page.locator('#ggrid .gsec[data-scene="scene-01"]').bounding_box()
+    page.mouse.move(g["x"] + 12, g["y"] + 12, steps=3)
+    page.mouse.move(s["x"] + s["width"] / 2, s["y"] + s["height"] / 2, steps=6)
+    assert page.locator("#ggrid .gsec.drop-before, #ggrid .gsec.drop-after").count() == 0
+    page.mouse.up()
+
+
+@test
 def gallery_open_tiles_drag_picker_batch(proj, page):
     """The app opens on the gallery (#gallery); a tile opens the spread; drag reorders within a scene and across a scene boundary (/api/move);
     unplaced pictures are placed by the + button; the + tile's picker adds a slot; batch buttons copy the batch text; the menu item opens the same picker."""

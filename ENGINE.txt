@@ -26,6 +26,7 @@ tools/ui/dialogs.js
 tools/ui/panels.js
 tools/ui/player.js
 tools/ui/gallery.js
+tools/ui/gdrop.js
 tools/ui/voicecheck.js
 tools/ui/flow_panel.js
 click-for-review.bat

@@ -14,6 +14,7 @@ import {
   toast
 } from './core.js';
 import { ic } from './icons.js';
+import { normScene, normTile, tileNoop } from './gdrop.js';
 import {
   filt,
   lightbox,
@@ -188,9 +189,22 @@ function sceneTarget(y) {
   });
   return best;
 }
+const tileList = () => ordered().map(el => ({ id: el.dataset.id, scene: el.closest('.gsec')?.dataset.scene, el }));
+function gScene(y) {
+  const t = sceneTarget(y);
+  return normScene(t, $$('#ggrid .gsec').filter(s => s.dataset.scene !== 'scene-00').map(s => ({ id: s.dataset.scene, el: s })), D.kind === 'newscene' ? '' : D.scene);
+}
 function target(x, y) {
+  const t = target0(x, y);
+  if (!t || D.kind !== 'tile')
+    return t;
+  const l = tileList();
+  const n = normTile(t, l);  // normalise first: «after the tile before the run» = «before the run's first tile» = no-op
+  return tileNoop(n, D.ids, l) ? null : n;
+}
+function target0(x, y) {
   if (D && (D.kind === 'scene' || D.kind === 'newscene'))
-    return sceneTarget(y);
+    return gScene(y);
   const el = document.elementFromPoint(x, y);
   const dz = el && el.closest('#ggrid [data-gdrop]');
   if (dz && dz.dataset.gdrop !== 'scene-00')
