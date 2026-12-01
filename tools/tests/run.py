@@ -2059,6 +2059,37 @@ def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
 
 
 @test
+def gallery_undo_redo_buttons_and_keys(proj, page):
+    """Undo/redo work in the gallery: both buttons are visible there, and Ctrl+Z / Ctrl+Shift+Z repaint the grid."""
+    ids = lambda: page.eval_on_selector_all("#ggrid .tile[data-id]", "e => e.map(x => x.dataset.id)")
+    orig = story_bytes(proj)
+    code, _ = proj.api("/api/addimage", {"scene": "scene-01"})
+    assert code == 200
+    moved = story_bytes(proj)
+    assert moved != orig
+    page.goto(proj.url + "/review.html#gallery")
+    page.reload()
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.wait_for_function("!document.querySelector('#bUndo').disabled")
+    assert page.is_visible("#bUndo") and page.is_visible("#bRedoEdit")
+    first = ids()
+    page.click("#bUndo")
+    assert story_bytes(proj) == orig
+    page.wait_for_function("(a) => document.querySelector('#ggrid .tile[data-id]') && [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() !== a", arg=",".join(first))
+    assert not page.is_disabled("#bRedoEdit") and page.is_disabled("#bUndo")
+    page.click("#bRedoEdit")
+    page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() === a", arg=",".join(first))
+    assert story_bytes(proj) == moved
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.keyboard.press("Control+z")
+    page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() !== a", arg=",".join(first))
+    assert story_bytes(proj) == orig
+    page.keyboard.press("Control+Shift+z")
+    page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() === a", arg=",".join(first))
+    assert story_bytes(proj) == moved
+
+
+@test
 def undo_from_the_drawer(proj, page):
     """Undo last change: the drawer lists the snapshots (newest first) and one button puts the file back byte for byte; a file edited since asks first."""
     before = story_bytes(proj)

@@ -728,7 +728,7 @@
 
 body.gal #list,
 body.gal #foot,
-body.gal .be > :not(#lang):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill),
+body.gal .be > :not(#lang):not(#bUndo):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill),
 body.gal #galBtn {
   display:none;
 }
