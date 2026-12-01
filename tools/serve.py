@@ -36,7 +36,20 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _host_ok(self):
+        h = self.headers.get("Host")
+        if not h:
+            return True
+        h = h.strip()
+        name = h[1:h.find("]")] if h.startswith("[") and "]" in h else h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+        if name.lower() in ("127.0.0.1", "localhost", "::1"):
+            return True
+        self._json(403, {"error": "forbidden host"})
+        return False
+
     def do_GET(self):
+        if not self._host_ok():
+            return
         p = self.path.split("?")[0]
         if p == "/api/project":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
@@ -105,10 +118,15 @@ class H(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not self._host_ok():
+            return
         o = self.headers.get("Origin")  # a web page of another site must not write to the project (the key, the folders)
         if o and urllib.parse.urlparse(o).hostname not in ("127.0.0.1", "localhost", "::1"):
             return self._json(403, {"error": "forbidden origin"})
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._json(400, {"error": "bad size"})
         if n <= 0 or n > 200000:
             return self._json(400, {"error": "bad size"})
         try:

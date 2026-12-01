@@ -720,6 +720,26 @@ def server_hides_secrets_and_rejects_junk(proj, page):
 
 
 @test
+def server_rejects_foreign_host_and_bad_length(proj, page):
+    import http.client
+    def req(method, path, headers):
+        c = http.client.HTTPConnection("127.0.0.1", proj.port, timeout=10)
+        c.putrequest(method, path, skip_host=True)
+        for k, v in headers.items():
+            c.putheader(k, v)
+        c.endheaders()
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, data
+    assert req("GET", "/api/project", {"Host": "evil.example"})[0] == 403
+    assert req("GET", "/api/project", {"Host": "localhost:%d" % proj.port})[0] == 200
+    st, data = req("POST", "/api/undo", {"Host": "127.0.0.1:%d" % proj.port, "Content-Length": "abc"})
+    assert st == 400 and "error" in json.loads(data)
+    assert page.locator("figure.shot").count() > 0
+
+
+@test
 def picture_versions_pick(proj, page):
     """Every file of the same IMG### is a version; the one the user stops on is the chosen (approved) one; no file is touched.
     The arrows sit on the picture (‹ ›), the counter and the check mark too; ↑ ↓ do the same from the keyboard."""
