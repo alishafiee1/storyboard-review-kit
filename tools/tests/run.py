@@ -3878,6 +3878,37 @@ def topbar_more_menu_on_narrow(proj, page):
 
 
 @test
+def topbar_no_overlap_with_selection_bar(proj, page):
+    """With 2 gallery tiles selected the header blocks (.bs, #gstat, #nav, each .be child) never intersect (2 viewports x 2 font sizes)."""
+    page.evaluate("location.hash = '#gallery'")
+    page.wait_for_selector("#ggrid .tile .pcheck")
+    page.evaluate("document.getElementById('title').textContent = 'یک نام بلند برای پروژهٔ آزمایشی که خیلی طولانی است'")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    boxes = """() => {
+        const vis = e => { if (!e || getComputedStyle(e).visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? [e.id || e.className, r] : null; };
+        const be = document.querySelector('#bar .be');
+        const list = [vis(document.querySelector('#bar .bs')), vis(document.getElementById('gstat')), vis(document.getElementById('nav')), ...[...be.children].map(vis)].filter(Boolean);
+        const bad = [];
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+          const a = list[i][1], b = list[j][1];
+          if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) bad.push(list[i][0] + '/' + list[j][0]);
+        }
+        return bad;
+    }"""
+    for font in ("m", "l"):
+        page.evaluate("f => { document.documentElement.classList.remove('font-s','font-m','font-l'); document.documentElement.classList.add('font-' + f); }", font)
+        for w, h in ((1280, 800), (900, 700)):
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(400)
+            assert page.is_visible("#selbar")
+            assert page.evaluate(boxes) == [], (font, w, page.evaluate(boxes))
+    page.evaluate("document.documentElement.classList.remove('font-l'); document.documentElement.classList.add('font-m')")
+    page.keyboard.press("Escape")
+    page.set_viewport_size({"width": 1200, "height": 800})
+
+
+@test
 def gallery_tile_badges_do_not_overlap(proj, page):
     """a tile with every badge: no two badges intersect and all stay inside the tile (3 font sizes x 3 widths)."""
     assert proj.api("/api/image", {"id": "IMG001", "status": "", "stale": True})[0] == 200

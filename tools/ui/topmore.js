@@ -35,10 +35,23 @@ export function boot_topmore() {
     if (bar.scrollWidth > bar.clientWidth + 1) return false;
     const bb = R(bar), eb = R(be);
     if (eb.left < bb.left - 1 || eb.right > bb.right + 1) return false;
-    if (!title || !title.clientWidth) return true;
-    const tb = R(title);
-    return tb.left >= bb.left - 1 && tb.right <= bb.right + 1 && (tb.right <= eb.left + 1 || tb.left >= eb.right - 1);
+    if (title && title.offsetParent) {
+      const tb = R(title);
+      if (title.scrollWidth > title.clientWidth + 1) return false;   // the title is cut with an ellipsis: first make room by moving controls
+      if (!(tb.left >= bb.left - 1 && tb.right <= bb.right + 1 && (tb.right <= eb.left + 1 || tb.left >= eb.right - 1))) return false;
+    }
+    return !blocksOverlap();
   };
+  // the visible header blocks (title block, progress, prev/next, each real child of .be) must not intersect each other
+  function blocksOverlap() {
+    const list = [bar.querySelector('.bs'), document.getElementById('gstat'), document.getElementById('nav'), ...be.children]
+      .filter(e => e && getComputedStyle(e).visibility !== 'hidden').map(R).filter(r => r.width > 0 && r.height > 0);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) return true;
+    }
+    return false;
+  }
   const isOpen = () => !menu.hidden;
   function close(back) {
     if (!isOpen()) return;
@@ -85,6 +98,7 @@ export function boot_topmore() {
   function fit() {
     busy = true;
     moved().forEach(moveOut);
+    document.body.classList.remove('gstat-hide');
     btn.hidden = true;
     if (!fits()) {
       btn.hidden = false;
@@ -94,6 +108,7 @@ export function boot_topmore() {
         if (!el || getComputedStyle(el).display === 'none') continue;
         moveIn(id);
       }
+      if (blocksOverlap()) document.body.classList.add('gstat-hide');   // still colliding (very long title): drop the progress block, it is shown elsewhere too
     }
     syncUi();
     if (moved().length && !moved().some(id => !rows[id].hidden)) btn.hidden = true;
