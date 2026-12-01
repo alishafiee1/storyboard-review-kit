@@ -1347,3 +1347,30 @@ figure.shot.psel .frame,
   outline:3px solid var(--accent,#b55a42);
   outline-offset:-3px;
 }
+
+/* the top bar «بیشتر» menu (topmore.js) */
+#moreMenu {
+  position:fixed;
+  inset-inline-start:8px;
+  inset-inline-end:auto;
+  left:auto;
+  min-width:220px;
+  max-width:calc(100vw - 16px);
+}
+
+#moreMenu .mrow {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+}
+
+#moreMenu .mrow[hidden] {
+  display:none;
+}
+
+#moreMenu .mlabel {
+  flex:1;
+  font-size:14px;
+  cursor:pointer;
+}

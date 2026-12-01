@@ -3559,7 +3559,7 @@ def every_tool_has_help_text(proj, page):
     # keys whose tool only exists in a state this walk does not reach (needs a job running / a filter on / a stale-key warning / a flow state)
     later = {"jobPill", "fltChip", "addtone", "inboxpick", "inboxbulk", "inboxprev", "inboxsend", "svcopen", "svckey", "svcclose", "simgdef", "gokeys",
              "vrefresh", "vdColor", "vdDefTone", "vdBuildScene", "flowPause", "flowResume", "flowStart", "flowLaunchChrome", "sset:keyopen", "sset:key", "sset:keyclose",
-             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback"}
+             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback", "moreBtn"}
     allk = page.evaluate("async () => Object.keys((await import('/tools/ui/help_texts.js')).HELP)")
     orphan = [k for k in allk if k not in seen and k not in later]
     assert not orphan, "HELP entries no tool uses (delete them from help_texts.js): %s" % orphan
@@ -3802,6 +3802,61 @@ def voices_dialog_follows_theme_and_font(proj, page):
     small = page.evaluate(fs)
     page.evaluate("%s.remove('font-s'); %s.add('font-l')" % (h, h))
     assert page.evaluate(fs) > small
+
+
+def _bar_checks(page):
+    ok = page.evaluate("""() => { const b = document.getElementById('bar'); return b.scrollWidth <= b.clientWidth + 1; }""")
+    assert ok, "header overflows"
+    boxes = page.evaluate("""() => [...document.querySelectorAll('#bar button, #bar input:not([hidden]), #bar nav')].filter(e => e.offsetParent && !e.closest('#moreMenu'))
+        .map(e => { const r = e.getBoundingClientRect(); return [e.id || e.tagName, r.left, r.top, r.right, r.bottom]; }).filter(x => x[3] - x[1] > 0)""")
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1:]:
+            if a[0] in ("nav", "NAV") or b[0] in ("nav", "NAV"):
+                continue
+            ov = min(a[3], b[3]) - max(a[1], b[1]) > 1 and min(a[4], b[4]) - max(a[2], b[2]) > 1
+            assert not ov, "header controls overlap: %s %s" % (a, b)
+
+
+@test
+def topbar_more_menu_on_narrow(proj, page):
+    """On a narrow screen the top bar moves controls into the «بیشتر» menu (also at the biggest font) and puts them back when wide."""
+    ids = lambda: page.evaluate("[...document.querySelector('#bar .be').children].map(e => e.id).filter(i => i && i !== 'moreBtn' && i !== 'moreMenu')")
+    page.set_viewport_size({"width": 1200, "height": 800})
+    page.wait_for_timeout(300)
+    wide = ids()
+    assert not page.locator("#moreBtn").is_visible()
+    for font in ("m", "l"):
+        page.evaluate("f => { localStorage.setItem('fontSize', f); document.documentElement.classList.remove('font-s','font-m','font-l'); document.documentElement.classList.add('font-' + f); }", font)
+        page.evaluate("document.getElementById('title').textContent = 'یک نام بلند برای پروژهٔ آزمایشی'")  # the test project's own title is short
+        page.set_viewport_size({"width": 360, "height": 640})
+        page.wait_for_timeout(400)
+        assert page.locator("#moreBtn").is_visible(), font
+        _bar_checks(page)
+        page.click("#moreBtn")
+        assert page.locator("#moreMenu").is_visible()
+        assert page.get_attribute("#moreBtn", "aria-expanded") == "true"
+        page.keyboard.press("Escape")
+        assert not page.locator("#moreMenu").is_visible()
+        page.click("#moreBtn")
+        before = page.get_attribute("#lang", "aria-pressed")
+        page.click("#moreMenu #lang")
+        page.wait_for_function("b => document.getElementById('lang').getAttribute('aria-pressed') !== b", arg=before)
+        if page.locator("#moreMenu #galBtn").count():
+            page.click("#moreBtn")
+            page.click("#moreMenu #galBtn")
+        else:
+            page.click("#galBtn")
+        page.wait_for_selector("#ggrid")
+        _bar_checks(page)
+        page.evaluate("location.hash = '#review'")
+        page.wait_for_timeout(300)
+        page.click("#moreBtn") if page.locator("#moreMenu").is_visible() else None
+        page.keyboard.press("Escape")
+        page.set_viewport_size({"width": 1200, "height": 800})
+        page.wait_for_timeout(400)
+        assert not page.locator("#moreBtn").is_visible()
+        assert ids() == wide, (ids(), wide)
+    page.evaluate("localStorage.removeItem('fontSize')")
 
 
 def main():

@@ -34,6 +34,7 @@ tools/ui/player.js
 tools/ui/gallery.js
 tools/ui/gdrop.js
 tools/ui/select.js
+tools/ui/topmore.js
 tools/ui/voicecheck.js
 tools/ui/flow_panel.js
 tools/ui/help_texts.js

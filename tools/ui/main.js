@@ -16,6 +16,7 @@ import { boot_panels } from './panels.js';
 import { boot_player } from './player.js';
 import { boot_gallery } from './gallery.js';
 import { boot_select } from './select.js';
+import { boot_topmore } from './topmore.js';
 import { boot_flow_panel } from './flow_panel.js';
 import { boot_helptip } from './helptip.js';
 /* the English lines are shown by default for a new user; a choice made with the فا / EN pill is remembered and wins */
@@ -40,6 +41,7 @@ boot_player();
 boot_gallery();
 boot_flow_panel();
 boot_select();
+boot_topmore();
 boot_helptip();
 /* a read-only handle for the browser tests (they wait for the page to finish a reload) */
 window.__kit = {
