@@ -582,3 +582,4 @@ def tts_estimate_route(d):
     import tts
     return tts.estimate(d or {})
 import picapi  # registers the picture routes
+import inboxapi  # registers the inbox file-manager routes

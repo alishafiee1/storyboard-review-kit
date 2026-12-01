@@ -553,9 +553,9 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 9 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 8 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
-    assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" in labels
+    assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" not in labels
     drawer(page, "filter")
     assert page.locator("#fopts [data-filter]").count() == 0
     page.fill("#q", "قهوه")  # search in the lines, speakers and notes
@@ -1822,6 +1822,83 @@ def intake_inbox_imports_batch(proj, page):
     assert os.path.exists(os.path.join(dl, "IMG002_other_ep_a1b2c3d5.png"))  # another slug: left alone
     code, imp = proj.api("/api/imports")
     assert code == 200 and imp["watching"] is True and imp["imports"][0]["to"].endswith("IMG002_sign_a1b2c3d4_2K.png"), imp
+
+
+def _inbox_put(proj, rel, data):
+    p = os.path.join(proj.root, *rel.split("/"))
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "wb").write(data)
+
+
+def _project(proj):
+    return json.loads(urllib.request.urlopen(proj.url + "/api/project").read().decode("utf-8"))
+
+
+@test
+def inbox_list_shows_kinds_and_previews(proj, page):
+    """The inbox panel lists image / audio / video rows (thumb, icons), hides a .txt with one muted line; the image opens the preview, audio plays inline."""
+    _inbox_put(proj, "inbox/pic.png", png())
+    _inbox_put(proj, "inbox/song.mp3", b"ID3" + b"\0" * 64)
+    _inbox_put(proj, "inbox/clip.mp4", b"\0" * 64)
+    _inbox_put(proj, "inbox/notes.txt", b"hi")
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    drawer(page, "inbox")
+    assert page.locator("#pInbox ul[data-inbox] li").count() == 3
+    assert page.locator("#pInbox li[data-kind=image] img.thumb[loading=lazy]").count() == 1
+    assert page.locator("#pInbox li[data-kind=audio] svg").count() >= 1 and page.locator("#pInbox li[data-kind=video] svg").count() >= 1
+    assert "notes.txt" not in page.inner_text("#pInbox") and "نشان داده نشد" in page.inner_text("#pInbox")
+    page.click("#pInbox li[data-kind=image] [data-iprev]")
+    page.wait_for_selector("#lb:not(.hide) img:not(.hide)")
+    page.keyboard.press("Escape")
+    page.click("#pInbox li[data-kind=audio] [data-iprev]")
+    page.wait_for_selector("#pInbox li[data-kind=audio] audio[controls]")
+    undrawer(page)
+
+
+@test
+def inbox_send_image_to_empty_slot(proj, page):
+    """«بفرست به…» → «یک جای خالی…» → pick: the empty picture gets the file; #bUndo takes it back."""
+    code, r = proj.api("/api/addimage", {"scene": "scene-01"})
+    assert code == 200, r
+    empty = r.get("id") or next(m["id"] for sc in _project(proj)["scenes"] if sc["id"] != "scene-00" for b in sc["blocks"] for m in b["images"] if not m.get("src"))
+    _inbox_put(proj, "inbox/pic.png", png())
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    drawer(page, "inbox")
+    page.click("#pInbox [data-isend]")
+    page.click("button[data-pick=slot]")
+    page.click('button[data-pick="%s"]' % empty)
+    for _ in range(40):
+        m = next(m for sc in _project(proj)["scenes"] for b in sc["blocks"] for m in b["images"] if m["id"] == empty)
+        if m.get("src"): break
+        page.wait_for_timeout(100)
+    assert m.get("src") and m["picked"], m
+    undrawer(page)
+    page.click("#bUndo")
+    page.wait_for_timeout(600)
+    m = next(m for sc in _project(proj)["scenes"] for b in sc["blocks"] for m in b["images"] if m["id"] == empty)
+    assert not m["picked"], m  # undo reverts story.txt (the file stays where assign put it, as for any assign)
+
+
+@test
+def inbox_bulk_send_audio_and_undo(proj, page):
+    """Tick two audio files, send them to music, then «برگردان» puts them back in inbox/."""
+    _inbox_put(proj, "inbox/a.mp3", b"ID3" + b"\0" * 64)
+    _inbox_put(proj, "inbox/b.mp3", b"ID3" + b"\0" * 64)
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    drawer(page, "inbox")
+    page.check("#pInbox li[data-name='a.mp3'] [data-ipick]")
+    page.check("#pInbox li[data-name='b.mp3'] [data-ipick]")
+    page.click("[data-ibulk]")
+    page.click("button[data-pick=music]")
+    page.wait_for_function("document.querySelector('#toast button')")
+    assert os.path.isfile(os.path.join(proj.root, "audio", "music", "a.mp3")) and os.path.isfile(os.path.join(proj.root, "audio", "music", "b.mp3"))
+    page.click("#toast button")
+    page.wait_for_timeout(500)
+    assert os.path.isfile(os.path.join(proj.root, "inbox", "a.mp3")) and os.path.isfile(os.path.join(proj.root, "inbox", "b.mp3"))
+    assert not os.path.exists(os.path.join(proj.root, "audio", "music", "a.mp3"))
 
 
 @test

@@ -21,6 +21,7 @@ tools/ui/versions.js
 tools/ui/pictures.js
 tools/ui/backups.js
 tools/ui/drawer.js
+tools/ui/inbox.js
 tools/ui/prompts.js
 tools/ui/dialogs.js
 tools/ui/panels.js
@@ -37,6 +38,7 @@ tools/serve.py
 tools/kitcore.py
 tools/api.py
 tools/picapi.py
+tools/inboxapi.py
 tools/picstore.py
 tools/backups.py
 tools/story.py

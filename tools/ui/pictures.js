@@ -92,7 +92,7 @@ export function buildPicArchive() {
   $('#pPArch').innerHTML = a.length ? a.map(x => `<div class="vrow2">${ x.src ? `<img class="thumb" src="${ esc(x.src) }" alt="">` : '<span class="thumb"></span>' }<span class="vt">${ x.title ? esc(x.title) + ' · ' : '' }<bdi dir="ltr">${ esc(x.id) }</bdi> · <bdi dir="ltr">${ esc(x.scene) }</bdi></span><button type="button" class="quiet sm" data-punarch="${ esc(x.id) }">بیرون آوردن از آرشیو</button></div>`).join('') : '<p class="muted">تصویری در آرشیو نیست</p>';
 }
 /* a searchable list dialog: items [{v, html, q}]; returns the chosen v or null */
-function pickFrom(title, items, cls = '') {
+export function pickFrom(title, items, cls = '') {
   const rows = items.map(x => `<button type="button" class="quiet pkrow ${ cls }" data-ask="ok" data-pick="${ esc(x.v) }" data-q="${ esc(x.q.toLowerCase()) }">${ x.html }</button>`).join('');
   return runAsk(`<h3>${ esc(title) }</h3><input type="search" class="pksearch" placeholder="جست‌وجو" autocomplete="off"><div class="pklist" style="max-height:55vh;overflow:auto;display:flex;flex-wrap:wrap;gap:6px">${ rows || '<p class="muted">موردی نیست</p>' }</div><div class="dbar"><span class="sp"></span><button type="button" class="quiet" data-ask="cancel">انصراف</button></div>`, d => {
     const inp = d.querySelector('.pksearch');
