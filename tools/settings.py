@@ -31,9 +31,9 @@ def version():
 
 
 def key_source():
-    if os.environ.get("OPENROUTER_API_KEY", "").strip():
-        return "env"
-    return ".env" if voices.load_key() else ""
+    if voices.env_file_key():
+        return ".env"
+    return "env" if os.environ.get("OPENROUTER_API_KEY", "").strip() else ""
 
 
 def get():
@@ -71,8 +71,6 @@ def save(d):
     note = ""
     if "key" in d:
         _set_key(str(d["key"]))
-        if os.environ.get("OPENROUTER_API_KEY", "").strip():
-            note = "یه متغیر محیطی OPENROUTER_API_KEY هم تنظیم شده و جلوتر از .env حساب می‌شه؛ برای اثر گرفتن حذفش کن."
     patch = {}
     if "downloads" in d:
         p = str(d["downloads"] or "").strip()
@@ -100,6 +98,7 @@ def test_key():
         r = voices._get("/key", key).get("data", {})
     except Exception as e:
         code = getattr(e, "code", None)
-        return dict(ok=False, message="کلید رد شد (HTTP %s)." % code if code else "اتصال برقرار نشد: %s" % str(e)[:80])
+        where = "فایل .env پروژه" if key_source() == ".env" else "متغیر محیطی OPENROUTER_API_KEY ویندوز"
+        return dict(ok=False, message="کلید رد شد (HTTP %s) · منبع: %s." % (code, where) if code else "اتصال برقرار نشد: %s" % str(e)[:80])
     left = r.get("limit_remaining")
     return dict(ok=True, message="کلید درسته" + (" · اعتبار باقی‌مانده: %s دلار" % round(left, 2) if isinstance(left, (int, float)) else ""))

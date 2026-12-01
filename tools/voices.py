@@ -68,15 +68,21 @@ def _merge_defaults_in_memory(cfg):
                     t["match"].append(syn)
 
 
-def load_key():
-    k = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    p = os.path.join(ROOT, ".env")
-    if not k and os.path.exists(p):
+def env_file_key():
+    """The key saved in the project's .env (by the settings panel or by hand), or ""."""
+    k, p = "", os.path.join(ROOT, ".env")
+    if os.path.exists(p):
         for l in open(p, encoding="utf-8"):
             m = re.match(r"\s*OPENROUTER_API_KEY\s*=\s*(.+?)\s*$", l)
             if m:
                 k = m.group(1).strip("\"'")
     return k
+
+
+def load_key():
+    """The project's .env key wins over an OPENROUTER_API_KEY environment variable: the key saved from the page must take effect even when an
+    old key is still set in the system environment (that hid a new key before, and every request failed with 401)."""
+    return env_file_key() or os.environ.get("OPENROUTER_API_KEY", "").strip()
 
 
 def _get(path, key):
