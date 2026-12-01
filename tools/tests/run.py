@@ -3431,6 +3431,52 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
 
 
 @test
+def lang_and_book_toggles_expose_aria_pressed(proj, page):
+    """Cycle 028: the «فا/EN» button and the story/refs pill keep aria-pressed equal to the real state."""
+    for _ in range(2):
+        before = page.evaluate("document.getElementById('showEN').checked")
+        assert page.get_attribute("#lang", "aria-pressed") == ("true" if before else "false")
+        page.click("#lang")
+        page.wait_for_selector(".blk.on")
+        after = page.evaluate("document.getElementById('showEN').checked")
+        assert after != before
+        assert page.get_attribute("#lang", "aria-pressed") == ("true" if after else "false")
+    assert page.evaluate("document.getElementById('showEN').getAttribute('aria-pressed')") is None
+    assert page.get_attribute("#bookPill", "aria-pressed") == "false"
+    page.click("#bookPill")
+    page.wait_for_function("document.getElementById('bookPill').classList.contains('refs')")
+    assert page.get_attribute("#bookPill", "aria-pressed") == "true"
+    page.click("#bookPill")
+    page.wait_for_function("!document.getElementById('bookPill').classList.contains('refs')")
+    assert page.get_attribute("#bookPill", "aria-pressed") == "false"
+
+
+@test
+def voice_single_line_shows_estimate_before_generating(proj, page):
+    """Cycle 028: making one line's voice first asks with letters and cost (estimate mocked); no paid call before OK."""
+    story = proj.read("scenario/story.txt").replace("[IMG001]\n", "[IMG001]\nsay: میمو | سلام دنیا.\n", 1)
+    open(os.path.join(proj.root, "scenario", "story.txt"), "w", encoding="utf-8").write(story)
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    est_calls, made = [], []
+    page.route("**/api/tts/estimate", lambda r: (est_calls.append(r.request.post_data), r.fulfill(
+        status=200, content_type="application/json",
+        body='{"lines":1,"chars":11,"cost_usd":0.02,"by_model":[],"problems":0}')))
+    page.route("**/api/linevoice", lambda r: (made.append(1), r.fulfill(
+        status=200, content_type="application/json", body='{"ok":true}')))
+    page.locator(".itw:has-text('میمو') [data-vgen]").first.click()
+    page.wait_for_selector("dialog[data-kind='voice'] [data-dmake]")
+    page.click("dialog[data-kind='voice'] [data-dmake]")
+    page.wait_for_selector("dialog.ask[open]")
+    msg = page.locator("dialog.ask .askmsg").text_content()
+    assert "حرف" in msg and "حدود $0.02" in msg, msg
+    assert est_calls and not made
+    page.click("dialog.ask [data-ask=cancel]")
+    page.wait_for_timeout(200)
+    assert not made
+
+
+@test
 def help_tip_hover_and_more_modal(proj, page):
     """Hover shows one short tip next to the tool; its link opens the long help dialog; a touch long-press shows it without firing the tool."""
     page.evaluate("document.querySelector('#bUndo').disabled = false")  # a disabled tool gets no pointer events
