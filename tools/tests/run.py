@@ -3618,6 +3618,9 @@ def select_shared_with_gallery(proj, page):
     page.click("figure.shot[data-id=IMG001] .pcheck")
     at(page, "IMG002")
     page.click("figure.shot[data-id=IMG002] .pcheck")
+    page.wait_for_timeout(400)
+    if not page.is_visible("#galBtn"):  # the full selection bar fills the top bar: the gallery button waits in the «بیشتر» menu
+        page.click("#moreBtn")
     page.click("#galBtn")
     page.wait_for_selector("#ggrid .tile[data-id]")
     assert page.locator("#ggrid .tile.sel").evaluate_all("e => e.map(x => x.dataset.id)") == ["IMG001", "IMG002"]
