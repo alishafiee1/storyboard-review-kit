@@ -18,6 +18,7 @@ tools/ui/icons.js
 tools/ui/core.js
 tools/ui/render.js
 tools/ui/editors.js
+tools/ui/inline.js
 tools/ui/versions.js
 tools/ui/pictures.js
 tools/ui/backups.js
