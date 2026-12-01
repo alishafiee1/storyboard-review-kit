@@ -44,6 +44,8 @@ python tools/serve.py        # Windows: double-click click-for-review.bat
 ```
 Then open http://127.0.0.1:8765/review.html. The server stops by itself about 90 seconds after you close the page.
 
+**`CERTIFICATE_VERIFY_FAILED` on a fresh Windows?** Python could not find a root certificate. Since 2.6 the updater retries by itself with `curl.exe` / PowerShell (they use the Windows store). If that still fails: update Windows, or `pip install certifi`, or download the zip of this repository in your browser, unzip it and run `python tools/update.py --new my-video` from the unzipped folder.
+
 ## Add it to an existing project
 Copy `tools/update.py` from this repository into the project's `tools/` folder once, then run it there:
 ```bash
