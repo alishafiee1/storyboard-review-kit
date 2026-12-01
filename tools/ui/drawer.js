@@ -17,7 +17,7 @@ import {
   filt,
   reload
 } from './panels.js';
-import { curImg } from './player.js';
+import { curImg, show } from './player.js';
 import {
   pickVersion,
   showRestored
@@ -31,10 +31,7 @@ import { buildBackups } from './backups.js';
 const PANELS = {
   filter: '#pFilter',
   spk: '#spk',
-  vers: '#pVers',
-  parch: '#pPArch',
-  backups: '#pBackups',
-  undo: '#pUndo',
+  archive: '#pArchive',
   batch: '#pBatch',
   inbox: '#pInbox',
   settings: '#pSettings',
@@ -53,24 +50,9 @@ const ROWS = [
     'صداها و گوینده‌ها'
   ],
   [
-    'vers',
-    'calendar',
-    'نسخه‌ها و آرشیو'
-  ],
-  [
-    'parch',
     'archive',
-    'آرشیو تصویرها'
-  ],
-  [
-    'backups',
     'archive',
-    'نسخه‌های ذخیره'
-  ],
-  [
-    'undo',
-    'undo',
-    'برگردان آخرین تغییر'
+    'نسخه و آرشیو'
   ],
   [
     'batch',
@@ -104,10 +86,10 @@ const ROWS = [
   ]
 ];
 const GROUPS = [
-  ['ناوبری و مرور', ['filter', 'vers', 'parch']],
+  ['ناوبری و مرور', ['filter', 'archive']],
   ['تولید و رسانه', ['spk', 'batch', 'inbox', 'flow']],
   ['خروجی و تحویل', ['export']],
-  ['سیستم و راهنما', ['backups', 'undo', 'settings', 'help']]
+  ['سیستم و راهنما', ['settings', 'help']]
 ];
 const FILTERS = [
   [
@@ -211,6 +193,33 @@ function buildVers() {
   }
   const {m} = c;
   P.innerHTML = `<p class="muted"><bdi dir="ltr">${ m.id }</bdi> · ایستادن روی یک نسخه یعنی تأیید آن؛ هیچ فایلی پاک نمی‌شه.</p>` + (m.versions.length ? m.versions.map((v, i) => `<div class="vrow2${ i === m.vi ? ' sel' : '' }"><img class="thumb" src="${ esc(v.src) }" alt=""><span class="vt">نسخهٔ ${ fa(i + 1) }${ v.q ? ' · <bdi dir="ltr">' + esc(v.q) + '</bdi>' : '' }${ m.picked && v.id === m.picked ? ' · تأیید شده' : '' }</span><button type="button" class="quiet sm" data-help="vpick" data-vpick="${ i }">نمایش و تأیید</button><button type="button" class="quiet sm" data-help="varch" data-varch="${ esc(v.name) }" title="فایل پاک نمی‌شه">آرشیو</button></div>`).join('') : '<p class="muted">هنوز تصویری ساخته نشده.</p>') + (m.archived.length ? '<h4>آرشیو</h4>' + m.archived.map(a => `<div class="vrow2"><img class="thumb" src="${ esc(a.src) }" alt=""><span class="vt"><bdi dir="ltr">${ esc(a.name) }</bdi></span><button type="button" class="quiet sm" data-irestore="${ esc(a.name) }">برگردان</button></div>`).join('') : '');
+}
+/* ---- archive: all version/archive/undo blocks in one panel */
+function buildSOff() {
+  const off = S.P.scenes.filter(sc => sc.off);
+  $('#pSOff').innerHTML = off.length ? off.map(sc => `<div class="vrow2"><span class="vt">${ esc(sc.title || sc.id) }</span><button type="button" class="quiet sm" data-help="soffback" data-soffback="${ esc(sc.id) }">برگردان</button></div>`).join('') : '<p class="muted">صحنه‌ای کنار گذاشته نشده.</p>';
+}
+function buildArchive() {
+  buildBackups();
+  buildPicArchive();
+  buildUndo();
+  buildVers();
+  buildSOff();
+}
+async function bringBack(sid) {
+  try {
+    await api('/api/sceneoff', {
+      scene: sid,
+      off: false
+    });
+    await reload();
+    closeDrawer();
+    const el = document.querySelector(`section[data-scene="${ sid }"] .blk`);
+    if (el)
+      show(+el.id.slice(1));
+  } catch (e) {
+    fail(e);
+  }
 }
 /* ---- undo */
 function buildUndo() {
@@ -486,10 +495,7 @@ async function buildHelp() {
 function build(name) {
   ({
     filter: paintFilter,
-    vers: buildVers,
-    parch: buildPicArchive,
-    backups: buildBackups,
-    undo: buildUndo,
+    archive: buildArchive,
     batch: buildBatch,
     inbox: buildInbox,
     settings: buildSettings,
@@ -501,9 +507,6 @@ function build(name) {
 export function drawerRefresh() {
   const P = S.P, trail = {
       filter: S.filter !== 'all' || S.q ? 'فعال' : '',
-      parch: (P.parchive || []).length ? fa(P.parchive.length) : '',
-      backups: (P.backups || []).length ? fa(P.backups.length) : '',
-      undo: (P.history || []).length ? fa(P.history.length) : '',
       inbox: ((P.inbox || []).length + (P.triage || []).length) ? fa((P.inbox || []).length + (P.triage || []).length) : ''
     };
   const bu = $('#bUndo');
@@ -583,6 +586,8 @@ export function boot_drawer() {
       t.textContent = open ? 'کمتر' : 'توضیح بیشتر';
       t.setAttribute('aria-expanded', String(open));
     }
+    else if (d.soffback)
+      bringBack(d.soffback);
     else if (d.undo)
       undo(false);
     else if (d.redo)

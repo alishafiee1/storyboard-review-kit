@@ -552,9 +552,9 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 12 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 9 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
-    assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه‌ها و آرشیو"] and "کپی پرامپت‌های دسته" in labels
+    assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" in labels
     drawer(page, "filter")
     assert page.locator("#fopts [data-filter]").count() == 0
     page.fill("#q", "قهوه")  # search in the lines, speakers and notes
@@ -876,7 +876,7 @@ def picture_set_aside(proj, page):
     page.click("#aside")
     proj.wait_in("[IMG003]", "off: yes")
     settle(page)
-    drawer(page, "undo")
+    drawer(page, "archive")
     assert page.locator("#pUndo .hist li").count() >= 1 and "تصویر" in page.inner_text("#pUndo .hist")
     page.click("#pUndo [data-undo]")
     undrawer(page)
@@ -1282,7 +1282,7 @@ def picture_archive_and_back(proj, page):
     page.wait_for_selector(f + " [data-vn]")
     assert os.path.exists(os.path.join(proj.root, "images", "scenes", "IMG001_start_a1b2c3.png"))
     page.click("dialog.archdlg [data-ar=close]")
-    drawer(page, "vers")  # the drawer's versions panel can still show and approve a version
+    drawer(page, "archive")  # the drawer's versions panel can still show and approve a version
     page.wait_for_selector("#pVers [data-vpick]")
     assert page.locator("#pVers [data-irestore]").count() == 0
     page.click("#pVers [data-vpick='0']")  # the panel can also show and approve a version
@@ -2096,8 +2096,8 @@ def undo_from_the_drawer(proj, page):
     proj.wait("scenario/story.txt", "و روز تمام شد.", absent=True)
     settle(page)
     drawer(page)
-    assert page.inner_text("[data-panel=undo] .trail").strip() == "۱"
-    drawer(page, "undo")
+    drawer(page, "archive")
+    assert page.locator("#pUndo li").count() == 1
     assert page.locator("#pUndo .hist li").count() == 1 and "حذف خط" in page.inner_text("#pUndo .hist")
     proj.api("/api/image", {"id": "IMG001", "note": "edited after the delete"})  # the file changed since: refuse unless forced
     page.click("#pUndo [data-undo]")
@@ -2935,14 +2935,14 @@ def job_errors_dialog_shows_labelled_persian(proj, page):
 def named_text_backup_and_restore(proj, page):
     """The drawer's «نسخه‌های ذخیره» saves the texts under a name and puts them back; an archived picture's placeholder offers to take it out of the archive."""
     saved = story_bytes(proj)
-    drawer(page, "backups")
+    drawer(page, "archive")
     page.fill("#bkName", "پیش از تست")
     page.click("[data-bksave]")
     page.wait_for_function("document.querySelectorAll('#pBackups [data-bkrest]').length===1")
     assert proj.api("/api/addimage", {"after": "IMG001"})[0] == 200 and story_bytes(proj) != saved
     page.reload()
     page.wait_for_selector("#menuBtn")
-    drawer(page, "backups")
+    drawer(page, "archive")
     page.click("#pBackups [data-bkrest]")
     page.click("[data-ask=ok]")
     page.wait_for_function("document.querySelectorAll('#pBackups [data-bkrest]').length===2")
@@ -3063,14 +3063,14 @@ def picture_archive_full(proj, page):
     assert "IMG002" not in page.inner_text("#gallery")
     page.goto(proj.url + "/review.html#review")
     page.wait_for_selector("#bUndo")
-    drawer(page, "parch")
+    drawer(page, "archive")
     assert "IMG002" in page.inner_text("#pPArch")
     undrawer(page)
     page.click("#bUndo")
     page.wait_for_selector(f, state="attached")
     page.click("#bRedoEdit")
     page.wait_for_function("!document.querySelector('%s')" % f)
-    drawer(page, "parch")
+    drawer(page, "archive")
     page.click("#pPArch [data-punarch=IMG002]")
     page.wait_for_selector(f, state="attached")
     assert "say:" in re.search(r"^\[IMG002\]\n(.*?)(?=^\[IMG|^===|\Z)", proj.story(), re.S | re.M).group(1)
@@ -3268,3 +3268,21 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+@test
+def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
+    """One archive section holds five parts; a scene set aside can be brought back from it."""
+    drawer(page, "archive")
+    heads = page.locator("#pArchive h4").all_inner_texts()
+    assert heads == ["نسخه‌های ذخیرهٔ متن", "آرشیو تصویرها", "تغییرهای اخیر برای برگرداندن", "نسخه‌های این تصویر", "صحنه‌های کنار گذاشته"], heads
+    undrawer(page)
+    proj.api("/api/sceneoff", {"scene": "scene-02", "off": True})
+    page.reload()
+    page.wait_for_selector("#bUndo")
+    drawer(page, "archive")
+    page.click("#pSOff [data-soffback=scene-02]")
+    page.wait_for_function("!document.querySelector('#pSOff [data-soffback]')")
+    code, data = proj.api("/api/project")
+    sc = [x for x in data["scenes"] if x["id"] == "scene-02"][0]
+    assert not sc.get("off")
