@@ -4,6 +4,7 @@ import { $, $$, api, askConfirm, copyText, fa, fail, pollJob, toast, toastAct } 
 import { ic } from './icons.js';
 import { undo } from './drawer.js';
 import { reload } from './panels.js';
+import { pickScene } from './pictures.js';
 /* The one selection of pictures, shared by the storyboard cards and the gallery tiles: a Set of image ids, the round check button on every card,
    and the selection bar in the top header (copy prompts, archive, make voice, clear). The scene-00 thumbnail can never be selected. */
 export const sel = new Set();
@@ -50,11 +51,21 @@ function mark() {
     return;
   bar.hidden = !sel.size;
   if (sel.size && !bar.firstChild)
-    bar.innerHTML = `<button type="button" class="ib" data-sel="copy" data-help="selcopy" aria-label="کپی پرامپت انتخاب‌ها" title="کپی پرامپت انتخاب‌ها">${ ic('copy') }</button><button type="button" class="ib" data-sel="arch" data-help="selarch" aria-label="آرشیو انتخاب‌ها" title="آرشیو انتخاب‌ها">${ ic('archive') }</button><button type="button" class="ib" data-sel="voice" data-help="selvoice" aria-label="ساخت صدای انتخاب‌ها" title="ساخت صدای انتخاب‌ها">${ ic('speaker') }</button><button type="button" class="ib" data-sel="img" data-help="selimg" aria-label="ساخت تصویر انتخاب‌ها" title="ساخت تصویر انتخاب‌ها">${ ic('image') }</button><button type="button" class="ib" data-sel="clear" data-help="selclear" aria-label="لغو انتخاب" title="لغو انتخاب">${ ic('close') }</button><span class="selcount" id="selcount" role="status"></span>`;
+    bar.innerHTML = `<button type="button" class="ib" data-sel="copy" data-help="selcopy" aria-label="کپی پرامپت انتخاب‌ها" title="کپی پرامپت انتخاب‌ها">${ ic('copy') }</button><button type="button" class="ib" data-sel="arch" data-help="selarch" aria-label="آرشیو انتخاب‌ها" title="آرشیو انتخاب‌ها">${ ic('archive') }</button><button type="button" class="ib" data-sel="voice" data-help="selvoice" aria-label="ساخت صدای انتخاب‌ها" title="ساخت صدای انتخاب‌ها">${ ic('speaker') }</button><button type="button" class="ib" data-sel="img" data-help="selimg" aria-label="ساخت تصویر انتخاب‌ها" title="ساخت تصویر انتخاب‌ها">${ ic('image') }</button><button type="button" class="ib" data-sel="scene" data-help="selscene" aria-label="بردن انتخاب‌ها به صحنه" title="بردن انتخاب‌ها به صحنه">${ ic('moveto') }</button><button type="button" class="ib" data-sel="redo" data-help="selredo" aria-label="علامت بازسازی" title="علامت بازسازی">${ ic('redo') }</button><button type="button" class="ib" data-sel="clear" data-help="selclear" aria-label="لغو انتخاب" title="لغو انتخاب">${ ic('close') }</button><span class="selcount" id="selcount" role="status"></span>`;
+  const rb = bar.querySelector('[data-sel="redo"]');
+  if (rb) {
+    const l = allRedo() ? 'لغو علامت بازسازی' : 'علامت بازسازی';
+    rb.setAttribute('aria-label', l);
+    rb.title = l;
+  }
   const c = $('#selcount');
   if (c)
     c.textContent = `${ fa(sel.size) } انتخاب‌شده`;
 }
+const allRedo = () => {
+  const m = (S.P?.scenes || []).flatMap(sc => sc.blocks.flatMap(b => b.images)).filter(x => sel.has(x.id));
+  return m.length > 0 && m.every(x => x.status === 'redo');
+};
 const ids = () => allIds().filter(i => sel.has(i));
 async function act(k) {
   const list = ids();
@@ -77,6 +88,21 @@ async function act(k) {
       await reload();
       fire();
       toastAct('به آرشیو رفت', 'برگردان', () => undo());
+    } else if (k === 'scene') {
+      const to = await pickScene('بردن به کدام صحنه؟');
+      if (!to)
+        return;
+      await api('/api/move', { ids: list, to_end_of_scene: to });
+      sel.clear();
+      await reload();
+      fire();
+      toastAct('به صحنه برد', 'برگردان', () => undo());
+    } else if (k === 'redo') {
+      await api('/api/imagebulk', { ids: list, status: allRedo() ? '' : 'redo' });
+      sel.clear();
+      await reload();
+      fire();
+      toast('تغییر گروهی انجام شد');
     } else if (k === 'img') {
       const c = await api('/api/imagegen/start', { ids: list, count_only: true });
       if (c.missing_prompt.length) {

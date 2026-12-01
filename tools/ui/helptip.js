@@ -2,7 +2,7 @@ import { HELP } from './help_texts.js';
 
 export const HELP_SELECTOR = 'button, [role=button], [data-drag], [data-help]';
 export const HELP_SKIP = '.srow, .opt, .chip, .pktile, .pkrow, .uit, #ggrid .tile[data-id], .it';
-const ACTIONS = ['pact', 'gbulk', 'ex', 'panel', 'sset', 'spd', 'add', 'smv', 'fwd', 'gbatch', 'ioff', 'ipa', 'iarch', 'irest', 'icopyp', 'icopyid', 'ititle', 'iassign', 'idel', 'isc', 'lpic', 'smore', 'drag'];
+const ACTIONS = ['pact', 'ex', 'panel', 'sset', 'spd', 'add', 'smv', 'fwd', 'gbatch', 'ioff', 'ipa', 'iarch', 'irest', 'icopyp', 'icopyid', 'ititle', 'iassign', 'idel', 'isc', 'lpic', 'smore', 'drag'];
 const FLAGS = ['gbatch', 'ioff', 'ipa', 'iarch', 'irest', 'icopyp', 'icopyid', 'ititle', 'iassign', 'idel', 'isc', 'lpic', 'smore', 'drag'];
 const NO_LONG = '[data-drag], .grip, .ghandle, .gshandle, figure.shot .frame, #ggrid .tile';
 

@@ -2828,15 +2828,15 @@ def workspace_speed_premiere_export_and_bulk_gallery(proj, page):
     page.click("#gSel")
     page.click('#ggrid .tile[data-id="IMG001"]')
     page.click('#ggrid .tile[data-id="IMG002"]')
-    page.click('[data-gbulk="redo"]')
+    page.click('#selbar [data-sel=redo]')
     proj.wait_in("[IMG001]", "status: redo")
     proj.wait_in("[IMG002]", "status: redo")
     settle(page)
     # Both are redo: button offers clear redo (لغو بازسازی)
     page.click('#ggrid .tile[data-id="IMG001"]')
     page.click('#ggrid .tile[data-id="IMG002"]')
-    assert page.inner_text('[data-gbulk="unredo"]').strip() == "لغو بازسازی"
-    page.click('[data-gbulk="unredo"]')
+    assert page.get_attribute('#selbar [data-sel=redo]', "aria-label") == "لغو علامت بازسازی"
+    page.click('#selbar [data-sel=redo]')
     proj.wait_in("[IMG001]", "status: redo", absent=True)
     proj.wait_in("[IMG002]", "status: redo", absent=True)
     settle(page)
@@ -2849,31 +2849,6 @@ def workspace_speed_premiere_export_and_bulk_gallery(proj, page):
     page.keyboard.press("Control+z")
     proj.wait_in("[IMG001]", "status: redo", absent=True)
     proj.wait_in("[IMG002]", "status: redo", absent=True)
-    settle(page)
-    # Bulk set-aside in gallery and bring back
-    page.click('#ggrid .tile[data-id="IMG001"]')
-    page.click('#ggrid .tile[data-id="IMG002"]')
-    page.click('[data-gbulk="off"]')
-    proj.wait_in("[IMG001]", "off: yes")
-    proj.wait_in("[IMG002]", "off: yes")
-    settle(page)
-    # Both are off: button offers bring back (برگردان)
-    page.click('#ggrid .tile[data-id="IMG001"]')
-    page.click('#ggrid .tile[data-id="IMG002"]')
-    assert page.inner_text('[data-gbulk="on"]').strip() == "برگردان"
-    page.click('[data-gbulk="on"]')
-    proj.wait_in("[IMG001]", "off: yes", absent=True)
-    proj.wait_in("[IMG002]", "off: yes", absent=True)
-    settle(page)
-    # Ctrl+Z undo restores set-aside
-    page.keyboard.press("Control+z")
-    proj.wait_in("[IMG001]", "off: yes")
-    proj.wait_in("[IMG002]", "off: yes")
-    settle(page)
-    # Next Ctrl+Z undo restores original non-off state
-    page.keyboard.press("Control+z")
-    proj.wait_in("[IMG001]", "off: yes", absent=True)
-    proj.wait_in("[IMG002]", "off: yes", absent=True)
     settle(page)
 
 
@@ -3253,7 +3228,7 @@ def move_line_to_any_picture_and_gallery_bulk(proj, page):
     page.click("#gSel")
     page.click('#ggrid .tile[data-id="IMG002"]')
     page.click('#ggrid .tile[data-id="IMG003"]')
-    page.click('[data-gbulk="parch"]')
+    page.click('#selbar [data-sel=arch]')
     page.click("[data-ask=ok]")
     page.wait_for_function("!document.querySelector('#ggrid .tile[data-id=IMG002]') && !document.querySelector('#ggrid .tile[data-id=IMG003]')")
     assert sorted(a["id"] for a in proj.api("/api/project")[1]["parchive"]) == ["IMG002", "IMG003"]
@@ -3263,13 +3238,31 @@ def move_line_to_any_picture_and_gallery_bulk(proj, page):
     assert page.locator('#ggrid .tile[data-id="IMG002"]').count() == 1
     page.click("#gSel")
     page.click('#ggrid .tile[data-id="IMG001"]')
-    page.click('[data-gbulk="scene"]')
-    page.fill(".pksearch", "01")
+    page.click('#ggrid .tile[data-id="IMG002"]')
+    assert page.is_visible("#selbar") and page.locator("#gBulk").count() == 0
+    before = proj.story()
+    page.click('#selbar [data-sel=scene]')
+    page.fill(".pksearch", "02")
     page.click(".pkrow:not([hidden])")
     page.wait_for_timeout(500)
     st = proj.story()
-    sc1 = st.split("=== scene-02")[0]
-    assert sc1.rstrip().split("[IMG")[-1].startswith("001"), "IMG001 is last of scene-01"
+    sc2 = st.split("=== scene-02")[1]
+    assert sc2.rstrip().split("[IMG")[-1].startswith("002"), "IMG002 is last of scene-02"
+    page.click("#toast button")
+    page.wait_for_timeout(500)
+    assert proj.story() == before
+    # the same from the storyboard page
+    page.goto(proj.url + "/review.html#review")
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    page.click('#selbar [data-sel=scene]')
+    page.fill(".pksearch", "02")
+    page.click(".pkrow:not([hidden])")
+    page.wait_for_timeout(500)
+    assert proj.story().split("=== scene-02")[1].rstrip().split("[IMG")[-1].startswith("001")
+    page.click("#toast button")
+    page.wait_for_timeout(500)
+    assert proj.story() == before
     page.goto(proj.url + "/review.html#review")
     page.wait_for_selector("#bUndo")
     drawer(page, "help")
@@ -3288,7 +3281,7 @@ def gallery_thumbnail_not_selectable(proj, page):
     page.click('#ggrid .tile[data-id="IMG002"]')
     assert "sel" not in (page.get_attribute('#ggrid .tile[data-id="IMG000"]', "class") or "").split()
     assert "sel" in page.get_attribute('#ggrid .tile[data-id="IMG002"]', "class").split()
-    page.click('[data-gbulk="parch"]')
+    page.click('#selbar [data-sel=arch]')
     page.click("[data-ask=ok]")
     page.wait_for_timeout(500)
     assert [a["id"] for a in proj.api("/api/project")[1]["parchive"]] == ["IMG002"]
@@ -3542,7 +3535,7 @@ def select_shared_with_gallery(proj, page):
     page.wait_for_selector("#ggrid .tile[data-id]")
     assert page.locator("#ggrid .tile.sel").evaluate_all("e => e.map(x => x.dataset.id)") == ["IMG001", "IMG002"]
     assert page.is_visible("#selbar")
-    page.click('[data-gbulk="clear"]')
+    page.click('#selbar [data-sel=clear]')
     assert page.locator("#ggrid .tile.sel").count() == 0 and page.is_hidden("#selbar")
     page.click('#ggrid .tile[data-id="IMG003"] .pcheck')
     assert page.locator("#ggrid .tile.sel").count() == 1
