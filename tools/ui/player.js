@@ -22,6 +22,7 @@ import {
   reload
 } from './panels.js';
 import { ic } from './icons.js';
+import { openVoicesDialog } from './voicesdlg.js';
 import { isThumb } from './pictures.js';
 import { startMode } from './gallery.js';
 import { stepVersion } from './versions.js';
@@ -394,7 +395,7 @@ export function boot_player() {
       run(S.cur);
   };
   if ($('#jobPill'))
-    $('#jobPill').onclick = () => openDrawer('spk');
+    $('#jobPill').onclick = () => openVoicesDialog('build');
   $('#prev').onclick = $('#navPrev').onclick = () => step(-1);
   $('#next').onclick = $('#navNext').onclick = () => step(1);
   $('#prog').oninput = e => {

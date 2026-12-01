@@ -158,7 +158,9 @@ def en(page, on=True):
 
 
 def drawer(page, panel=None):
-    """Open the paper drawer (and one of its panels)."""
+    """Open the paper drawer (and one of its panels; «spk» is the voices dialog)."""
+    if panel == "spk":
+        return voices_dlg(page)
     if not page.evaluate("document.body.classList.contains('dopen')"):
         page.click("#menuBtn")
     if panel:
@@ -166,6 +168,29 @@ def drawer(page, panel=None):
             page.click("#dback")
         page.click("#dmenu [data-panel=%s]" % panel)
         page.wait_for_selector("#drawer .dpanel:not([hidden])")
+
+
+def voices_dlg(page, tab=None):
+    """Open the voices dialog (through the menu if needed) and optionally one of its tabs."""
+    if not page.is_visible("dialog.vdlg[open]"):
+        if not page.evaluate("document.body.classList.contains('dopen')"):
+            page.click("#menuBtn")
+        if page.is_visible("#dback"):
+            page.click("#dback")
+        page.click("#dmenu [data-panel=spk]")
+        page.wait_for_selector("dialog.vdlg[open]")
+    if tab:
+        page.click("[data-vtab=%s]" % tab)
+        page.wait_for_selector('.vpane[data-pane=%s]:not([hidden])' % tab)
+
+
+def close_vdlg(page):
+    page.keyboard.press("Escape")
+    page.wait_for_selector("dialog.vdlg", state="detached")
+
+
+def _unk_idx(page):
+    return page.evaluate("[...document.querySelectorAll('dialog.vdlg .vcard select[data-st]')].findIndex(s => s.value === 'عصبانی')")
 
 
 def undrawer(page):
@@ -295,9 +320,9 @@ def load_and_snapshot(proj, page):
     baseline("footer.html", norm(page.inner_html("#foot")))
     drawer(page)
     baseline("drawer-menu.html", norm(page.inner_html("#dmenu")))
-    drawer(page, "spk")
-    baseline("speakers.html", norm(page.inner_html("#spk")))
-    undrawer(page)
+    voices_dlg(page)
+    baseline("speakers.html", norm(page.inner_html("dialog.vdlg")))
+    close_vdlg(page)
     code, data = proj.api("/api/project")
     data.pop("time", None)
     data["tts"].pop("updated", None)  # file time of voice-config.json
@@ -513,11 +538,11 @@ def change_speaker_and_tone(proj, page):
 def unknown_tone_is_flagged(proj, page):
     page.wait_for_selector(".msg.tonewarn")
     assert page.locator(".msg.tonewarn").count() == 1 and "عصبانی" in page.inner_text(".msg.tonewarn")
-    drawer(page, "spk")
-    assert page.locator("#spk input.unk").count() == 1
-    page.wait_for_selector('#spk [data-st="2"]')
-    page.fill('#spk [data-st="2"]', "آهسته")
-    page.locator('#spk [data-st="2"]').blur()  # the page saves on «change», which fires when the field loses focus
+    voices_dlg(page, "spk")
+    page.wait_for_selector("dialog.vdlg select[data-st]")
+    i = _unk_idx(page)
+    assert i >= 0
+    page.locator("dialog.vdlg select[data-st]").nth(i).select_option("آهسته")
     proj.wait("scenario/story.txt", "| aura-2-thalia-en | آهسته")
     page.wait_for_function("!document.querySelector('.msg.tonewarn')")
 
@@ -642,10 +667,10 @@ def drawer_panels_filter_search_jump(proj, page):
     assert page.locator(".blk:not(.hide)").count() == 4
     page.click("#dback")
     page.click("[data-panel=spk]")
-    assert page.locator("#spk .spcard").count() == 3
-    page.click("#dback")
-    page.click("#dclose")
+    page.wait_for_selector("dialog.vdlg[open]")
+    assert page.locator('dialog.vdlg .vpane[data-pane=spk] .vcard').count() >= 3
     assert not page.evaluate("document.body.classList.contains('dopen')")
+    close_vdlg(page)
     drawer(page)
     page.mouse.click(100, 400)  # the dimmed page
     page.wait_for_function("!document.body.classList.contains('dopen')")
@@ -738,8 +763,8 @@ def model_and_voice_pickers(proj, page):
     ids = [m["id"] for m in data["tts"]["catalog"]]
     assert ids == sorted(ids) and "deepgram/aura-2" in ids and len(data["tts"]["tones"]) >= 10
     assert page.locator("[data-scm]").count() == 0, "the per-scene model picker was removed"
-    drawer(page, "spk")
-    page.select_option("[data-dm]", "google/gemini-2.5-flash-tts")
+    voices_dlg(page, "key")
+    page.select_option("dialog.vdlg .vpane[data-pane=key] [data-dm]", "google/gemini-2.5-flash-tts")
     proj.wait("scenario/story.txt", "tts-model: google/gemini-2.5-flash-tts")
     assert (proj.root and os.path.exists(os.path.join(proj.root, "voices", "voice-config.json")))
 
@@ -2094,15 +2119,15 @@ def archive_buttons_under_the_picture_and_the_old_rejected_folder(proj, page):
 def voices_panel_has_three_sections_and_tones_can_be_added_marked_and_removed(proj, page):
     """Voices panel: default model, speakers, tones. A tone is added with a Persian name and an English tag, marked works / does not work for the
     default model, removed again; the tone list of the per-line menu shows the Persian name only (no English tag as a label)."""
-    drawer(page, "spk")
-    page.wait_for_selector("#spk .vsec")
-    assert page.locator("#spk .vsec").count() == 3 and page.locator("#spk .spcard").count() >= 2
-    assert page.locator("#spk .ttsbox").count() == 0 and "؟" not in page.inner_text("#spk")  # no unknown-accent marks
+    voices_dlg(page)
+    assert page.locator("dialog.vdlg [data-vtab]").count() == 4
+    assert page.locator("dialog.vdlg .vpane[data-pane=spk] .vcard").count() >= 2
+    voices_dlg(page, "tone")
     assert page.locator("#tonel option[label]").count() == 0  # the English tag used to be the label of every option
     page.fill("#tnfa", "غمگین")
     page.fill("#tntag", "[sad]")
     page.click("[data-tadd]")
-    page.wait_for_selector('#spk .tnrow:has-text("غمگین")')
+    page.wait_for_selector('dialog.vdlg .vpane[data-pane=tone] .vcard:has-text("غمگین")')
     assert '"[sad]"' in proj.read("voices/voice-config.json")
     assert page.locator('#tonel option[value="غمگین"]').count() == 1
     code, body = proj.api("/api/tone", {"op": "add", "fa": "غمگین", "tag": "[sad]"})  # the same tone again is refused
@@ -2112,9 +2137,9 @@ def voices_panel_has_three_sections_and_tones_can_be_added_marked_and_removed(pr
     cid = json.loads(proj.read("voices/voice-config.json"))["tones"][-1]["id"]
     code, _ = proj.api("/api/voicetest", {"model": json.loads(proj.read("voices/voice-config.json"))["models"] and list(json.loads(proj.read("voices/voice-config.json"))["models"])[0], "tone": cid, "result": "good"})
     assert code == 200
-    page.click('#spk .tnrow:has-text("غمگین") [data-tdel]')
+    page.click('dialog.vdlg .vpane[data-pane=tone] .vcard:has-text("غمگین") [data-tdel]')
     ask_ok(page, "حذف")
-    page.wait_for_function("!document.querySelector('#spk').innerText.includes('غمگین')")
+    page.wait_for_function("!document.querySelector('dialog.vdlg .vpane[data-pane=tone]').innerText.includes('غمگین')")
     assert '"[sad]"' not in proj.read("voices/voice-config.json")
 
 
@@ -2769,8 +2794,9 @@ def redo_gallery_filter_inbox_preview_and_regen_all(proj, page):
     page.click("#fltChip")
     assert page.locator("#ggrid .tile[data-id]:visible").count() == 4
     assert page.locator("#fltChip").is_hidden()
-    drawer(page, "spk")
-    assert page.locator("#spk [data-regen-all]").count() == 1
+    voices_dlg(page, "build")
+    assert page.locator("dialog.vdlg [data-ball]").count() == 1
+    close_vdlg(page)
 
 
 @test
@@ -3344,26 +3370,26 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     page.wait_for_selector(".blk.on")
 
     # 1. Check speakers panel warning and voice select
-    drawer(page, "spk")
-    page.wait_for_selector("#spk .vwarn.err")
-    warn_text = page.locator("#spk .vwarn.err:has-text('میمو')").text_content()
+    voices_dlg(page, "spk")
+    page.wait_for_selector("dialog.vdlg .vwarn.err")
+    warn_text = page.locator("dialog.vdlg .vwarn.err:has-text('میمو')").text_content()
     assert "میمو" in warn_text and "Erinome" in warn_text
 
     # Verify select element exists with "دیگر…" option
-    mimo_sel = page.locator(".spcard:has-text('میمو') select[data-sv-sel]")
+    mimo_sel = page.locator("dialog.vdlg .vcard:has-text('میمو') select[data-sv-sel]")
     assert mimo_sel.count() == 1
     assert mimo_sel.locator("option[value='__other__']").count() == 1
 
     # Select "__other__" to reveal free-text input
     mimo_sel.select_option("__other__")
-    mimo_inp = page.locator(".spcard:has-text('میمو') input[data-sv]")
+    mimo_inp = page.locator("dialog.vdlg .vcard:has-text('میمو') input[data-sv]")
     assert mimo_inp.is_visible()
 
     # Enter a custom voice and save
     mimo_inp.fill("george")
     mimo_inp.dispatch_event("change")
     proj.wait("scenario/story.txt", "george")
-    undrawer(page)
+    close_vdlg(page)
 
     # Change back to Erinome to test voice dialog warning and pre-flight confirm
     proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
@@ -3385,8 +3411,8 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     page.on("request", lambda r: regen_calls.append(r.url) if "/api/regen" in r.url else None)
 
     # Click scene regen
-    drawer(page, "spk")
-    page.click("#spk [data-regen-all]")
+    voices_dlg(page, "build")
+    page.click("dialog.vdlg [data-ball]")
     page.wait_for_selector("dialog.ask[open]")
     askmsg = page.locator("dialog.ask .askmsg").text_content()
     assert "خط" in askmsg and "حرف" in askmsg
@@ -3398,7 +3424,7 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     assert len(regen_calls) == 0
 
     # Click scene regen again and Confirm -> /api/regen is sent
-    page.click("#spk [data-regen-all]")
+    page.click("dialog.vdlg [data-ball]")
     page.wait_for_selector("dialog.ask[open]")
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_selector("dialog.ask", state="hidden")
@@ -3460,6 +3486,13 @@ def every_tool_has_help_text(proj, page):
                 if page.is_visible("#dback"): page.click("#dback")
                 page.click("#dmenu [data-panel=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
                 grab("panel flow"); page.keyboard.press("Escape"); page.wait_for_timeout(200)
+                continue
+            if pn == "spk":
+                voices_dlg(page)
+                for tb in ("spk", "tone", "key", "build"):
+                    voices_dlg(page, tb); grab("panel spk " + tb)
+                close_vdlg(page); undrawer(page)
+                drawer(page)
                 continue
             drawer(page, pn); page.wait_for_timeout(300)
         except Exception as e:
@@ -3556,12 +3589,22 @@ def keys_panel_has_voice_and_image_parts(proj, page):
 
 @test
 def spk_has_link_to_keys(proj, page):
-    """The speakers panel keeps only a compact key line with «کلید صدا…» that opens the keys panel; no key box there."""
-    drawer(page, "spk")
-    page.wait_for_selector('#spkKeys [data-help="gokeys"]')
-    assert page.locator("#spk #skey").count() == 0
-    page.click('#spkKeys [data-help="gokeys"]')
-    page.wait_for_selector("#pKeys #skst")
+    """The voices dialog's key tab shows the OpenRouter status and the Change/Add button; the key box is hidden until then."""
+    voices_dlg(page, "key")
+    page.wait_for_selector("dialog.vdlg #dskst")
+    assert page.locator("dialog.vdlg [data-sset=keyopen]").count() == 1
+    assert page.locator("dialog.vdlg #dskey").count() == 1 and not page.is_visible("dialog.vdlg #dskey")
+    page.click("dialog.vdlg [data-sset=keyopen]")
+    page.wait_for_selector("dialog.vdlg #dskey", state="visible")
+    page.fill("#dskey", "sk-or-v1-testtesttest1234")
+    page.click('dialog.vdlg [data-sset="key"]')
+    page.wait_for_selector("dialog.vdlg #dskey", state="hidden")
+    page.wait_for_selector('dialog.vdlg [data-sset="test"]', state="visible")
+    page.route("**/api/settings/testkey", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "message": "کلید درسته"})))
+    page.click('dialog.vdlg [data-sset="test"]')
+    page.wait_for_function("(document.querySelector('#dsktr')||{}).textContent?.includes('درسته')")
+    assert "تنظیم نشده" not in page.inner_text("#dskst")
+    close_vdlg(page)
 
 
 @test
@@ -3617,6 +3660,76 @@ def select_voice_confirms_line_count(proj, page):
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_timeout(400)
     assert len(calls) == 2 and calls[0]["count_only"] and calls[1]["images"] == ["IMG001", "IMG002"] and "count_only" not in calls[1], calls
+
+
+@test
+def voices_dialog_tabs_esc_focus_rtl(proj, page):
+    """The voices dialog: four tabs (speakers first), Esc / close button / backdrop close it, focus stays inside, RTL with tabs on the right."""
+    voices_dlg(page)
+    assert page.get_attribute("dialog.vdlg [data-vtab].on", "data-vtab") == "spk"
+    for tb in ("tone", "key", "build", "spk"):
+        voices_dlg(page, tb)
+        assert page.locator(".vpane:not([hidden])").count() == 1
+    assert page.evaluate("document.querySelector('dialog.vdlg').dir") == "rtl"
+    tx = page.evaluate("document.querySelector('dialog.vdlg .vtabs').getBoundingClientRect().x")
+    px = page.evaluate("document.querySelector('dialog.vdlg .vpane:not([hidden])').getBoundingClientRect().x")
+    assert tx > px, (tx, px)
+    close_vdlg(page)
+    voices_dlg(page)
+    for _ in range(4):
+        page.keyboard.press("Tab")
+    assert page.evaluate("!!document.activeElement.closest('dialog.vdlg')")
+    page.click("dialog.vdlg [data-vclose]")
+    page.wait_for_selector("dialog.vdlg", state="detached")
+    voices_dlg(page)
+    page.mouse.click(3, 3)  # the backdrop
+    page.wait_for_selector("dialog.vdlg", state="detached")
+
+
+@test
+def voices_dialog_build_cost_and_scene(proj, page):
+    """Build tab: stale / fresh numbers, a cost estimate, per-scene build asks first (lines + letters) and Cancel sends nothing."""
+    proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
+    regen = []
+    page.on("request", lambda r: regen.append(r.url) if "/api/regen" in r.url else None)
+    voices_dlg(page, "build")
+    assert page.locator(".vpane[data-pane=build] .vbig").count() >= 2
+    assert re.search(r"[0-9۰-۹]", page.inner_text(".vpane[data-pane=build] .vsum"))
+    page.wait_for_function("(t => t.includes('$') || t.includes('قیمت'))(document.querySelector('[data-est]').textContent)")
+    page.wait_for_timeout(400)  # a late redraw may restart the estimate
+    page.wait_for_function("(t => t.includes('$') || t.includes('قیمت'))(document.querySelector('[data-est]').textContent)")
+    est = page.inner_text("[data-est]")
+    assert "$" in est or "قیمت" in est, est
+    assert page.locator("[data-bscene]").count() >= 1
+    btn = page.locator("[data-bscene]:not([disabled])")
+    assert btn.count() >= 1
+    btn.first.click()
+    page.wait_for_selector("dialog.ask[open]")
+    msg = page.locator("dialog.ask .askmsg").text_content()
+    assert "خط" in msg and "حرف" in msg
+    page.click("dialog.ask [data-ask=cancel]")
+    page.wait_for_selector("dialog.ask", state="hidden")
+    page.wait_for_timeout(200)
+    assert not regen
+
+
+@test
+def voices_dialog_follows_theme_and_font(proj, page):
+    """The dialog takes its colours from the theme and its text size from the font setting."""
+    voices_dlg(page)
+    bg = "getComputedStyle(document.querySelector('dialog.vdlg')).backgroundColor"
+    fs = "parseFloat(getComputedStyle(document.querySelector('dialog.vdlg .vpane:not([hidden])')).fontSize)"
+    assert page.evaluate(bg) and page.evaluate(fs) > 0
+    page.evaluate("document.documentElement.dataset.theme = 'paper'")
+    paper = page.evaluate(bg)
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    assert page.evaluate(bg) != paper
+    page.evaluate("document.documentElement.dataset.theme = 'paper'")
+    h = "document.documentElement.classList"
+    page.evaluate("%s.remove('font-m','font-l'); %s.add('font-s')" % (h, h))
+    small = page.evaluate(fs)
+    page.evaluate("%s.remove('font-s'); %s.add('font-l')" % (h, h))
+    assert page.evaluate(fs) > small
 
 
 def main():
@@ -3686,4 +3799,3 @@ def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
     code, data = proj.api("/api/project")
     sc = [x for x in data["scenes"] if x["id"] == "scene-02"][0]
     assert not sc.get("off")
-

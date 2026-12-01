@@ -28,6 +28,7 @@ tools/ui/keys.js
 tools/ui/inbox.js
 tools/ui/prompts.js
 tools/ui/dialogs.js
+tools/ui/voicesdlg.js
 tools/ui/panels.js
 tools/ui/player.js
 tools/ui/gallery.js

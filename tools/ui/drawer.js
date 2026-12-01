@@ -24,10 +24,10 @@ import {
 } from './versions.js';
 import {
   buildKeys,
-  buildSpkLine,
   keysClick
 } from './keys.js';
 import { openFlowPanel } from './flow_panel.js';
+import { openVoicesDialog } from './voicesdlg.js';
 import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
 import { buildBackups } from './backups.js';
@@ -37,7 +37,6 @@ import { inboxHtml, bindInbox } from './inbox.js';
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
 const PANELS = {
   filter: '#pFilter',
-  spk: '#spk',
   archive: '#pArchive',
   inbox: '#pInbox',
   keys: '#pKeys',
@@ -169,7 +168,7 @@ function showPanel(name) {
   $$('.dpanel').forEach(p => p.hidden = true);
   $('#dmenu').hidden = !!name;
   $('#dback').hidden = !name;
-  const p = name && $(PANELS[name]);
+  const p = name && PANELS[name] && $(PANELS[name]);
   $('#dtitle').textContent = p ? p.dataset.title : 'منو';
   $('#drawer').classList.toggle('wide', !!(p && p.classList.contains('wide')));
   if (p) {
@@ -468,7 +467,6 @@ function build(name) {
     filter: paintFilter,
     archive: buildArchive,
     inbox: buildInbox,
-    spk: buildSpkLine,
     keys: buildKeys,
     settings: buildSettings,
     export: buildExport,
@@ -518,6 +516,11 @@ export function boot_drawer() {
       if (d.panel === 'flow') {
         closeDrawer();
         openFlowPanel();
+        return;
+      }
+      if (d.panel === 'spk') {
+        closeDrawer();
+        openVoicesDialog();
         return;
       }
       showPanel(d.panel);

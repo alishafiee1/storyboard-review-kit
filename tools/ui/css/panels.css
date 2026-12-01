@@ -1,29 +1,4 @@
 /* Panels inside the drawer: speakers, voices, tones, references */
-#spk .vsec {
-  padding:4px 0 14px;
-  border-bottom:1px solid var(--line);
-}
-
-#spk .vsec h4 {
-  margin:10px 0 8px;
-}
-
-#spk select,
-#spk input[type=text] {
-  width:100%;
-  min-width:0;
-  margin:2px 0;
-  padding:8px 10px;
-  border:1px solid var(--line);
-  background:var(--paper-bright);
-  color:var(--ink);
-  font:inherit;
-}
-
-#spk input.unk {
-  border-color:var(--accent);
-}
-
 .spcard,
 .tnrow {
   padding:8px 0;

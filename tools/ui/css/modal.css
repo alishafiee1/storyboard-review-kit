@@ -451,3 +451,197 @@ dialog.helpdlg p {
   margin:2px 0 0;
   line-height:1.8;
 }
+
+/* voices and speakers dialog (voicesdlg.js) */
+dialog.vdlg {
+  width:min(880px,96vw);
+  height:min(600px,92vh);
+  padding:0;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--paper);
+  color:var(--ink);
+  overflow:hidden;
+  font-family:'Vazirmatn',sans-serif;
+}
+dialog.vdlg[open] {
+  display:flex;
+  flex-direction:column;
+}
+dialog.vdlg::backdrop {
+  background:var(--overlay);
+}
+.vdlg .vhead,
+.vdlg .vfoot {
+  padding:12px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.vdlg .vhead {
+  border-bottom:1px solid var(--line);
+}
+.vdlg .vfoot {
+  border-top:1px solid var(--line);
+}
+.vdlg h2 {
+  margin:0;
+  font-size:1.25em;
+}
+.vdlg h3 {
+  margin:0 0 10px;
+  font-size:1.05em;
+}
+.vdlg .vbody {
+  flex:1;
+  display:flex;
+  min-height:0;
+}
+.vdlg .vtabs {
+  width:190px;
+  flex:none;
+  background:var(--paper-shade);
+  border-left:1px solid var(--line);
+  padding:12px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.vdlg .vtabs button {
+  text-align:right;
+  border:1px solid transparent;
+  background:none;
+  border-radius:999px;
+  padding:9px 14px;
+  font:inherit;
+  color:var(--ink);
+  cursor:pointer;
+}
+.vdlg .vtabs button.on {
+  background:var(--accent);
+  color:var(--paper);
+}
+.vdlg .vtabs button:not(.on):hover {
+  border-color:var(--line);
+}
+.vdlg .vpane {
+  flex:1;
+  padding:18px 22px;
+  overflow:auto;
+}
+.vdlg .vpane[hidden] {
+  display:none;
+}
+.vdlg .vcard {
+  background:var(--paper-bright);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:10px 14px;
+  margin-bottom:10px;
+}
+.vdlg .vr {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin:6px 0;
+}
+.vdlg .grow {
+  flex:1;
+}
+.vdlg .vbadge {
+  background:var(--wash-sand);
+  border-radius:999px;
+  padding:1px 10px;
+  font-size:.85em;
+}
+.vdlg select,
+.vdlg input[type=text] {
+  font:inherit;
+  padding:6px 12px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--paper-bright);
+  color:var(--ink);
+}
+.vdlg .vpill {
+  font:inherit;
+  border-radius:999px;
+  padding:6px 16px;
+  cursor:pointer;
+  background:var(--accent);
+  color:var(--paper);
+  border:1px solid var(--accent);
+}
+.vdlg .vpill.o {
+  background:none;
+  color:var(--ink);
+  border-color:var(--ink);
+}
+.vdlg .vpill:disabled {
+  opacity:.5;
+  cursor:default;
+}
+.vdlg .vtg {
+  font-family:monospace;
+  background:var(--wash-olive);
+  padding:0 8px;
+  border-radius:6px;
+}
+.vdlg .vok {
+  color:var(--approve);
+}
+.vdlg .vbad {
+  color:var(--warn);
+}
+.vdlg .vsum {
+  display:flex;
+  gap:12px;
+}
+.vdlg .vsum .vcard {
+  flex:1;
+  margin:0;
+}
+.vdlg .vctr {
+  display:grid;
+  place-items:center;
+}
+.vdlg .vbig {
+  font-size:1.5em;
+  font-weight:700;
+}
+.vdlg .vsn {
+  min-width:120px;
+}
+.vdlg .vbar {
+  height:8px;
+  flex:1;
+  min-width:120px;
+  background:var(--line-soft);
+  border-radius:99px;
+  overflow:hidden;
+}
+.vdlg .vbar b {
+  display:block;
+  height:100%;
+  background:var(--approve);
+}
+.vdlg .vjob {
+  min-width:90px;
+}
+@media (max-width:640px) {
+  .vdlg .vbody {
+    flex-direction:column;
+  }
+  .vdlg .vtabs {
+    width:auto;
+    flex-direction:row;
+    flex-wrap:wrap;
+    border-left:0;
+    border-bottom:1px solid var(--line);
+  }
+  .vdlg .vsum {
+    flex-direction:column;
+  }
+}
