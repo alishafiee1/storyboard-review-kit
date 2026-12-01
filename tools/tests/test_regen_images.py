@@ -23,6 +23,16 @@ class RegenImages(unittest.TestCase):
         with mock.patch.object(jobs, "story_stale", self.stale):
             self.assertEqual([i["id"] for i in jobs.images_stale("", "", ["IMG001", "IMG002", "IMG001"], "story")], ["a", "b"])
 
+    def test_estimate_covers_the_ticked_pictures(self):
+        """cycle 026: the selection bar's confirm shows the same estimate as the line dialog, for all ticked pictures."""
+        import tts
+        lines = {"fa": [dict(id="a", spoken="سلام", model="m", voice="v", tone=""), dict(id="b", spoken="خوبی", model="m", voice="v", tone="")],
+                 "en": [dict(id="a", spoken="hi", model="m", voice="v", tone="")]}
+        with mock.patch.object(jobs, "story_stale", self.stale), mock.patch("story.spoken_lines", lambda lg, book="story": lines.get(lg, [])), \
+                mock.patch.object(tts, "voice_problem", lambda m, v: None), mock.patch.object(tts.voices, "load_config", lambda: {"models": {"m": {"price": 10}}}):
+            r = tts.estimate({"images": ["IMG001", "IMG002"]})
+        self.assertEqual(r["lines"], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

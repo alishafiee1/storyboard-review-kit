@@ -102,7 +102,12 @@ async function act(k) {
         toast('همهٔ صداهای این تصویرها به‌روزه');
         return;
       }
-      if (!(await askConfirm(`ساخت صدای ${ fa(lines) } خط؟ (هزینه دارد)`, 'ساخت صدا')))
+      let cost = '';
+      try {  // the same estimate the line's voice dialog shows: characters and dollars
+        const est = await api('/api/tts/estimate', { images: list });
+        cost = ` · ${ fa(est.chars) } حرف · ${ est.cost_usd != null ? 'حدود $' + est.cost_usd : 'قیمت نامعلوم' }` + (est.problems ? `\n${ fa(est.problems) } خط به‌خاطر مشکل صدا ساخته نمی‌شود.` : '');
+      } catch (e) {}
+      if (!(await askConfirm(`ساخت صدای ${ fa(lines) } خط؟ (هزینه دارد)${ cost }`, 'ساخت صدا')))
         return;
       await api('/api/regen', { images: list });
       pollJob();
