@@ -22,6 +22,7 @@ import {
   toneList
 } from './panels.js';
 import { wire } from './editors.js';
+const STALE_TIP = 'صدای این خط کهنه است؛ برای ساخت صدای تازه بزنید';
 import { ic } from './icons.js';
 import { allIds, checkBtn, prune, selCls } from './select.js';
 import { drawerRefresh } from './drawer.js';
@@ -98,7 +99,7 @@ function itemHtml(it, sc, i, j) {
     return `<div class="itw"><div class="it act${ it.label === 'گگ' ? ' gag' : '' }" id="i${ i }_${ j }" data-ln="${ it.ln }">${ gripBtn(it.ln) }${ it.label ? `<span class="v alab" data-ln="${ it.ln }" data-k="label" data-old="${ esc(it.label) }" title="کلیک برای عوض‌کردن یا پاک‌کردن برچسب">${ esc(it.label) }</span>` : '' }${ val(it.fa, it.ln, 'act') }<span class="lt">${ flagBtn(it.ln) }${ delBtn(it.ln, 'act', it.fa, false) }</span>${ issHtml(it.issues) }</div></div>`;
   const faL = `<div class="fa">${ val(it.fa, it.ln, 'say', it.en != null ? 'data-hasen="1"' : '') }</div>`;
   const en = $('#showEN').checked ? it.en != null ? `<div class="en" dir="ltr">${ val(it.en, it.en_ln, 'en') }${ delBtn(it.en_ln, 'en', it.en, false) }</div>` : `<div class="en none"><button class="enp" data-aden="${ it.ln }" title="افزودن ترجمهٔ انگلیسی">EN+</button></div>` : '';
-  return `<div class="itw"><div class="it sp${ it.vstale && it.vstale.length ? ' vstale' : '' }" style="--c:${ colorOf(it.sp) }" id="i${ i }_${ j }" data-ln="${ it.ln }"><div class="who">${ gripBtn(it.ln) }<span class="v nm" data-ln="${ it.ln }" data-k="speaker" data-old="${ esc(it.sp) }" title="کلیک برای عوض‌کردن گوینده">${ esc(it.sp) }</span>${ toneHtml(it) }${ lineBtns(it, sc) }<span class="lt">${ it.id ? `<button class="lt-b vgen" data-vgen="${ it.id }" data-sc="${ sc.id }" aria-label="مدیریت و ساخت صدا" title="ساخت صدای تازه یا انتخاب بین صداهای این خط">${ ic('mic') }</button>` : '' }${ flagBtn(it.ln) }${ delBtn(it.ln, 'say', it.fa, it.en != null) }</span></div>${ faL }${ en }${ issHtml(it.issues) }</div></div>`;
+  return `<div class="itw"><div class="it sp${ it.vstale && it.vstale.length ? ' vstale' : '' }" style="--c:${ colorOf(it.sp) }" id="i${ i }_${ j }" data-ln="${ it.ln }"><div class="who">${ gripBtn(it.ln) }<span class="v nm" data-ln="${ it.ln }" data-k="speaker" data-old="${ esc(it.sp) }" title="کلیک برای عوض‌کردن گوینده">${ esc(it.sp) }</span>${ toneHtml(it) }${ lineBtns(it, sc) }<span class="lt">${ it.id ? `<button class="lt-b vgen" data-vgen="${ it.id }" data-sc="${ sc.id }" aria-label="${ it.vstale && it.vstale.length ? STALE_TIP : 'مدیریت و ساخت صدا' }" title="${ it.vstale && it.vstale.length ? STALE_TIP : 'ساخت صدای تازه یا انتخاب بین صداهای این خط' }">${ ic('mic') }</button>` : '' }${ flagBtn(it.ln) }${ delBtn(it.ln, 'say', it.fa, it.en != null) }</span></div>${ faL }${ en }${ issHtml(it.issues) }</div></div>`;
 }
 const FX_PH = 'توصیهٔ ادیت (زوم، پن، فید، لرزش، نور، ذرات، صدا...) · Enter = ذخیره · Shift+Enter = خط بعد · Esc = برگشت';
 /* the edit-advice box of a picture: saves on Enter or when the focus leaves (the note box does the same, see editors.js) */

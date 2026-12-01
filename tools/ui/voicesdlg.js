@@ -55,7 +55,7 @@ function buildPane() {
   const sc = S.P.scenes.filter(s => !s.off), all = sc.flatMap(sayLines), stale = all.filter(isStale).length;
   const rows = sc.map(s => {
     const L = sayLines(s), st = L.filter(isStale).length, pct = L.length ? Math.round(100 * (L.length - st) / L.length) : 100;
-    return `<div class="pkrow vr"><b class="vsn">${ esc(s.title || s.id) }</b>${ st ? `<span class="vbadge">${ fa(st) } کهنه</span>` : '' }<div class="vbar" role="progressbar" aria-valuenow="${ pct }" aria-valuemin="0" aria-valuemax="100"><b style="width:${ pct }%"></b></div><span class="muted vjob" data-job="${ esc(s.id) }">${ st ? fa(pct) + '٪' : 'به‌روز' }</span><button type="button" class="vpill o" data-help="vdBuildScene" data-bscene="${ esc(s.id) }" ${ L.length ? '' : 'disabled' }>ساخت</button></div>`;
+    return `<div class="pkrow vr"><b class="vsn" title="${ esc(s.title || s.id) }">${ esc(s.title || s.id) }</b>${ st ? `<span class="vbadge">${ fa(st) } کهنه</span>` : '' }<div class="vbar" role="progressbar" aria-valuenow="${ pct }" aria-valuemin="0" aria-valuemax="100"><b style="width:${ pct }%"></b></div><span class="muted vjob" data-job="${ esc(s.id) }">${ st ? fa(pct) + '٪' : 'به‌روز' }</span><button type="button" class="vpill o" data-help="vdBuildScene" data-bscene="${ esc(s.id) }" ${ L.length ? '' : 'disabled' }>ساخت</button></div>`;
   }).join('');
   return `<h3>ساخت صدا</h3><div class="vsum"><div class="vcard"><div class="vbig">${ fa(stale) } خط</div>صدای کهنه<div class="muted" data-est>…</div></div>
     <div class="vcard"><div class="vbig">${ fa(all.length - stale) } خط</div>صدای به‌روز<div class="muted">از ${ fa(all.length) } خط</div></div>

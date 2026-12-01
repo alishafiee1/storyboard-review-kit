@@ -402,16 +402,8 @@ figure.shot.off .frame img {
   background:var(--paper-shade);
 }
 
-.vstale .who::after {
-  content:'صدا کهنه';
-  font-size:12.5px;
-  line-height:20px;
-  padding:0 9px;
-  border-radius:999px;
-  background:var(--paper-shade);
-  border:1px solid var(--accent);
-  color:var(--accent);
-  white-space:nowrap;
+.vstale .vgen {
+  color:var(--stale-red);
 }
 
 .fa {

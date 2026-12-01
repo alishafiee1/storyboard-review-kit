@@ -1532,6 +1532,14 @@ def editing_in_a_shared_block_is_per_picture_and_per_line(proj, page):
     assert st.count("voice-stale: fa") == 3 and "voice-stale: fa, en" in st  # every line of the scene got the flag it had before
     page.wait_for_selector("text=متن تازهٔ بلوک مشترک")
     assert page.locator("section[data-scene=scene-01] .it.sp.vstale").count() == 3
+    red = page.evaluate("""() => { const c = getComputedStyle(document.querySelector('section[data-scene=scene-01] .it.sp.vstale .vgen')).color.match(/\\d+/g).map(Number); return c; }""")
+    assert red[0] > red[1] + 60 and red[0] > red[2] + 60, red
+    assert "کهنه" in page.get_attribute("section[data-scene=scene-01] .it.sp.vstale .vgen", "aria-label")
+    assert page.evaluate("getComputedStyle(document.querySelector('.it.sp.vstale .who'), '::after').content") in ("none", "normal", '""')
+    fresh = page.locator(".it.sp:not(.vstale) .vgen")
+    if fresh.count():
+        c = fresh.first.evaluate("e => getComputedStyle(e).color.match(/\\d+/g).map(Number)")
+        assert not (c[0] > c[1] + 60 and c[0] > c[2] + 60), c
 
 
 @test
@@ -3764,6 +3772,11 @@ def voices_dialog_build_cost_and_scene(proj, page):
     proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
     regen = []
     page.on("request", lambda r: regen.append(r.url) if "/api/regen" in r.url else None)
+    sid = proj.api("/api/project")[1]["scenes"][0]["id"]
+    r = proj.api("/api/scenemark", {"op": "edit", "scene": sid, "title": "عنوان‌بلند" * 6})
+    assert r[0] == 200, r
+    page.reload()
+    page.wait_for_selector('#pages, .it', state='attached')
     voices_dlg(page, "build")
     assert page.locator(".vpane[data-pane=build] .vbig").count() >= 2
     assert re.search(r"[0-9۰-۹]", page.inner_text(".vpane[data-pane=build] .vsum"))
@@ -3773,6 +3786,11 @@ def voices_dialog_build_cost_and_scene(proj, page):
     est = page.inner_text("[data-est]")
     assert "$" in est or "قیمت" in est, est
     assert page.locator("[data-bscene]").count() >= 1
+    page.wait_for_selector(".vpane[data-pane=build] .vsn")
+    rows = page.evaluate("""() => [...document.querySelectorAll('.vpane[data-pane=build] .vr')].filter(r => r.querySelector('.vsn')).map(r => [r.getBoundingClientRect().height, r.querySelector('.vsn').scrollWidth > r.querySelector('.vsn').clientWidth])""")
+    assert any(x[1] for x in rows), rows
+    if len(rows) > 1:
+        assert abs(rows[0][0] - rows[-1][0]) <= 2, rows
     btn = page.locator("[data-bscene]:not([disabled])")
     assert btn.count() >= 1
     btn.first.click()

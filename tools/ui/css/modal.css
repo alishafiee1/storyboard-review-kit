@@ -612,7 +612,27 @@ dialog.vdlg::backdrop {
   font-weight:700;
 }
 .vdlg .vsn {
-  min-width:120px;
+  min-width:0;
+  flex:0 1 120px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.vdlg .tag {
+  margin:0;
+}
+.vdlg .vr:has(> .vsn) {
+  flex-wrap:nowrap;
+}
+.vdlg .vr:has(> .vsn) .vbar {
+  min-width:40px;
+}
+.vdlg .vr:has(> .vsn) > * {
+  flex-shrink:0;
+}
+.vdlg .vr:has(> .vsn) > .vsn,
+.vdlg .vr:has(> .vsn) > .vbar {
+  flex-shrink:1;
 }
 .vdlg .vbar {
   height:8px;
