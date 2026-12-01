@@ -2,8 +2,10 @@ import { HELP } from './help_texts.js';
 
 export const HELP_SELECTOR = 'button, [role=button], [data-drag], [data-help]';
 export const HELP_SKIP = '.srow, .opt, .chip, .pktile, .pkrow, .uit, #ggrid .tile[data-id], .it';
-const ACTIONS = ['pact', 'ex', 'panel', 'sset', 'spd', 'add', 'smv', 'fwd', 'gbatch', 'ioff', 'ipa', 'iarch', 'irest', 'icopyp', 'icopyid', 'ititle', 'iassign', 'idel', 'isc', 'lpic', 'smore', 'drag'];
-const FLAGS = ['gbatch', 'ioff', 'ipa', 'iarch', 'irest', 'icopyp', 'icopyid', 'ititle', 'iassign', 'idel', 'isc', 'lpic', 'smore', 'drag'];
+// Areas that never get a tip: picture cards, their ⋯ menus, dialogue lines, the storyboard and gallery grids.
+export const HELP_OFF = 'figure.shot, .pop.menu, .mw, .itw, #list, #ggrid, .gnewsc';
+const ACTIONS = ['ex', 'panel', 'sset', 'spd', 'fwd', 'gbatch'];
+const FLAGS = ['gbatch'];
 const NO_LONG = '[data-drag], .grip, .ghandle, .gshandle, figure.shot .frame, #ggrid .tile';
 
 export function helpKey(el) {
@@ -20,6 +22,7 @@ export function boot_helptip() {
 
   const target = (n) => {
   const el = n && n.closest && n.closest(HELP_SELECTOR);
+    if (el && el.closest(HELP_OFF)) return null;
     const k = el && helpKey(el);
     if (el && !k && el.closest(HELP_SKIP)) return null;
     return k && HELP[k] ? el : null;

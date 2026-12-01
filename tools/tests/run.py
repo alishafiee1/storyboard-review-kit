@@ -3508,14 +3508,19 @@ def help_tip_hover_and_more_modal(proj, page):
 def every_tool_has_help_text(proj, page):
     """Every visible tool (button / data-help / data-drag) in each state has a HELP entry; every entry is complete."""
     js = """async () => { const h = await import('/tools/ui/helptip.js'); const t = await import('/tools/ui/help_texts.js');
-      const out = []; document.querySelectorAll(h.HELP_SELECTOR).forEach(el => { if (!el.getClientRects().length) return; const k = h.helpKey(el);
+      const out = [], keys = []; document.querySelectorAll(h.HELP_SELECTOR + ', [id]').forEach(el => { if (!el.getClientRects().length) return; const k = h.helpKey(el);
+      if (k) keys.push(k);
+      if (!el.matches(h.HELP_SELECTOR) || el.closest(h.HELP_OFF)) return;
       if (!k && el.closest(h.HELP_SKIP)) return;
       if (k && t.HELP[k]) return;
       const lab = (el.getAttribute('aria-label') || el.getAttribute('title') || el.dataset.title || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 50);
-      out.push((k || 'NOKEY:' + el.tagName + '.' + (el.className || '')) + ' | ' + lab); }); return out; }"""
+      out.push((k || 'NOKEY:' + el.tagName + '.' + (el.className || '')) + ' | ' + lab); }); return [out, keys]; }"""
+    seen = set()
     miss = {}
     def grab(where):
-        for m in page.evaluate(js):
+        out, keys = page.evaluate(js)
+        seen.update(keys)
+        for m in out:
             miss.setdefault(m, where)
     grab("story")
     at(page, "IMG001"); grab("IMG001")
@@ -3551,6 +3556,29 @@ def every_tool_has_help_text(proj, page):
     bad = page.evaluate("""async () => { const t = await import('/tools/ui/help_texts.js');
       return Object.entries(t.HELP).filter(([k, v]) => !(v.short && v.long && v.long.purpose && v.long.how && v.long.benefits)).map(e => e[0]); }""")
     assert not bad, "HELP entries incomplete: %s" % bad
+    # keys whose tool only exists in a state this walk does not reach (needs a job running / a filter on / a stale-key warning / a flow state)
+    later = {"jobPill", "fltChip", "addtone", "inboxpick", "inboxbulk", "inboxprev", "inboxsend", "svcopen", "svckey", "svcclose", "simgdef", "gokeys",
+             "vrefresh", "vdColor", "vdDefTone", "vdBuildScene", "flowPause", "flowResume", "flowStart", "flowLaunchChrome", "sset:keyopen", "sset:key", "sset:keyclose",
+             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback"}
+    allk = page.evaluate("async () => Object.keys((await import('/tools/ui/help_texts.js')).HELP)")
+    orphan = [k for k in allk if k not in seen and k not in later]
+    assert not orphan, "HELP entries no tool uses (delete them from help_texts.js): %s" % orphan
+
+
+@test
+def help_off_areas_have_no_tip(proj, page):
+    """No help tip on picture cards / ⋯ buttons, gallery tiles or line grips; the main-menu button still gets one."""
+    at(page, "IMG001")
+    def none_on(sel):
+        page.hover(sel); page.wait_for_timeout(1200)
+        assert page.locator("#helpTip").count() == 0, "tip shown on " + sel
+        page.mouse.move(2, 2); page.wait_for_timeout(400)
+    none_on("figure.shot .pacts button")
+    none_on(".blk.on .it .lt-b.grip")
+    page.goto(proj.url + "/review.html#gallery"); page.wait_for_selector("#ggrid .tile[data-id]")
+    none_on('#ggrid .tile[data-id="IMG001"]')
+    page.hover("#menuBtn"); page.wait_for_timeout(1000)
+    assert page.locator("#helpTip").is_visible()
 
 
 def _sel_ids(page):
