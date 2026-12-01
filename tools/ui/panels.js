@@ -35,10 +35,7 @@ import {
   show,
   showNear
 } from './player.js';
-import {
-  closeDrawer,
-  openDrawer
-} from './drawer.js';
+import { closeDrawer } from './drawer.js';
 import {
   openComposer,
   openEditor,

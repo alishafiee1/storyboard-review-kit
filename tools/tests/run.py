@@ -840,7 +840,7 @@ def voice_files_per_model(proj, page):
 
 @test
 def scene_off_and_back(proj, page):
-    """A scene set aside keeps its text, pictures and audio; it just leaves the final order (off: yes). Bringing it back is in the scene list of the drawer."""
+    """A scene set aside keeps its text, pictures and audio; it just leaves the final order (off: yes). Bringing it back is in «نسخه و آرشیو» of the drawer."""
     before = proj.story()
     at(page, "IMG003")
     smore(page)
@@ -852,7 +852,8 @@ def scene_off_and_back(proj, page):
     assert page.locator("section[data-scene=scene-02] .blk").count() == 0
     assert page.get_attribute(".blk.on", "data-bid") == "IMG002", "the page moves to the picture before"
     assert proj.api("/api/project")[1]["scenes"][2]["off"] is True
-    page.click("#aside")  # bring it back with the same button
+    drawer(page, "archive")  # bring it back from «صحنه‌های کنار گذاشته» in «نسخه و آرشیو»
+    page.click('#pSOff [data-soffback="scene-02"]')
     proj.wait("scenario/story.txt", "off: yes", absent=True)
     assert proj.story() == before, "setting aside and bringing back must leave the file exactly as it was"
     page.wait_for_function("document.querySelector('.blk.on').dataset.bid==='IMG003'")

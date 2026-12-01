@@ -355,7 +355,7 @@ class PageModules(unittest.TestCase):
         import re
         out = []
         for names, src in re.findall(r"^import \{([^}]*)\} from '\./([\w.]+)';", self.read(f), re.M):
-            out.append(([n.strip() for n in names.split(",") if n.strip()], src))
+            out.append(([n.split(" as ")[0].strip() for n in names.split(",") if n.strip()], src))  # `x as y` imports x
         out += [([], src) for src in re.findall(r"^import '\./([\w.]+)';", self.read(f), re.M)]
         return out
 
