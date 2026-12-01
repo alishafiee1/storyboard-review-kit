@@ -331,6 +331,7 @@ class Export(Base):
         urls = [e.text for e in tree.getroot().iter("pathurl")]
         self.assertTrue(all(u.startswith("../") for u in urls), urls[:3])
         aud = tree.getroot().findall("./sequence/media/audio/track/clipitem")
+        aud.sort(key=lambda c: int(c.find("start").text))  # tracks are per speaker now: back to story order
         self.assertEqual([c.find("name").text for c in aud][:4], ["IMG001-1.mp3", "IMG003-1.mp3", "IMG003-2.eleven-v3.mp3", "IMG005-1.mp3"])  # the voice the line picked
         self.assertEqual(int(aud[0].find("start").text), int(vclips[0].find("start").text))
         self.assertEqual(int(aud[0].find("end").text) - int(aud[0].find("start").text), int(vclips[0].find("end").text) - int(vclips[0].find("start").text))
