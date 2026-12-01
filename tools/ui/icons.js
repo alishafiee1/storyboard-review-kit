@@ -6,6 +6,7 @@ const P = {
   chevL: '<path d="M14.5 6l-6 6 6 6"/>',
   chevR: '<path d="M9.5 6l6 6-6 6"/>',
   pencil: '<path d="M4 20l1-4L16.2 4.8a1.8 1.8 0 012.5 0l.5.5a1.8 1.8 0 010 2.5L8 19z"/><path d="M14 7l3 3"/>',
+  key: '<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L20 4M16 8l2.5 2.5"/>',
   image: '<rect x="4" y="5" width="16" height="14"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3L20 16"/><circle cx="15.5" cy="9.5" r="1.2"/>',
   clapper: '<path d="M4 10h16v9H4z"/><path d="M4 10l2.4-5 3.4.9L7.5 10M10.2 10l2.4-5 3.4.9L13.7 10M16.4 10l2.4-5 1.2.3-2 4.7"/>',
   flag: '<path d="M6 21V4"/><path d="M6 5h11l-2.5 4L17 13H6"/>',
@@ -38,6 +39,7 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/>',
   redo: '<path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v4.5h-4.5"/>',
+  film: '<rect x="4" y="5" width="16" height="14"/><path d="M8 5v14M16 5v14M4 9.5h4M4 14.5h4M16 9.5h4M16 14.5h4"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   grip: '<circle cx="9" cy="6" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="9" cy="18" r="1.1"/><circle cx="15" cy="6" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="15" cy="18" r="1.1"/>'

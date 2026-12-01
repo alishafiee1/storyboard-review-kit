@@ -114,7 +114,7 @@ def scan_story_markers(project_dir: str) -> dict:
     return img_info
 
 
-def compute_queue(project_dir: str, only_name: str = None) -> tuple:
+def compute_queue(project_dir: str, only_name=None, force: bool = False) -> tuple:  # only_name: one output name or a list of them; force: make them even if they exist (the user ticked them)
     """Parse prompts.txt, compare against state and disk, and compute skip/generate decisions.
 
     Returns:
@@ -138,9 +138,11 @@ def compute_queue(project_dir: str, only_name: str = None) -> tuple:
     all_keys = ref_keys + scene_keys
 
     if only_name:
-        if only_name not in all_keys:
-            raise KeyError(f"Item '{only_name}' not found in prompts.txt")
-        all_keys = [only_name]
+        wanted = [only_name] if isinstance(only_name, str) else list(only_name)
+        for w in wanted:
+            if w not in all_keys:
+                raise KeyError(f"Item '{w}' not found in prompts.txt")
+        all_keys = [k for k in all_keys if k in wanted]
 
     existing_images = scan_existing_image_bases(project_dir)
     story_markers = scan_story_markers(project_dir)
@@ -175,7 +177,9 @@ def compute_queue(project_dir: str, only_name: str = None) -> tuple:
         # 1) An item with an approved pick in story.txt and an existing image is skipped
         #    unless its prompt hash changed.
         # 2) Otherwise, skipped if: image exists AND prompt hash matches state AND not stale.
-        if has_approved_pick and has_image:
+        if force:
+            action, reason = "generate", "user_selected"
+        elif has_approved_pick and has_image:
             if prev_hash and curr_hash != prev_hash:
                 action = "generate"
                 reason = "prompt_hash_changed"

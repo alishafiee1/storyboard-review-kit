@@ -43,11 +43,15 @@ class SettingsTests(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp, ".env")))
         self.assertFalse(settings.get()["key_set"])
 
-    def test_environment_key_wins_and_a_note_says_so(self):
+    def test_the_saved_key_wins_over_an_old_environment_key(self):
+        """t82: a stale OPENROUTER_API_KEY in the Windows environment hid the key saved from the page (every request got 401)."""
         with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "from-the-environment-1"}):
+            self.assertEqual(settings.get()["key_source"], "env")
+            self.assertEqual(settings.voices.load_key(), "from-the-environment-1")
             r = settings.save({"key": KEY})
-            self.assertEqual(r["key_source"], "env")
-            self.assertTrue(r["note"])
+            self.assertEqual(r["key_source"], ".env")
+            self.assertFalse(r["note"])
+            self.assertEqual(settings.voices.load_key(), KEY)
 
     def test_config_keeps_other_keys_and_validates_the_folder(self):
         open(os.path.join(self.tmp, "kit-config.json"), "w").write(json.dumps({"name_pattern": "x", "match_slug": False}))

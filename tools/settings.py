@@ -31,24 +31,26 @@ def version():
 
 
 def key_source():
-    if os.environ.get("OPENROUTER_API_KEY", "").strip():
-        return "env"
-    return ".env" if voices.load_key() else ""
+    if voices.env_file_key():
+        return ".env"
+    return "env" if os.environ.get("OPENROUTER_API_KEY", "").strip() else ""
 
 
 def get():
     src = key_source()
     d = config().get("downloads")
     return dict(key_set=bool(src), key_source=src, watch=watch_enabled(), downloads=downloads_dir(),
-                downloads_custom=d.strip() if isinstance(d, str) else "", version=version())
+                downloads_custom=d.strip() if isinstance(d, str) else "", version=version(),
+                image_provider=config().get("image_provider") or "flow")
 
 
-def _set_key(key):
+def _set_key(key, env="OPENROUTER_API_KEY"):
     key = (key or "").strip().strip("\"'")
     if not re.fullmatch(r"[\x21-\x7e]{8,400}", key):
         raise ValueError("کلید درست به نظر نمی‌رسه (فقط حروف و عدد انگلیسی، بدون فاصله)")
     lines = open(ENV, encoding="utf-8").read().splitlines() if os.path.exists(ENV) else []
-    lines = [l for l in lines if not KEYLINE.match(l)] + ["OPENROUTER_API_KEY=" + key]
+    kl = re.compile(r"\s*%s\s*=" % re.escape(env))
+    lines = [l for l in lines if not kl.match(l)] + [env + "=" + key]
     write_lines(ENV, lines)
 
 
@@ -70,10 +72,21 @@ def save(d):
     environment variable hides the .env key)."""
     note = ""
     if "key" in d:
-        _set_key(str(d["key"]))
-        if os.environ.get("OPENROUTER_API_KEY", "").strip():
-            note = "یه متغیر محیطی OPENROUTER_API_KEY هم تنظیم شده و جلوتر از .env حساب می‌شه؛ برای اثر گرفتن حذفش کن."
-    patch = {}
+        svc = d.get("service")
+        if svc:
+            import imagegen
+            env = imagegen.key_envs().get(svc)
+            if not env:
+                raise ValueError("سرویس ناشناخته است")
+            _set_key(str(d["key"]), env)
+        else:
+            _set_key(str(d["key"]))
+    if "image_provider" in d:
+        import imagegen
+        if not isinstance(d["image_provider"], str) or d["image_provider"] not in imagegen.PROVIDERS:
+            raise ValueError("سرویس ناشناخته است")
+        patch_ip = d["image_provider"]
+    patch = {"image_provider": patch_ip} if "image_provider" in d else {}
     if "downloads" in d:
         p = str(d["downloads"] or "").strip()
         if p:
@@ -100,6 +113,7 @@ def test_key():
         r = voices._get("/key", key).get("data", {})
     except Exception as e:
         code = getattr(e, "code", None)
-        return dict(ok=False, message="کلید رد شد (HTTP %s)." % code if code else "اتصال برقرار نشد: %s" % str(e)[:80])
+        where = "فایل .env پروژه" if key_source() == ".env" else "متغیر محیطی OPENROUTER_API_KEY ویندوز"
+        return dict(ok=False, message="کلید رد شد (HTTP %s) · منبع: %s." % (code, where) if code else "اتصال برقرار نشد: %s" % str(e)[:80])
     left = r.get("limit_remaining")
     return dict(ok=True, message="کلید درسته" + (" · اعتبار باقی‌مانده: %s دلار" % round(left, 2) if isinstance(left, (int, float)) else ""))

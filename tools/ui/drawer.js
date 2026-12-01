@@ -8,8 +8,6 @@ import {
   esc,
   fa,
   fail,
-  matchFilter,
-  matchSearch,
   searchRowsHtml,
   SEARCH_FIELDS,
   toast
@@ -19,43 +17,34 @@ import {
   filt,
   reload
 } from './panels.js';
+import { curImg, show } from './player.js';
 import {
-  curImg,
-  go
-} from './player.js';
-import {
-  bringBack,
   pickVersion,
   showRestored
 } from './versions.js';
-import { sceneNo, timeHtml } from './render.js';
+import {
+  buildKeys,
+  keysClick
+} from './keys.js';
 import { openFlowPanel } from './flow_panel.js';
+import { openVoicesDialog } from './voicesdlg.js';
 import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
 import { buildBackups } from './backups.js';
-/* The paper drawer (menu): scene list, filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
+import { buildLook } from './look.js';
+import { inboxHtml, bindInbox } from './inbox.js';
+/* The paper drawer (menu): filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
 const PANELS = {
-  scenes: '#pScenes',
   filter: '#pFilter',
-  spk: '#spk',
-  refs: '#refs',
-  vers: '#pVers',
-  parch: '#pPArch',
-  backups: '#pBackups',
-  undo: '#pUndo',
-  batch: '#pBatch',
+  archive: '#pArchive',
   inbox: '#pInbox',
+  keys: '#pKeys',
   settings: '#pSettings',
   export: '#pExport',
   help: '#pHelp'
 };
 const ROWS = [
-  [
-    'scenes',
-    'list',
-    'فهرست صحنه‌ها'
-  ],
   [
     'filter',
     'sliders',
@@ -67,34 +56,9 @@ const ROWS = [
     'صداها و گوینده‌ها'
   ],
   [
-    'refs',
-    'file',
-    'رفرنس‌ها'
-  ],
-  [
-    'vers',
-    'calendar',
-    'نسخه‌ها و آرشیو'
-  ],
-  [
-    'parch',
     'archive',
-    'آرشیو تصویرها'
-  ],
-  [
-    'backups',
     'archive',
-    'نسخه‌های ذخیره'
-  ],
-  [
-    'undo',
-    'undo',
-    'برگردان آخرین تغییر'
-  ],
-  [
-    'batch',
-    'batch',
-    'کپی پرامپت‌های دسته'
+    'نسخه و آرشیو'
   ],
   [
     'inbox',
@@ -117,16 +81,21 @@ const ROWS = [
     'تنظیمات'
   ],
   [
+    'keys',
+    'key',
+    'سرویس‌ها و کلیدها'
+  ],
+  [
     'help',
     'help',
     'راهنما'
   ]
 ];
 const GROUPS = [
-  ['ناوبری و مرور', ['scenes', 'filter', 'vers', 'parch']],
-  ['تولید و رسانه', ['spk', 'refs', 'batch', 'inbox', 'flow']],
-  ['خروجی و تحویل', ['export']],
-  ['سیستم و راهنما', ['backups', 'undo', 'settings', 'help']]
+  ['ناوبری و مرور', ['filter', 'archive']],
+  ['تولید و رسانه', ['spk', 'inbox']],
+  ['ابزارها', ['flow', 'export']],
+  ['سیستم و راهنما', ['settings', 'keys', 'help']]
 ];
 const FILTERS = [
   [
@@ -199,7 +168,7 @@ function showPanel(name) {
   $$('.dpanel').forEach(p => p.hidden = true);
   $('#dmenu').hidden = !!name;
   $('#dback').hidden = !name;
-  const p = name && $(PANELS[name]);
+  const p = name && PANELS[name] && $(PANELS[name]);
   $('#dtitle').textContent = p ? p.dataset.title : 'منو';
   $('#drawer').classList.toggle('wide', !!(p && p.classList.contains('wide')));
   if (p) {
@@ -211,28 +180,15 @@ function showPanel(name) {
     f.focus({ preventScroll: true });
 }
 const imgs = () => S.BL.flatMap(b => b.images);
-/* ---- scene list */
-function buildScenes() {
-  const here = S.BL[S.cur] && $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
-  const on = S.P.scenes.filter(s => !s.off).map(sc => {
-    const el = document.querySelector(`section[data-scene="${ sc.id }"] .blk`), n = sc.blocks.reduce((a, b) => a + b.images.length, 0);
-    return `<button type="button" class="srow${ sc.id === here ? ' sel' : '' }" data-go="${ el ? el.id.slice(1) : 0 }"><span class="n">${ sc.id === 'scene-00' ? ic('image') : fa(sceneNo(sc)) }</span><span class="t">${ esc(sc.title) }${ timeHtml(sc) }</span><span class="c">${ fa(n) } تصویر</span></button>`;
-  });
-  const off = S.P.scenes.filter(s => s.off).map(sc => `<div class="srow off"><span class="n">–</span><span class="t">${ esc(sc.title) }</span><span class="c">کنار گذاشته شده</span><button type="button" class="quiet sm" data-son="${ sc.id }">برگردان</button></div>`);
-  $('#slist').innerHTML = on.join('') + (off.length ? '<h4>کنار گذاشته‌شده‌ها</h4>' + off.join('') : '');
-}
 /* ---- filter and search */
 function paintFilter() {
   if ($('#q') && $('#q').value !== S.q)
     $('#q').value = S.q;
   if (!S.q.trim())
     S.qf = '';
-  const all = imgs(), q = S.q;
-  const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: S.P.scenes.find(s => s.blocks.includes(b)) })));
-  const inq = t => !q || matchSearch(t, q, S.qf);
-  const count = k => tg.filter(t => t.m && (k === 'all' || matchFilter(t.m, k)) && inq(t)).length;
+  const q = S.q;
   const h = searchRowsHtml(q);
-  $('#fopts').innerHTML = h + '<h4>وضعیت</h4>' + FILTERS.map(([k, t]) => `<button type="button" class="opt${ S.filter === k ? ' sel' : '' }" data-filter="${ k }" aria-pressed="${ S.filter === k }"><span>${ t }</span><span class="c">${ fa(count(k)) }</span></button>`).join('');
+  $('#fopts').innerHTML = h;
 }
 /* ---- versions and archive of the picture on show */
 function buildVers() {
@@ -242,7 +198,34 @@ function buildVers() {
     return;
   }
   const {m} = c;
-  P.innerHTML = `<p class="muted"><bdi dir="ltr">${ m.id }</bdi> · ایستادن روی یک نسخه یعنی تأیید آن؛ هیچ فایلی پاک نمی‌شه.</p>` + (m.versions.length ? m.versions.map((v, i) => `<div class="vrow2${ i === m.vi ? ' sel' : '' }"><img class="thumb" src="${ esc(v.src) }" alt=""><span class="vt">نسخهٔ ${ fa(i + 1) }${ v.q ? ' · <bdi dir="ltr">' + esc(v.q) + '</bdi>' : '' }${ m.picked && v.id === m.picked ? ' · تأیید شده' : '' }</span><button type="button" class="quiet sm" data-vpick="${ i }">نمایش و تأیید</button><button type="button" class="quiet sm" data-varch="${ esc(v.name) }" title="فایل پاک نمی‌شه">آرشیو</button></div>`).join('') : '<p class="muted">هنوز تصویری ساخته نشده.</p>') + (m.archived.length ? '<h4>آرشیو</h4>' + m.archived.map(a => `<div class="vrow2"><img class="thumb" src="${ esc(a.src) }" alt=""><span class="vt"><bdi dir="ltr">${ esc(a.name) }</bdi></span><button type="button" class="quiet sm" data-irestore="${ esc(a.name) }">برگردان</button></div>`).join('') : '');
+  P.innerHTML = `<p class="muted"><bdi dir="ltr">${ m.id }</bdi> · ایستادن روی یک نسخه یعنی تأیید آن؛ هیچ فایلی پاک نمی‌شه.</p>` + (m.versions.length ? m.versions.map((v, i) => `<div class="vrow2${ i === m.vi ? ' sel' : '' }"><img class="thumb" src="${ esc(v.src) }" alt=""><span class="vt">نسخهٔ ${ fa(i + 1) }${ v.q ? ' · <bdi dir="ltr">' + esc(v.q) + '</bdi>' : '' }${ m.picked && v.id === m.picked ? ' · تأیید شده' : '' }</span><button type="button" class="quiet sm" data-help="vpick" data-vpick="${ i }">نمایش و تأیید</button><button type="button" class="quiet sm" data-help="varch" data-varch="${ esc(v.name) }" title="فایل پاک نمی‌شه">آرشیو</button></div>`).join('') : '<p class="muted">هنوز تصویری ساخته نشده.</p>') + (m.archived.length ? '<h4>آرشیو</h4>' + m.archived.map(a => `<div class="vrow2"><img class="thumb" src="${ esc(a.src) }" alt=""><span class="vt"><bdi dir="ltr">${ esc(a.name) }</bdi></span><button type="button" class="quiet sm" data-irestore="${ esc(a.name) }">برگردان</button></div>`).join('') : '');
+}
+/* ---- archive: all version/archive/undo blocks in one panel */
+function buildSOff() {
+  const off = S.P.scenes.filter(sc => sc.off);
+  $('#pSOff').innerHTML = off.length ? off.map(sc => `<div class="vrow2"><span class="vt">${ esc(sc.title || sc.id) }</span><button type="button" class="quiet sm" data-help="soffback" data-soffback="${ esc(sc.id) }">برگردان</button></div>`).join('') : '<p class="muted">صحنه‌ای کنار گذاشته نشده.</p>';
+}
+function buildArchive() {
+  buildBackups();
+  buildPicArchive();
+  buildUndo();
+  buildVers();
+  buildSOff();
+}
+async function bringBack(sid) {
+  try {
+    await api('/api/sceneoff', {
+      scene: sid,
+      off: false
+    });
+    await reload();
+    closeDrawer();
+    const el = document.querySelector(`section[data-scene="${ sid }"] .blk`);
+    if (el)
+      show(+el.id.slice(1));
+  } catch (e) {
+    fail(e);
+  }
 }
 /* ---- undo */
 function buildUndo() {
@@ -293,17 +276,7 @@ export async function redo(force) {
     }
   }
 }
-/* ---- batch prompts */
-function buildBatch() {
-  const isRefs = S.book === 'refs';
-  const notice = isRefs ? `<p class="muted" style="color:var(--accent,#b55a42);margin-bottom:8px">توجه: دسته‌ها مربوط به تصویرهای داستان (story.txt) هستند.</p>` : '';
-  const by = new Map();
-  imgs().forEach(m => {
-    if (m.batch)
-      by.set(m.batch, (by.get(m.batch) || 0) + 1);
-  });
-  $('#pBatch').innerHTML = notice + (by.size ? `<p class="muted">پرامپت‌های یک دسته (۱۰ تصویر) با خط رفرنس و اسم خروجی، یک‌جا کپی می‌شن.</p>` + [...by].sort().map(([b, n]) => `<button type="button" class="opt" data-batch="${ b }"><span>دستهٔ <bdi dir="ltr">${ b }</bdi></span><span class="c">${ fa(n) } تصویر</span></button>`).join('') + '<div id="bmsg" class="muted" role="status"></div>' : '<p class="muted">تصویری توی پروژه نیست.</p>');
-}
+/* ---- batch prompts (copied from the gallery's batch buttons) */
 export async function copyBatch(b) {
   try {
     const j = await (await fetch('/api/batch?b=' + encodeURIComponent(b))).json();
@@ -315,8 +288,6 @@ export async function copyBatch(b) {
     }
     await copyText(j.text);
     toast(`${ fa(j.ids.length) } پرامپت دستهٔ ${ b } کپی شد`);
-    if ($('#bmsg'))
-      $('#bmsg').innerHTML = j.missing.length ? 'بدون پرامپت یا فایل رفرنس: <bdi dir="ltr">' + j.missing.map(esc).join('، ') + '</bdi>' : '';
   } catch (e) {
     fail(e);
   }
@@ -325,12 +296,13 @@ export async function copyBatch(b) {
 function buildInbox() {
   const P = S.P, sz = n => n > 1048576 ? fa((n / 1048576).toFixed(1)) + ' MB' : fa(Math.max(1, Math.round(n / 1024))) + ' KB';
   const t = P.triage || [], i = P.inbox || [], m = P.imports || [];
-  $('#pInbox').innerHTML = !t.length && !i.length && !m.length ? '<p class="muted">فایل تازه‌ای نیامده. فایل‌های متفرقه رو بریز توی پوشهٔ <bdi dir="ltr">inbox/</bdi> تا هوش مصنوعی مرتبشون کنه.</p>' : (t.length ? `<h4>نیاز به مرتب‌سازی (اسم رفرنس نیستن)</h4><ul data-triage="1">${ t.map(x => `<li><bdi dir="ltr">${ esc(x.src) }</bdi></li>`).join('') }</ul>` : '') + (i.length ? `<h4>inbox/ (${ fa(i.length) })</h4><ul data-inbox="1">${ i.map(f => `<li><bdi dir="ltr">${ esc(f.name) }</bdi> <small>${ esc(f.kind) } · ${ sz(f.size) }</small></li>`).join('') }</ul>` : '') + (m.length ? `<h4>آخرین ورودی‌ها</h4><ul data-imports="1">${ m.map(x => `<li><bdi dir="ltr">${ esc(x.time) } → ${ esc(x.to) }</bdi></li>`).join('') }</ul>` : '');
+  $('#pInbox').innerHTML = !t.length && !i.length && !m.length ? '<p class="muted">فایل تازه‌ای نیامده. فایل‌های متفرقه رو بریز توی پوشهٔ <bdi dir="ltr">inbox/</bdi> تا هوش مصنوعی مرتبشون کنه.</p>' : (t.length ? `<h4>نیاز به مرتب‌سازی (اسم رفرنس نیستن)</h4><ul data-triage="1">${ t.map(x => `<li><bdi dir="ltr">${ esc(x.src) }</bdi></li>`).join('') }</ul>` : '') + inboxHtml(i, sz) + (m.length ? `<h4>آخرین ورودی‌ها</h4><ul data-imports="1">${ m.map(x => `<li><bdi dir="ltr">${ esc(x.time) } → ${ esc(x.to) }</bdi></li>`).join('') }</ul>` : '');
+  bindInbox($('#pInbox'));
 }
 /* ---- settings: one row per service (its key is written to .env and never shown again), the Downloads watcher */
 async function buildSettings() {
   const P = $('#pSettings');
-  if (P.querySelector('#skey') && P.querySelector('#skey').value)
+  if (P.querySelector('#sdl') && P.querySelector('#sdl').value)
     return;
   let s;
   try {
@@ -339,16 +311,7 @@ async function buildSettings() {
     P.innerHTML = '<p class="muted">تنظیمات خونده نشد.</p>';
     return;
   }
-  const src = { env: 'از متغیر محیطی', '.env': 'از فایل <bdi dir="ltr">.env</bdi>' }[s.key_source] || '';
-  P.innerHTML = `<h4>سرویس‌ها</h4>
-    <div class="svc">
-      <div class="srow"><span class="st"><b>OpenRouter</b><small class="muted">ساخت صدا${ s.key_set ? ' · ' + src : '' }</small></span><span class="tag${ s.key_set ? ' ok' : '' }" id="skst" role="status">${ s.key_set ? 'تنظیم شده' : 'تنظیم نشده' }</span><button type="button" class="outline" data-sset="keyopen">${ s.key_set ? 'تغییر' : 'افزودن کلید' }</button></div>
-      <div id="skeybox" hidden>
-        <input id="skey" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…" aria-label="کلید API">
-        <div class="srow"><button type="button" class="outline" data-sset="key">ذخیره</button><button type="button" class="quiet" data-sset="keyclose">انصراف</button>${ s.key_set ? '<button type="button" class="quiet" data-sset="test">تست کلید</button>' : '' }<a class="muted" href="https://openrouter.ai/keys" target="_blank" rel="noopener">گرفتن کلید</a></div>
-      </div>
-    </div>
-    <p class="muted">کلید فقط توی فایل <bdi dir="ltr">.env</bdi> کنار پروژه ذخیره می‌شه (توی گیت نمی‌ره) و دوباره نشون داده نمی‌شه. سرویس تازه‌ای که اضافه بشه همین‌جا یه ردیف می‌گیره.</p>
+  P.innerHTML = `<div id="look"></div><p class="muted">کلیدهای سرویس صدا و تصویر توی «سرویس‌ها و کلیدها» است.</p>
     <h4>دانلودها</h4>
     <label class="srow"><input type="checkbox" id="swatch"${ s.watch ? ' checked' : '' }> <span>فایل‌های Flow که مال این پروژه‌ان از پوشهٔ دانلود خودکار برن توی پوشهٔ درست</span></label>
     <div class="srow"><span class="st"><small class="muted">پوشه</small><bdi dir="ltr">${ esc(s.downloads) }</bdi></span><button type="button" class="outline" data-sset="dlopen">تغییر</button></div>
@@ -356,34 +319,18 @@ async function buildSettings() {
       <input id="sdl" type="text" dir="ltr" autocomplete="off" spellcheck="false" value="${ esc(s.downloads_custom) }" placeholder="${ esc(s.downloads) }" aria-label="پوشهٔ دانلود">
       <div class="srow"><button type="button" class="outline" data-sset="dl">ذخیره</button><button type="button" class="quiet" data-sset="dlclose">انصراف</button><small class="muted">خالی = پوشهٔ Downloads کاربر</small></div>
     </div>`;
+  buildLook($('#look'));
   $('#swatch').onchange = e => settingsClick('watch', e.target.checked);
 }
 async function settingsClick(act, on) {
-  const st = $('#skst');
+  if (act.startsWith('key') || act.startsWith('svc') || act === 'test')
+    return keysClick(act);
   try {
-    if (act === 'keyopen') {
-      $('#skeybox').hidden = false;
-      $('#skey').focus();
-    } else if (act === 'keyclose') {
-      $('#skey').value = '';
-      $('#skeybox').hidden = true;
-    } else if (act === 'dlopen') {
+    if (act === 'dlopen') {
       $('#sdlbox').hidden = false;
       $('#sdl').focus();
     } else if (act === 'dlclose') {
       $('#sdlbox').hidden = true;
-    } else if (act === 'key') {
-      const k = $('#skey').value.trim();
-      if (!k)
-        return toast('اول کلید رو بنویس');
-      const r = await api('/api/settings', { key: k });
-      $('#skey').value = '';
-      toast('کلید ذخیره شد' + (r.note ? ' · ' + r.note : ''));
-      await buildSettings();
-    } else if (act === 'test') {
-      st.textContent = 'در حال تست…';
-      const r = await api('/api/settings/testkey', {});
-      st.textContent = (r.ok ? 'درسته: ' : 'ناموفق: ') + r.message;
     } else if (act === 'dl') {
       await api('/api/settings', { downloads: $('#sdl').value.trim() });
       toast('ذخیره شد');
@@ -517,14 +464,10 @@ async function buildHelp() {
 }
 function build(name) {
   ({
-    scenes: buildScenes,
     filter: paintFilter,
-    vers: buildVers,
-    parch: buildPicArchive,
-    backups: buildBackups,
-    undo: buildUndo,
-    batch: buildBatch,
+    archive: buildArchive,
     inbox: buildInbox,
+    keys: buildKeys,
     settings: buildSettings,
     export: buildExport,
     help: buildHelp
@@ -534,10 +477,6 @@ function build(name) {
 export function drawerRefresh() {
   const P = S.P, trail = {
       filter: S.filter !== 'all' || S.q ? 'فعال' : '',
-      refs: P.refs.length ? fa(P.refs.length) : '',
-      parch: (P.parchive || []).length ? fa(P.parchive.length) : '',
-      backups: (P.backups || []).length ? fa(P.backups.length) : '',
-      undo: (P.history || []).length ? fa(P.history.length) : '',
       inbox: ((P.inbox || []).length + (P.triage || []).length) ? fa((P.inbox || []).length + (P.triage || []).length) : ''
     };
   const bu = $('#bUndo');
@@ -553,7 +492,6 @@ export function drawerRefresh() {
 }
 export function boot_drawer() {
   $$('[data-ic]').forEach(el => el.innerHTML = ic(el.dataset.ic));
-  $('#pScenes').innerHTML = '<p id="info" class="muted"></p><div id="slist"></div>';
   $('#pFilter').innerHTML = '<input id="q" type="search" placeholder="جست‌وجو در دیالوگ، ترجمه، یادداشت، پرامپت، ادیت، گوینده و صحنه…" autocomplete="off"><div id="fopts"></div>';
   $('#menuBtn').onclick = () => drawerOpen() ? closeDrawer() : openDrawer();
   $('#dsearch').onclick = () => {
@@ -580,17 +518,12 @@ export function boot_drawer() {
         openFlowPanel();
         return;
       }
+      if (d.panel === 'spk') {
+        closeDrawer();
+        openVoicesDialog();
+        return;
+      }
       showPanel(d.panel);
-      drawerRefresh();
-    } else if (d.go !== undefined) {
-      closeDrawer();
-      go(+d.go);
-    } else if (d.son)
-      bringBack(d.son);
-    else if (d.filter) {
-      S.filter = d.filter;
-      filt(true);
-      paintFilter();
       drawerRefresh();
     } else if (d.qf !== undefined) {
       S.qf = d.qf;
@@ -628,6 +561,8 @@ export function boot_drawer() {
       t.textContent = open ? 'کمتر' : 'توضیح بیشتر';
       t.setAttribute('aria-expanded', String(open));
     }
+    else if (d.soffback)
+      bringBack(d.soffback);
     else if (d.undo)
       undo(false);
     else if (d.redo)

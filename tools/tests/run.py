@@ -65,7 +65,7 @@ class Proj:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
         self.url = "http://127.0.0.1:%d" % self.port
-        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1")
+        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1")
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "tools", "serve.py")], cwd=self.root, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(50):
@@ -158,7 +158,9 @@ def en(page, on=True):
 
 
 def drawer(page, panel=None):
-    """Open the paper drawer (and one of its panels)."""
+    """Open the paper drawer (and one of its panels; «spk» is the voices dialog)."""
+    if panel == "spk":
+        return voices_dlg(page)
     if not page.evaluate("document.body.classList.contains('dopen')"):
         page.click("#menuBtn")
     if panel:
@@ -166,6 +168,29 @@ def drawer(page, panel=None):
             page.click("#dback")
         page.click("#dmenu [data-panel=%s]" % panel)
         page.wait_for_selector("#drawer .dpanel:not([hidden])")
+
+
+def voices_dlg(page, tab=None):
+    """Open the voices dialog (through the menu if needed) and optionally one of its tabs."""
+    if not page.is_visible("dialog.vdlg[open]"):
+        if not page.evaluate("document.body.classList.contains('dopen')"):
+            page.click("#menuBtn")
+        if page.is_visible("#dback"):
+            page.click("#dback")
+        page.click("#dmenu [data-panel=spk]")
+        page.wait_for_selector("dialog.vdlg[open]")
+    if tab:
+        page.click("[data-vtab=%s]" % tab)
+        page.wait_for_selector('.vpane[data-pane=%s]:not([hidden])' % tab)
+
+
+def close_vdlg(page):
+    page.keyboard.press("Escape")
+    page.wait_for_selector("dialog.vdlg", state="detached")
+
+
+def _unk_idx(page):
+    return page.evaluate("[...document.querySelectorAll('dialog.vdlg .vcard select[data-st]')].findIndex(s => s.value === 'عصبانی')")
 
 
 def undrawer(page):
@@ -253,6 +278,7 @@ def baseline(name, text):
 
 def open_page(browser, proj, errors, wait_ready=True):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900}, locale="fa-IR")
+    ctx.add_init_script("try { localStorage.getItem('showEN') === null && localStorage.setItem('showEN', '0') } catch (e) {}")  # the older tests start in Persian; en_on_by_default checks the real default
     page = ctx.new_page()
     page.on("pageerror", lambda e: errors.append("pageerror: %s" % e))
     page.on("console", lambda m: errors.append("console.error: %s" % m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
@@ -268,6 +294,13 @@ def open_page(browser, proj, errors, wait_ready=True):
 
 
 # ---------------------------------------------------------------- the tests: every one gets (proj, page)
+@test
+def page_title_has_project_name(proj, page):
+    """The tab title carries the project folder name."""
+    page.wait_for_function("document.title.indexOf('بازبینی') > 0 && document.title.indexOf('·') > 0")
+    assert page.title() == os.path.basename(proj.root) + " · بازبینی", page.title()
+
+
 @test
 def load_and_snapshot(proj, page):
     """The page loads, shows ONE picture at a time (all blocks are in the page, one is on show), and what it draws is exactly what the known-good version drew."""
@@ -287,11 +320,9 @@ def load_and_snapshot(proj, page):
     baseline("footer.html", norm(page.inner_html("#foot")))
     drawer(page)
     baseline("drawer-menu.html", norm(page.inner_html("#dmenu")))
-    drawer(page, "refs")
-    baseline("refs.html", norm(page.inner_html("#refs")))
-    drawer(page, "spk")
-    baseline("speakers.html", norm(page.inner_html("#spk")))
-    undrawer(page)
+    voices_dlg(page)
+    baseline("speakers.html", norm(page.inner_html("dialog.vdlg")))
+    close_vdlg(page)
     code, data = proj.api("/api/project")
     data.pop("time", None)
     data["tts"].pop("updated", None)  # file time of voice-config.json
@@ -299,13 +330,73 @@ def load_and_snapshot(proj, page):
     baseline("project.json", json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
 
 
+def typein(page, text):
+    """In-place editing: the clicked element is the editor - select its text and type over it."""
+    page.wait_for_selector(".v.editing")
+    page.keyboard.press("Control+A")
+    page.keyboard.type(text)
+
+
+@test
+def inline_edit_same_look(proj, page):
+    atb(page, 1)
+    sel = "#b1 .it.sp .fa .v >> nth=0"
+    js = "e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontFamily, c.fontSize, c.color, c.backgroundColor, r.height] }"
+    page.mouse.move(0, 0)
+    before = page.eval_on_selector(sel, js)
+    page.click(sel)
+    page.wait_for_selector(".v.editing")
+    page.mouse.move(0, 0)
+    after = page.eval_on_selector(sel, js)
+    assert before[:4] == after[:4] and abs(before[4] - after[4]) <= 2, (before, after)
+    assert page.eval_on_selector(sel, "e => e.isContentEditable")
+    page.keyboard.press("Control+A")
+    page.keyboard.type("متن درجا")
+    page.locator("h1, body").first.click(position={"x": 2, "y": 2})
+    proj.wait("scenario/story.txt", "| متن درجا")
+    settle(page)
+    before = proj.story()
+    page.click(sel)
+    typein(page, "ذخیره نشود")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    assert proj.story() == before and page.locator(".v.editing").count() == 0
+    assert "متن درجا" in page.inner_text(sel)
+
+
+@test
+def inline_paste_plain(proj, page):
+    atb(page, 1)
+    page.click("#b1 .it.sp .fa .v >> nth=0")
+    page.wait_for_selector(".v.editing")
+    page.keyboard.press("Control+A")
+    page.evaluate("""() => { const d = new DataTransfer(); d.setData('text/html', '<b style="color:red">درشت</b>'); d.setData('text/plain', 'ساده');
+      document.querySelector('.v.editing').dispatchEvent(new ClipboardEvent('paste', {clipboardData: d, bubbles: true, cancelable: true})); }""")
+    assert page.inner_text(".v.editing") == "ساده"
+    assert page.locator(".v.editing b").count() == 0
+    page.keyboard.press("Escape")
+
+
+@test
+def inline_speaker_tab_completes(proj, page):
+    atb(page, 1)
+    name = page.eval_on_selector("#b1 .it.sp .nm >> nth=0", "e => e.dataset.old")
+    page.click("#b1 .it.sp .nm >> nth=0")
+    page.wait_for_selector(".v.editing")
+    page.keyboard.press("Control+A")
+    page.keyboard.type(name[:1])
+    page.keyboard.press("Tab")
+    assert page.inner_text(".v.editing").startswith(name[:1])
+    page.keyboard.press("Escape")
+
+
 @test
 def edit_dialogue(proj, page):
     atb(page, 3)
     assert "voice-stale" not in proj.story().split("=== scene-02")[1]
     page.click("#b3 .it.sp .fa .v >> nth=0")
-    page.fill(".ie.say textarea", "متن تازهٔ راوی")
-    page.press(".ie.say textarea", "Enter")
+    typein(page, "متن تازهٔ راوی")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "say: راوی (آهسته) | متن تازهٔ راوی")
     assert "voice-stale: fa" in proj.story().split("=== scene-02")[1]  # a changed line makes that scene's voice out of date
     page.wait_for_selector("text=متن تازهٔ راوی")
@@ -316,23 +407,23 @@ def edit_cancel_with_escape(proj, page):
     atb(page, 1)
     before = proj.story()
     page.click("#b1 .it.sp .fa .v >> nth=0")
-    page.fill(".ie.say textarea", "چیزی که نباید ذخیره شود")
-    page.press(".ie.say textarea", "Escape")
+    typein(page, "چیزی که نباید ذخیره شود")
+    page.keyboard.press("Escape")
     page.wait_for_timeout(300)
-    assert proj.story() == before and page.locator(".ie.say").count() == 0
+    assert proj.story() == before and page.locator(".v.editing").count() == 0
 
 
 @test
 def edit_env_and_act(proj, page):
     atb(page, 1)
     page.click(".blk.on .env .v >> nth=0")
-    page.fill(".ie textarea", "محیط تازه")
-    page.press(".ie textarea", "Enter")
+    typein(page, "محیط تازه")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "env: محیط تازه")
     settle(page)
     page.click(".blk.on .it.act .v >> nth=0")
-    page.fill(".ie textarea", "توضیح تازه")
-    page.press(".ie textarea", "Enter")
+    typein(page, "توضیح تازه")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "act: توضیح تازه")
 
 
@@ -437,8 +528,9 @@ def add_translation(proj, page):
 def change_speaker_and_tone(proj, page):
     atb(page, 1)
     page.click("#b1 .it.sp .nm >> nth=0")
-    page.fill(".ie.say input.tn", "آهسته")
-    page.press(".ie.say textarea", "Enter")
+    page.click("#b1 .it.sp .tn >> nth=0")
+    typein(page, "آهسته")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "say: راوی (آهسته) | این علیه.")
 
 
@@ -446,11 +538,11 @@ def change_speaker_and_tone(proj, page):
 def unknown_tone_is_flagged(proj, page):
     page.wait_for_selector(".msg.tonewarn")
     assert page.locator(".msg.tonewarn").count() == 1 and "عصبانی" in page.inner_text(".msg.tonewarn")
-    drawer(page, "spk")
-    assert page.locator("#spk input.unk").count() == 1
-    page.wait_for_selector('#spk [data-st="2"]')
-    page.fill('#spk [data-st="2"]', "آهسته")
-    page.locator('#spk [data-st="2"]').blur()  # the page saves on «change», which fires when the field loses focus
+    voices_dlg(page, "spk")
+    page.wait_for_selector("dialog.vdlg select[data-st]")
+    i = _unk_idx(page)
+    assert i >= 0
+    page.locator("dialog.vdlg select[data-st]").nth(i).select_option("آهسته")
     proj.wait("scenario/story.txt", "| aura-2-thalia-en | آهسته")
     page.wait_for_function("!document.querySelector('.msg.tonewarn')")
 
@@ -554,31 +646,17 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 14 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 9 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
-    assert labels[:3] == ["فهرست صحنه‌ها", "فیلتر و جست‌وجو", "نسخه‌ها و آرشیو"] and "کپی پرامپت‌های دسته" in labels
-    drawer(page, "refs")
-    assert page.locator("#refs .card").count() == 1 and page.is_visible("#dback") and page.is_hidden("#dmenu")
-    page.click("#refs [data-img] >> nth=0")  # jump to a picture that uses the reference: the drawer closes
-    page.wait_for_function("!document.body.classList.contains('dopen')")
-    assert page.locator(".blk.on figure.shot").count() == 1
-    drawer(page, "scenes")
-    assert page.locator("#slist .srow").count() == 3 and page.locator("#slist .srow.sel").count() == 1
-    page.click("#slist .srow >> nth=2")
-    page.wait_for_function("!document.body.classList.contains('dopen')")
-    assert page.get_attribute(".blk.on", "data-bid") == "IMG003"
+    assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" not in labels
     drawer(page, "filter")
-    page.click("[data-filter=ok]")
-    page.wait_for_timeout(200)
-    assert page.locator("figure.shot:not(.hide)").count() == 1 and page.get_attribute(".blk.on", "data-bid") == "IMG001"  # the page moves to a picture the filter lets through
-    assert page.inner_text("#pos").strip() == "۱ / ۱" and page.is_disabled("#navNext")
-    page.click("[data-filter=all]")
+    assert page.locator("#fopts [data-filter]").count() == 0
     page.fill("#q", "قهوه")  # search in the lines, speakers and notes
     page.wait_for_timeout(200)
     assert page.locator(".blk:not(.hide)").count() == 1 and page.get_attribute(".blk.on", "data-bid") == "IMG001"
     assert page.locator("#fopts [data-qf]").count() >= 2
     assert any(ch in page.inner_text("#fopts [data-qf]:has-text('دیالوگ فارسی'), #fopts [data-qf]:has-text('توضیح تصویر')") for ch in "۱۲۳۴۵۶۷۸۹")
-    assert page.locator("#fopts h4:text-is('وضعیت')").count() == 1
+    assert page.locator("#fopts h4:text-is('وضعیت')").count() == 0
     page.fill("#q", "picture 2")
     page.wait_for_timeout(200)
     assert page.locator("#fopts [data-qf=prompt]").count() == 1 and page.locator(".blk:not(.hide)").count() >= 1
@@ -589,10 +667,10 @@ def drawer_panels_filter_search_jump(proj, page):
     assert page.locator(".blk:not(.hide)").count() == 4
     page.click("#dback")
     page.click("[data-panel=spk]")
-    assert page.locator("#spk .spcard").count() == 3
-    page.click("#dback")
-    page.click("#dclose")
+    page.wait_for_selector("dialog.vdlg[open]")
+    assert page.locator('dialog.vdlg .vpane[data-pane=spk] .vcard').count() >= 3
     assert not page.evaluate("document.body.classList.contains('dopen')")
+    close_vdlg(page)
     drawer(page)
     page.mouse.click(100, 400)  # the dimmed page
     page.wait_for_function("!document.body.classList.contains('dopen')")
@@ -685,8 +763,8 @@ def model_and_voice_pickers(proj, page):
     ids = [m["id"] for m in data["tts"]["catalog"]]
     assert ids == sorted(ids) and "deepgram/aura-2" in ids and len(data["tts"]["tones"]) >= 10
     assert page.locator("[data-scm]").count() == 0, "the per-scene model picker was removed"
-    drawer(page, "spk")
-    page.select_option("[data-dm]", "google/gemini-2.5-flash-tts")
+    voices_dlg(page, "key")
+    page.select_option("dialog.vdlg .vpane[data-pane=key] [data-dm]", "google/gemini-2.5-flash-tts")
     proj.wait("scenario/story.txt", "tts-model: google/gemini-2.5-flash-tts")
     assert (proj.root and os.path.exists(os.path.join(proj.root, "voices", "voice-config.json")))
 
@@ -717,6 +795,26 @@ def server_hides_secrets_and_rejects_junk(proj, page):
     assert proj.api("/api/nothing", {})[0] == 400
     assert proj.api("/api/speaker", {"name": "x|y"})[0] == 400
     assert proj.api("/api/speaker", {"name": "ok", "voice": "bad voice!"})[0] == 400
+
+
+@test
+def server_rejects_foreign_host_and_bad_length(proj, page):
+    import http.client
+    def req(method, path, headers):
+        c = http.client.HTTPConnection("127.0.0.1", proj.port, timeout=10)
+        c.putrequest(method, path, skip_host=True)
+        for k, v in headers.items():
+            c.putheader(k, v)
+        c.endheaders()
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, data
+    assert req("GET", "/api/project", {"Host": "evil.example"})[0] == 403
+    assert req("GET", "/api/project", {"Host": "localhost:%d" % proj.port})[0] == 200
+    st, data = req("POST", "/api/undo", {"Host": "127.0.0.1:%d" % proj.port, "Content-Length": "abc"})
+    assert st == 400 and "error" in json.loads(data)
+    assert page.locator("figure.shot").count() > 0
 
 
 @test
@@ -835,7 +933,7 @@ def voice_files_per_model(proj, page):
 
 @test
 def scene_off_and_back(proj, page):
-    """A scene set aside keeps its text, pictures and audio; it just leaves the final order (off: yes). Bringing it back is in the scene list of the drawer."""
+    """A scene set aside keeps its text, pictures and audio; it just leaves the final order (off: yes). Bringing it back is in «نسخه و آرشیو» of the drawer."""
     before = proj.story()
     at(page, "IMG003")
     smore(page)
@@ -846,11 +944,9 @@ def scene_off_and_back(proj, page):
     page.wait_for_function("document.querySelectorAll('section[data-scene=scene-02]').length===0")
     assert page.locator("section[data-scene=scene-02] .blk").count() == 0
     assert page.get_attribute(".blk.on", "data-bid") == "IMG002", "the page moves to the picture before"
-    drawer(page, "scenes")
-    assert page.locator("#slist .srow:not(.off)").count() == 2  # the set-aside scene is not in the playlist ...
-    assert page.locator("#slist .srow.off [data-son]").count() == 1  # ... but it is listed, with a way back
     assert proj.api("/api/project")[1]["scenes"][2]["off"] is True
-    page.click("#slist .srow.off [data-son]")
+    drawer(page, "archive")  # bring it back from «صحنه‌های کنار گذاشته» in «نسخه و آرشیو»
+    page.click('#pSOff [data-soffback="scene-02"]')
     proj.wait("scenario/story.txt", "off: yes", absent=True)
     assert proj.story() == before, "setting aside and bringing back must leave the file exactly as it was"
     page.wait_for_function("document.querySelector('.blk.on').dataset.bid==='IMG003'")
@@ -875,7 +971,7 @@ def picture_set_aside(proj, page):
     page.click("#aside")
     proj.wait_in("[IMG003]", "off: yes")
     settle(page)
-    drawer(page, "undo")
+    drawer(page, "archive")
     assert page.locator("#pUndo .hist li").count() >= 1 and "تصویر" in page.inner_text("#pUndo .hist")
     page.click("#pUndo [data-undo]")
     undrawer(page)
@@ -1008,6 +1104,22 @@ def version_hint_explains_approve(proj, page):
     assert page.locator(".blk.on .vhint").first.is_visible()
     assert "تأیید" in page.inner_text(".blk.on .vhint")
     assert page.locator("figure.shot .vhint").count() == page.locator("figure.shot .va.l").count()
+
+
+@test
+def right_click_opens_picture_menu(proj, page):
+    """Right-click on a picture opens its ⋯ menu (also from a gallery tile); on a line the browser menu stays."""
+    at(page, "IMG001")
+    page.click(".blk.on figure.shot .frame", button="right")
+    page.wait_for_selector(".blk.on figure.shot .pop.menu:not([hidden])")
+    assert "کپی شناسه" in page.inner_text(".blk.on figure.shot .pop.menu")
+    page.keyboard.press("Escape")
+    if page.query_selector(".blk.on .it"):
+        assert not page.evaluate("() => { const ev = new MouseEvent('contextmenu', {bubbles: true, cancelable: true}); document.querySelector('.blk.on .it').dispatchEvent(ev); return ev.defaultPrevented }")
+    page.evaluate("() => { location.hash = 'gallery' }")
+    page.wait_for_selector('#ggrid .tile[data-id="IMG002"]')
+    page.click('#ggrid .tile[data-id="IMG002"]', button="right")
+    page.wait_for_selector('.blk.on[data-bid="IMG002"] figure.shot .pop.menu:not([hidden])')
 
 
 @test
@@ -1265,7 +1377,7 @@ def picture_archive_and_back(proj, page):
     page.wait_for_selector(f + " [data-vn]")
     assert os.path.exists(os.path.join(proj.root, "images", "scenes", "IMG001_start_a1b2c3.png"))
     page.click("dialog.archdlg [data-ar=close]")
-    drawer(page, "vers")  # the drawer's versions panel can still show and approve a version
+    drawer(page, "archive")  # the drawer's versions panel can still show and approve a version
     page.wait_for_selector("#pVers [data-vpick]")
     assert page.locator("#pVers [data-irestore]").count() == 0
     page.click("#pVers [data-vpick='0']")  # the panel can also show and approve a version
@@ -1393,7 +1505,7 @@ def old_project_keeps_its_voices_and_images_apart(proj, page):
     assert page.locator("section[data-scene=scene-02] .blk.noimg .it.act").count() == 1  # the line above the first picture is still shown
     assert "before the first [IMG]" in json.dumps(proj.api("/api/project")[1]["scenes"][2]["warnings"], ensure_ascii=False)
     assert page.locator("#b2 .it.sp.vstale").count() == 2 and page.locator("#b3 .it.sp.vstale").count() == 1  # the old scene-level flag reaches every line
-    assert page.locator("section[data-scene=scene-01] [data-regen]").count() == 2  # one under each block that has a line out of date
+    assert page.locator("section[data-scene=scene-01] [data-regen]").count() == 0  # the scene voice button is gone (the selection bar makes voices)
     if shutil.which("ffmpeg"):
         items = {i["id"]: i for b in proj.api("/api/project")[1]["scenes"][1]["blocks"] for i in b["items"] if i["k"] == "say"}
         assert list(items) == ["IMG001_1", "IMG001_2", "L001"]
@@ -1409,8 +1521,8 @@ def editing_in_a_shared_block_is_per_picture_and_per_line(proj, page):
     page.on("request", lambda r: sent.append(r.post_data) if r.url.endswith("/api/line") else None)
     atb(page, 2)
     page.click("#b2 .it.sp .fa .v >> nth=0")
-    page.fill(".ie.say textarea", "متن تازهٔ بلوک مشترک")
-    page.press(".ie.say textarea", "Enter")
+    typein(page, "متن تازهٔ بلوک مشترک")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "say: راوی | متن تازهٔ بلوک مشترک")
     assert sent and '"image":"IMG002"' in sent[0] and '"scene"' not in sent[0], sent
     st = proj.story()
@@ -1771,13 +1883,7 @@ def intake_inbox_imports_batch(proj, page):
     page.wait_for_selector(".blk.on")
     drawer(page, "inbox")
     assert page.locator("#pInbox ul[data-inbox] li").count() == 1 and page.locator("#pInbox ul[data-triage] li").count() == 1 and page.locator("#pInbox ul[data-imports] li").count() == 1
-    drawer(page, "batch")  # the batch panel copies the text of /api/batch
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=proj.url)
-    page.click("[data-batch=b01]")
-    page.wait_for_function("document.querySelector('#toast') && !document.querySelector('#toast').hidden && document.querySelector('#toast').textContent.includes('b01')")
-    assert "پرامپت دستهٔ b01 کپی شد" in page.inner_text("#toast")
-    copied = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
-    assert copied == proj.api("/api/batch?b=b01")[1]["text"] and "=== IMG001 ===" in copied, copied[:200]
+    assert page.locator("#dmenu [data-panel=batch]").count() == 0 and page.locator("#pBatch").count() == 0  # the batch panel is gone (the gallery batch buttons stay)
     undrawer(page)
     code, b = proj.api("/api/batch?b=b01")
     assert code == 200 and b["ids"][:2] == ["IMG001", "IMG002"] and "=== IMG001 ===" in b["text"] and "[REFS TO ATTACH: STYLE_ANCHOR| CH_ALI.png]" in b["text"], b
@@ -1810,6 +1916,83 @@ def intake_inbox_imports_batch(proj, page):
     assert os.path.exists(os.path.join(dl, "IMG002_other_ep_a1b2c3d5.png"))  # another slug: left alone
     code, imp = proj.api("/api/imports")
     assert code == 200 and imp["watching"] is True and imp["imports"][0]["to"].endswith("IMG002_sign_a1b2c3d4_2K.png"), imp
+
+
+def _inbox_put(proj, rel, data):
+    p = os.path.join(proj.root, *rel.split("/"))
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "wb").write(data)
+
+
+def _project(proj):
+    return json.loads(urllib.request.urlopen(proj.url + "/api/project").read().decode("utf-8"))
+
+
+@test
+def inbox_list_shows_kinds_and_previews(proj, page):
+    """The inbox panel lists image / audio / video rows (thumb, icons), hides a .txt with one muted line; the image opens the preview, audio plays inline."""
+    _inbox_put(proj, "inbox/pic.png", png())
+    _inbox_put(proj, "inbox/song.mp3", b"ID3" + b"\0" * 64)
+    _inbox_put(proj, "inbox/clip.mp4", b"\0" * 64)
+    _inbox_put(proj, "inbox/notes.txt", b"hi")
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    drawer(page, "inbox")
+    assert page.locator("#pInbox ul[data-inbox] li").count() == 3
+    assert page.locator("#pInbox li[data-kind=image] img.thumb[loading=lazy]").count() == 1
+    assert page.locator("#pInbox li[data-kind=audio] svg").count() >= 1 and page.locator("#pInbox li[data-kind=video] svg").count() >= 1
+    assert "notes.txt" not in page.inner_text("#pInbox") and "نشان داده نشد" in page.inner_text("#pInbox")
+    page.click("#pInbox li[data-kind=image] [data-iprev]")
+    page.wait_for_selector("#lb:not(.hide) img:not(.hide)")
+    page.keyboard.press("Escape")
+    page.click("#pInbox li[data-kind=audio] [data-iprev]")
+    page.wait_for_selector("#pInbox li[data-kind=audio] audio[controls]")
+    undrawer(page)
+
+
+@test
+def inbox_send_image_to_empty_slot(proj, page):
+    """«بفرست به…» → «یک جای خالی…» → pick: the empty picture gets the file; #bUndo takes it back."""
+    code, r = proj.api("/api/addimage", {"scene": "scene-01"})
+    assert code == 200, r
+    empty = r.get("id") or next(m["id"] for sc in _project(proj)["scenes"] if sc["id"] != "scene-00" for b in sc["blocks"] for m in b["images"] if not m.get("src"))
+    _inbox_put(proj, "inbox/pic.png", png())
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    drawer(page, "inbox")
+    page.click("#pInbox [data-isend]")
+    page.click("button[data-pick=slot]")
+    page.click('button[data-pick="%s"]' % empty)
+    for _ in range(40):
+        m = next(m for sc in _project(proj)["scenes"] for b in sc["blocks"] for m in b["images"] if m["id"] == empty)
+        if m.get("src"): break
+        page.wait_for_timeout(100)
+    assert m.get("src") and m["picked"], m
+    undrawer(page)
+    page.click("#bUndo")
+    page.wait_for_timeout(600)
+    m = next(m for sc in _project(proj)["scenes"] for b in sc["blocks"] for m in b["images"] if m["id"] == empty)
+    assert not m["picked"], m  # undo reverts story.txt (the file stays where assign put it, as for any assign)
+
+
+@test
+def inbox_bulk_send_audio_and_undo(proj, page):
+    """Tick two audio files, send them to music, then «برگردان» puts them back in inbox/."""
+    _inbox_put(proj, "inbox/a.mp3", b"ID3" + b"\0" * 64)
+    _inbox_put(proj, "inbox/b.mp3", b"ID3" + b"\0" * 64)
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    drawer(page, "inbox")
+    page.check("#pInbox li[data-name='a.mp3'] [data-ipick]")
+    page.check("#pInbox li[data-name='b.mp3'] [data-ipick]")
+    page.click("[data-ibulk]")
+    page.click("button[data-pick=music]")
+    page.wait_for_function("document.querySelector('#toast button')")
+    assert os.path.isfile(os.path.join(proj.root, "audio", "music", "a.mp3")) and os.path.isfile(os.path.join(proj.root, "audio", "music", "b.mp3"))
+    page.click("#toast button")
+    page.wait_for_timeout(500)
+    assert os.path.isfile(os.path.join(proj.root, "inbox", "a.mp3")) and os.path.isfile(os.path.join(proj.root, "inbox", "b.mp3"))
+    assert not os.path.exists(os.path.join(proj.root, "audio", "music", "a.mp3"))
 
 
 @test
@@ -1936,15 +2119,15 @@ def archive_buttons_under_the_picture_and_the_old_rejected_folder(proj, page):
 def voices_panel_has_three_sections_and_tones_can_be_added_marked_and_removed(proj, page):
     """Voices panel: default model, speakers, tones. A tone is added with a Persian name and an English tag, marked works / does not work for the
     default model, removed again; the tone list of the per-line menu shows the Persian name only (no English tag as a label)."""
-    drawer(page, "spk")
-    page.wait_for_selector("#spk .vsec")
-    assert page.locator("#spk .vsec").count() == 3 and page.locator("#spk .spcard").count() >= 2
-    assert page.locator("#spk .ttsbox").count() == 0 and "؟" not in page.inner_text("#spk")  # no unknown-accent marks
+    voices_dlg(page)
+    assert page.locator("dialog.vdlg [data-vtab]").count() == 4
+    assert page.locator("dialog.vdlg .vpane[data-pane=spk] .vcard").count() >= 2
+    voices_dlg(page, "tone")
     assert page.locator("#tonel option[label]").count() == 0  # the English tag used to be the label of every option
     page.fill("#tnfa", "غمگین")
     page.fill("#tntag", "[sad]")
     page.click("[data-tadd]")
-    page.wait_for_selector('#spk .tnrow:has-text("غمگین")')
+    page.wait_for_selector('dialog.vdlg .vpane[data-pane=tone] .vcard:has-text("غمگین")')
     assert '"[sad]"' in proj.read("voices/voice-config.json")
     assert page.locator('#tonel option[value="غمگین"]').count() == 1
     code, body = proj.api("/api/tone", {"op": "add", "fa": "غمگین", "tag": "[sad]"})  # the same tone again is refused
@@ -1954,9 +2137,9 @@ def voices_panel_has_three_sections_and_tones_can_be_added_marked_and_removed(pr
     cid = json.loads(proj.read("voices/voice-config.json"))["tones"][-1]["id"]
     code, _ = proj.api("/api/voicetest", {"model": json.loads(proj.read("voices/voice-config.json"))["models"] and list(json.loads(proj.read("voices/voice-config.json"))["models"])[0], "tone": cid, "result": "good"})
     assert code == 200
-    page.click('#spk .tnrow:has-text("غمگین") [data-tdel]')
+    page.click('dialog.vdlg .vpane[data-pane=tone] .vcard:has-text("غمگین") [data-tdel]')
     ask_ok(page, "حذف")
-    page.wait_for_function("!document.querySelector('#spk').innerText.includes('غمگین')")
+    page.wait_for_function("!document.querySelector('dialog.vdlg .vpane[data-pane=tone]').innerText.includes('غمگین')")
     assert '"[sad]"' not in proj.read("voices/voice-config.json")
 
 
@@ -2012,9 +2195,28 @@ def approved_filter_needs_a_picture_file_and_help_uses_api(proj, page):
 
 
 @test
+def en_on_by_default_and_the_choice_is_remembered(proj, page):
+    """t82: a new user (nothing saved) sees the English lines; the فا / EN choice is remembered over a reload."""
+    ctx = page.context.browser.new_context(viewport={"width": 1280, "height": 900}, locale="fa-IR")
+    try:
+        p = ctx.new_page()
+        p.goto(proj.url + "/review.html#IMG001")
+        p.wait_for_selector(".blk.on")
+        assert p.evaluate("document.querySelector('#showEN').checked") is True
+        p.click("#lang")
+        p.wait_for_timeout(500)
+        assert p.evaluate("localStorage.getItem('showEN')") == "0"
+        p.reload()
+        p.wait_for_selector(".blk.on")
+        assert p.evaluate("document.querySelector('#showEN').checked") is False
+    finally:
+        ctx.close()
+
+
+@test
 def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     """Settings in the drawer: the key goes to .env (never shown again), the Downloads folder and the watcher switch go to kit-config.json, a foreign origin is refused."""
-    drawer(page, "settings")
+    drawer(page, "keys")
     page.wait_for_selector('[data-sset="keyopen"]')
     assert page.is_hidden("#skey")  # the key field is not always open: it opens with «افزودن کلید» / «تغییر»
     page.click('[data-sset="keyopen"]')
@@ -2024,6 +2226,8 @@ def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     page.wait_for_function("document.querySelector('#skey') && document.querySelector('#skey').value === ''")
     assert "OPENROUTER_API_KEY=sk-or-v1-testtesttest1234" in open(os.path.join(proj.root, ".env"), encoding="utf-8").read()
     assert "testtesttest1234" not in page.content() and "testtesttest1234" not in json.dumps(proj.api("/api/settings")[1])
+    drawer(page, "settings")
+    assert page.locator("#pSettings #skey").count() == 0
     page.wait_for_selector("#swatch")
     page.check("#swatch")  # the switch saves by itself (the test server starts with the watcher off)
     proj.wait("kit-config.json", '"watch_downloads": true')
@@ -2039,6 +2243,129 @@ def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
 
 
 @test
+def keys_test_button_visible_and_reports(proj, page):
+    """After a key is saved the «تست کلید» button is visible without opening the box, and its result shows in a status line."""
+    drawer(page, "keys")
+    page.click('[data-sset="keyopen"]')
+    page.fill("#skey", "sk-or-v1-testtesttest1234")
+    page.click('[data-sset="key"]')
+    page.wait_for_selector('[data-sset="test"]', state="visible")
+    page.wait_for_selector("#skey", state="hidden")
+    page.route("**/api/settings/testkey", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "message": "کلید درسته"})))
+    page.click('[data-sset="test"]')
+    page.wait_for_function("document.querySelector('#sktr') && document.querySelector('#sktr').textContent.includes('درسته')")
+    assert page.get_attribute("#sktr", "role") == "status"
+
+
+def _look_open(page):
+    drawer(page, "settings")
+    page.wait_for_selector("#look [data-theme-pick]")
+
+
+def _lum(rgb):
+    c = [int(x) / 255 for x in re.findall(r"\d+", rgb)[:3]]
+    c = [v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4 for v in c]
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+
+def _body_lum(page):
+    return _lum(page.evaluate("getComputedStyle(document.body).backgroundColor"))
+
+
+@test
+def look_theme_switch_and_persist(proj, page):
+    """Pick «تیره»: html[data-theme=dark], a dark body, kept after reload; «کاغذی» brings the default back."""
+    _look_open(page)
+    page.click('[data-theme-pick=dark]')
+    assert page.get_attribute("html", "data-theme") == "dark"
+    assert page.get_attribute('[data-theme-pick=dark]', "aria-pressed") == "true"
+    assert _body_lum(page) < 0.2
+    page.reload()
+    page.wait_for_function("window.__kit && window.__kit.S")
+    assert page.get_attribute("html", "data-theme") == "dark" and _body_lum(page) < 0.2
+    _look_open(page)
+    page.click('[data-theme-pick=paper]')
+    assert page.get_attribute("html", "data-theme") == "paper" and _body_lum(page) > 0.5
+
+
+@test
+def look_font_size_changes_text(proj, page):
+    """Large font: the dialogue text is >10% bigger and the choice survives a reload."""
+    fa = "parseFloat(getComputedStyle(document.querySelector('.fa')).fontSize)"
+    page.wait_for_selector(".fa")
+    base = page.evaluate(fa)
+    _look_open(page)
+    page.click('#look label:has(input[value=l])')
+    assert page.evaluate(fa) > base * 1.1
+    page.reload()
+    page.wait_for_selector(".fa")
+    assert page.evaluate(fa) > base * 1.1
+    _look_open(page)
+    page.click('#look label:has(input[value=m])')
+    assert abs(page.evaluate(fa) - base) < 0.5
+
+
+@test
+def look_high_contrast_text_contrast(proj, page):
+    """High contrast: dialogue text against its background is at least 7:1."""
+    _look_open(page)
+    page.click('[data-theme-pick=hc]')
+    page.wait_for_selector(".fa")
+    fg, bg = page.evaluate("""() => { const e = document.querySelector('.fa'); let b = e, bg = 'rgba(0, 0, 0, 0)';
+      while (b && /, 0\\)|transparent/.test(bg)) { bg = getComputedStyle(b).backgroundColor; b = b.parentElement; }
+      return [getComputedStyle(e).color, bg]; }""")
+    a, b = sorted([_lum(fg) + .05, _lum(bg) + .05])
+    assert b / a >= 7, (fg, bg, b / a)
+    _look_open(page)
+    page.click('[data-theme-pick=paper]')
+
+
+@test
+def drawer_has_tools_group(proj, page):
+    """The drawer menu has a «ابزارها» group with Flow and export; settings no longer holds the key."""
+    page.click("#menuBtn")
+    page.wait_for_selector("#dmenu .dgrp")
+    groups = page.eval_on_selector_all("#dmenu .dgrp", "e => e.map(x => x.textContent)")
+    assert "ابزارها" in groups
+    nxt = page.evaluate("""() => { const g = [...document.querySelectorAll('#dmenu .dgrp')].find(x => x.textContent === 'ابزارها'); const r = []; for (let e = g.nextElementSibling; e && !e.classList.contains('dgrp'); e = e.nextElementSibling) r.push(e.dataset.panel); return r; }""")
+    assert nxt == ["flow", "export"], nxt
+    page.click('[data-panel="settings"]')
+    page.wait_for_selector("#swatch")
+    assert page.locator("#pSettings #skey").count() == 0
+
+
+@test
+def gallery_undo_redo_buttons_and_keys(proj, page):
+    """Undo/redo work in the gallery: both buttons are visible there, and Ctrl+Z / Ctrl+Shift+Z repaint the grid."""
+    ids = lambda: page.eval_on_selector_all("#ggrid .tile[data-id]", "e => e.map(x => x.dataset.id)")
+    orig = story_bytes(proj)
+    code, _ = proj.api("/api/addimage", {"scene": "scene-01"})
+    assert code == 200
+    moved = story_bytes(proj)
+    assert moved != orig
+    page.goto(proj.url + "/review.html#gallery")
+    page.reload()
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.wait_for_function("!document.querySelector('#bUndo').disabled")
+    assert page.is_visible("#bUndo") and page.is_visible("#bRedoEdit")
+    first = ids()
+    page.click("#bUndo")
+    assert story_bytes(proj) == orig
+    page.wait_for_function("(a) => document.querySelector('#ggrid .tile[data-id]') && [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() !== a", arg=",".join(first))
+    assert not page.is_disabled("#bRedoEdit") and page.is_disabled("#bUndo")
+    page.click("#bRedoEdit")
+    page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() === a", arg=",".join(first))
+    assert story_bytes(proj) == moved
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.keyboard.press("Control+z")
+    page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() !== a", arg=",".join(first))
+    assert story_bytes(proj) == orig
+    page.keyboard.press("Control+Shift+z")
+    page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() === a", arg=",".join(first))
+    assert story_bytes(proj) == moved
+
+
+@test
 def undo_from_the_drawer(proj, page):
     """Undo last change: the drawer lists the snapshots (newest first) and one button puts the file back byte for byte; a file edited since asks first."""
     before = story_bytes(proj)
@@ -2048,8 +2375,8 @@ def undo_from_the_drawer(proj, page):
     proj.wait("scenario/story.txt", "و روز تمام شد.", absent=True)
     settle(page)
     drawer(page)
-    assert page.inner_text("[data-panel=undo] .trail").strip() == "۱"
-    drawer(page, "undo")
+    drawer(page, "archive")
+    assert page.locator("#pUndo li").count() == 1
     assert page.locator("#pUndo .hist li").count() == 1 and "حذف خط" in page.inner_text("#pUndo .hist")
     proj.api("/api/image", {"id": "IMG001", "note": "edited after the delete"})  # the file changed since: refuse unless forced
     page.click("#pUndo [data-undo]")
@@ -2083,6 +2410,7 @@ def mobile_stack_and_drawer(proj, page):
     """Phone (390x844): one fixed page (bar, picture, playback line, scrolling text, action bar), the drawer takes ~80% from the right, the prompt is a
     bottom sheet, nothing scrolls sideways and every control is at least 44px."""
     ctx = page.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="fa-IR", has_touch=True)
+    ctx.add_init_script("try { localStorage.getItem('showEN') === null && localStorage.setItem('showEN', '0') } catch (e) {}")  # the older tests start in Persian; en_on_by_default checks the real default
     m = ctx.new_page()
     errs = []
     m.on("pageerror", lambda e: errs.append(str(e)))
@@ -2121,8 +2449,7 @@ def mobile_stack_and_drawer(proj, page):
     m.keyboard.press("Escape")  # Esc closes the drawer
     m.wait_for_function("!document.body.classList.contains('dopen')")
     m.click("#menuBtn")
-    m.click("[data-panel=scenes]")
-    m.click("#slist .srow >> nth=1")
+    m.click("#dclose")
     m.wait_for_function("!document.body.classList.contains('dopen')")
     m.keyboard.press("ArrowRight")  # the keys still move between pictures
     m.wait_for_function("document.querySelector('.blk.on').dataset.bid!=='IMG001'")
@@ -2215,6 +2542,82 @@ def gallery_toolbar_search_filter_reorder_a11y(proj, page):
     page.wait_for_selector(".blk.on")
     bare = page.evaluate("""() => [...document.querySelectorAll('button')].filter(b => b.getClientRects().length && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.title).map(b => b.id || b.className)""")
     assert not bare, bare
+
+
+@test
+def gallery_drag_edge_autoscroll_is_continuous(proj, page):
+    page.set_viewport_size({"width": 1280, "height": 500})
+    for _ in range(12):
+        proj.api("/api/addimage", {"scene": "scene-01"})
+    page.goto(proj.url + "/review.html")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    st = lambda: page.evaluate("document.querySelector('#gallery').scrollTop")
+    page.locator('#ggrid .tile[data-id="IMG001"]').scroll_into_view_if_needed()
+    a = page.locator('#ggrid .tile[data-id="IMG001"]').bounding_box()
+    page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    assert page.evaluate("document.body.classList.contains('gdrag')"), "drag did not start"
+    r = page.locator("#gallery").bounding_box()
+    page.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] - 10, steps=4)
+    s0 = st()
+    page.wait_for_timeout(600)
+    assert st() > s0 + 60, (s0, st())
+    page.mouse.move(r["x"] + r["width"] / 2, r["y"] + r["height"] / 2, steps=4)
+    page.wait_for_timeout(100)
+    s1 = st()
+    page.wait_for_timeout(300)
+    assert abs(st() - s1) <= 2, (s1, st())
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    assert not page._errors, page._errors
+
+
+@test
+def gallery_drop_line_one_per_position_and_no_noop(proj, page):
+    page.goto(proj.url + "/review.html")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    box = lambda i: page.locator('#ggrid .tile[data-id="%s"]' % i).bounding_box()
+    vis = lambda: page.locator("#ggrid .gline:not([hidden])").count()
+    def hover(i, f):
+        b = box(i)
+        page.mouse.move(b["x"] + b["width"] * f, b["y"] + b["height"] / 2, steps=4)
+    def start(i):
+        a = box(i)
+        page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    def pos():
+        return page.locator("#ggrid .gline").evaluate("e=>[e.style.left,e.style.top]")
+    before = story_bytes(proj)
+    start("IMG001")
+    for i, f in (("IMG001", 0.8), ("IMG001", 0.2), ("IMG002", 0.8)):
+        hover(i, f)
+        assert vis() == 0, (i, f)
+    hover("IMG003", 0.8)
+    assert vis() == 1
+    page.mouse.move(box("IMG001")["x"] + 5, box("IMG001")["y"] + 5, steps=4)
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    assert story_bytes(proj) == before, "a no-op drop must not change the story"
+    start("IMG003")
+    hover("IMG001", 0.2)  # after IMG001 == before IMG002
+    a = pos()
+    assert vis() == 1
+    hover("IMG002", 0.8)
+    assert vis() == 1 and pos() == a, (a, pos())
+    page.mouse.up()
+    page.wait_for_timeout(600)
+    page.goto(proj.url + "/review.html")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    g = page.locator('#ggrid .gshead[data-scene="scene-01"] .gshandle').bounding_box()
+    page.mouse.move(g["x"] + g["width"] / 2, g["y"] + g["height"] / 2)
+    page.mouse.down()
+    s = page.locator('#ggrid .gsec[data-scene="scene-01"]').bounding_box()
+    page.mouse.move(g["x"] + 12, g["y"] + 12, steps=3)
+    page.mouse.move(s["x"] + s["width"] / 2, s["y"] + s["height"] / 2, steps=6)
+    assert page.locator("#ggrid .gsec.drop-before, #ggrid .gsec.drop-after").count() == 0
+    page.mouse.up()
 
 
 @test
@@ -2383,15 +2786,17 @@ def redo_gallery_filter_inbox_preview_and_regen_all(proj, page):
     page.keyboard.press('Escape')
     page.wait_for_selector('#lb.hide', state='attached')
     page.click("#gFilter")
-    page.click("[data-filter=redo]")
-    assert page.locator("#ggrid .tile[data-id]:visible").count() == 2  # IMG001 + IMG003 (already redo in fixture)
+    page.fill("#q", "IMG001")
+    page.wait_for_timeout(300)
+    assert page.locator("#ggrid .tile[data-id]:visible").count() == 1  # only IMG001 matches the search
     assert page.locator("#fltChip:visible").count() == 1
     page.keyboard.press("Escape")
     page.click("#fltChip")
     assert page.locator("#ggrid .tile[data-id]:visible").count() == 4
     assert page.locator("#fltChip").is_hidden()
-    drawer(page, "spk")
-    assert page.locator("#spk [data-regen-all]").count() == 1
+    voices_dlg(page, "build")
+    assert page.locator("dialog.vdlg [data-ball]").count() == 1
+    close_vdlg(page)
 
 
 @test
@@ -2811,14 +3216,14 @@ def job_errors_dialog_shows_labelled_persian(proj, page):
 def named_text_backup_and_restore(proj, page):
     """The drawer's «نسخه‌های ذخیره» saves the texts under a name and puts them back; an archived picture's placeholder offers to take it out of the archive."""
     saved = story_bytes(proj)
-    drawer(page, "backups")
+    drawer(page, "archive")
     page.fill("#bkName", "پیش از تست")
     page.click("[data-bksave]")
     page.wait_for_function("document.querySelectorAll('#pBackups [data-bkrest]').length===1")
     assert proj.api("/api/addimage", {"after": "IMG001"})[0] == 200 and story_bytes(proj) != saved
     page.reload()
     page.wait_for_selector("#menuBtn")
-    drawer(page, "backups")
+    drawer(page, "archive")
     page.click("#pBackups [data-bkrest]")
     page.click("[data-ask=ok]")
     page.wait_for_function("document.querySelectorAll('#pBackups [data-bkrest]').length===2")
@@ -2890,6 +3295,38 @@ def gallery_thumbnail_not_selectable(proj, page):
 
 
 @test
+def gallery_thumbnail_not_draggable(proj, page):
+    """The scene-00 thumbnail tile has no grip and cannot be dragged (no /api/move, no 400)."""
+    def order():
+        P = proj.api("/api/project")[1]
+        return [(sc["id"], im["id"]) for sc in P["scenes"] for b in sc["blocks"] for im in b["images"]]
+    before = order()
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    a, b = page.locator('#ggrid .tile[data-id="IMG000"]').bounding_box(), page.locator('#ggrid .tile[data-id="IMG002"]').bounding_box()
+    page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    page.mouse.move(b["x"] + b["width"] * 0.2, b["y"] + b["height"] / 2, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(600)
+    assert order() == before, order()
+
+
+@test
+def thumbnail_menu_has_no_set_aside_or_archive(proj, page):
+    """the story-book thumbnail picture has no «کنار بگذار» / «آرشیو کامل تصویر»; ordinary pictures keep both."""
+    at(page, "IMG000")
+    more(page)
+    txt = page.inner_text(".blk.on figure.shot .menu") if page.locator(".blk.on figure.shot .menu").count() else page.inner_text("body")
+    assert "کنار بگذار" not in txt and "آرشیو کامل تصویر" not in txt, txt
+    assert not page.locator("#aside").is_visible()
+    at(page, "IMG001")
+    more(page)
+    txt = page.inner_text("body")
+    assert "کنار بگذار" in txt and "آرشیو کامل تصویر" in txt, txt
+
+
 def picture_archive_full(proj, page):
     """«آرشیو کامل تصویر» takes the picture and its lines off the page; the drawer lists it; undo/redo/restore work."""
     at(page, "IMG002")
@@ -2907,14 +3344,14 @@ def picture_archive_full(proj, page):
     assert "IMG002" not in page.inner_text("#gallery")
     page.goto(proj.url + "/review.html#review")
     page.wait_for_selector("#bUndo")
-    drawer(page, "parch")
+    drawer(page, "archive")
     assert "IMG002" in page.inner_text("#pPArch")
     undrawer(page)
     page.click("#bUndo")
     page.wait_for_selector(f, state="attached")
     page.click("#bRedoEdit")
     page.wait_for_function("!document.querySelector('%s')" % f)
-    drawer(page, "parch")
+    drawer(page, "archive")
     page.click("#pPArch [data-punarch=IMG002]")
     page.wait_for_selector(f, state="attached")
     assert "say:" in re.search(r"^\[IMG002\]\n(.*?)(?=^\[IMG|^===|\Z)", proj.story(), re.S | re.M).group(1)
@@ -2933,26 +3370,26 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     page.wait_for_selector(".blk.on")
 
     # 1. Check speakers panel warning and voice select
-    drawer(page, "spk")
-    page.wait_for_selector("#spk .vwarn.err")
-    warn_text = page.locator("#spk .vwarn.err:has-text('میمو')").text_content()
+    voices_dlg(page, "spk")
+    page.wait_for_selector("dialog.vdlg .vwarn.err")
+    warn_text = page.locator("dialog.vdlg .vwarn.err:has-text('میمو')").text_content()
     assert "میمو" in warn_text and "Erinome" in warn_text
 
     # Verify select element exists with "دیگر…" option
-    mimo_sel = page.locator(".spcard:has-text('میمو') select[data-sv-sel]")
+    mimo_sel = page.locator("dialog.vdlg .vcard:has-text('میمو') select[data-sv-sel]")
     assert mimo_sel.count() == 1
     assert mimo_sel.locator("option[value='__other__']").count() == 1
 
     # Select "__other__" to reveal free-text input
     mimo_sel.select_option("__other__")
-    mimo_inp = page.locator(".spcard:has-text('میمو') input[data-sv]")
+    mimo_inp = page.locator("dialog.vdlg .vcard:has-text('میمو') input[data-sv]")
     assert mimo_inp.is_visible()
 
     # Enter a custom voice and save
     mimo_inp.fill("george")
     mimo_inp.dispatch_event("change")
     proj.wait("scenario/story.txt", "george")
-    undrawer(page)
+    close_vdlg(page)
 
     # Change back to Erinome to test voice dialog warning and pre-flight confirm
     proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
@@ -2974,7 +3411,8 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     page.on("request", lambda r: regen_calls.append(r.url) if "/api/regen" in r.url else None)
 
     # Click scene regen
-    page.click("section[data-scene='scene-01'] [data-regen] >> nth=0")
+    voices_dlg(page, "build")
+    page.click("dialog.vdlg [data-ball]")
     page.wait_for_selector("dialog.ask[open]")
     askmsg = page.locator("dialog.ask .askmsg").text_content()
     assert "خط" in askmsg and "حرف" in askmsg
@@ -2986,12 +3424,312 @@ def voice_validation_and_preflight_estimate_flow(proj, page):
     assert len(regen_calls) == 0
 
     # Click scene regen again and Confirm -> /api/regen is sent
-    page.click("section[data-scene='scene-01'] [data-regen] >> nth=0")
+    page.click("dialog.vdlg [data-ball]")
     page.wait_for_selector("dialog.ask[open]")
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_selector("dialog.ask", state="hidden")
     page.wait_for_timeout(300)
     assert len(regen_calls) == 1
+
+
+@test
+def help_tip_hover_and_more_modal(proj, page):
+    """Hover shows one short tip next to the tool; its link opens the long help dialog; a touch long-press shows it without firing the tool."""
+    page.evaluate("document.querySelector('#bUndo').disabled = false")  # a disabled tool gets no pointer events
+    page.hover("#bUndo")
+    page.wait_for_timeout(900)
+    short = page.evaluate("async()=> (await import('/tools/ui/help_texts.js')).HELP.bUndo.short")
+    tip = page.locator("#helpTip")
+    assert tip.is_visible() and short in tip.text_content()
+    a, b = tip.bounding_box(), page.locator("#bUndo").bounding_box()
+    assert abs(a["y"] - (b["y"] + b["height"])) < 60 or abs(b["y"] - (a["y"] + a["height"])) < 60, (a, b)
+    page.click("#helpTip [data-helpmore]")
+    assert "برای چه ساخته شده" in page.locator("dialog.helpdlg[open]").text_content()
+    page.keyboard.press("Escape")
+    page.wait_for_selector("dialog.helpdlg[open]", state="detached")
+    ctx = page.context.browser.new_context(viewport={"width": 390, "height": 844}, locale="fa-IR", has_touch=True)
+    ctx.add_init_script("try { localStorage.getItem('showEN') === null && localStorage.setItem('showEN', '0') } catch (e) {}")  # the older tests start in Persian; en_on_by_default checks the real default
+    m = ctx.new_page()
+    m.goto(proj.url + "/review.html#IMG001")
+    m.wait_for_selector(".blk.on")
+    m.wait_for_timeout(300)
+    m.evaluate("document.querySelector('#galBtn').dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch',bubbles:true,clientX:5,clientY:5}))")
+    m.wait_for_timeout(800)
+    assert m.locator("#helpTip").is_visible()
+    assert "gallery" not in m.evaluate("location.hash")
+    ctx.close()
+
+
+@test
+def every_tool_has_help_text(proj, page):
+    """Every visible tool (button / data-help / data-drag) in each state has a HELP entry; every entry is complete."""
+    js = """async () => { const h = await import('/tools/ui/helptip.js'); const t = await import('/tools/ui/help_texts.js');
+      const out = []; document.querySelectorAll(h.HELP_SELECTOR).forEach(el => { if (!el.getClientRects().length) return; const k = h.helpKey(el);
+      if (!k && el.closest(h.HELP_SKIP)) return;
+      if (k && t.HELP[k]) return;
+      const lab = (el.getAttribute('aria-label') || el.getAttribute('title') || el.dataset.title || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 50);
+      out.push((k || 'NOKEY:' + el.tagName + '.' + (el.className || '')) + ' | ' + lab); }); return out; }"""
+    miss = {}
+    def grab(where):
+        for m in page.evaluate(js):
+            miss.setdefault(m, where)
+    grab("story")
+    at(page, "IMG001"); grab("IMG001")
+    more(page); grab("picmenu"); page.keyboard.press("Escape")
+    smore(page); grab("scenemenu"); page.keyboard.press("Escape")
+    page.locator(".blk.on .it .lt-b.grip").first.click(); page.wait_for_timeout(200); grab("linemenu"); page.keyboard.press("Escape")
+    drawer(page); grab("drawer")
+    for pn in page.evaluate("[...document.querySelectorAll('#dmenu [data-panel]')].map(b=>b.dataset.panel)"):
+        try:
+            if pn == "flow":
+                drawer(page)
+                if page.is_visible("#dback"): page.click("#dback")
+                page.click("#dmenu [data-panel=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
+                grab("panel flow"); page.keyboard.press("Escape"); page.wait_for_timeout(200)
+                continue
+            if pn == "spk":
+                voices_dlg(page)
+                for tb in ("spk", "tone", "key", "build"):
+                    voices_dlg(page, tb); grab("panel spk " + tb)
+                close_vdlg(page); undrawer(page)
+                drawer(page)
+                continue
+            drawer(page, pn); page.wait_for_timeout(300)
+        except Exception as e:
+            raise AssertionError("panel %s did not open: %s" % (pn, str(e)[:80]))
+        grab("panel " + pn)
+    undrawer(page)
+    page.goto(proj.url + "/review.html#gallery"); page.wait_for_selector("#ggrid .tile[data-id]"); grab("gallery")
+    page.click("#gSel"); page.click('#ggrid .tile[data-id="IMG001"]'); grab("gallery sel")
+    page.click("#gSel")
+    gsmore(page, "scene-01"); grab("gallery scenemenu")
+    assert not miss, "ابزار تازه؟ متن راهنمایش را در tools/ui/help_texts.js اضافه کن:\n" + "\n".join("%s  [%s]" % (k, w) for k, w in miss.items())
+    bad = page.evaluate("""async () => { const t = await import('/tools/ui/help_texts.js');
+      return Object.entries(t.HELP).filter(([k, v]) => !(v.short && v.long && v.long.purpose && v.long.how && v.long.benefits)).map(e => e[0]); }""")
+    assert not bad, "HELP entries incomplete: %s" % bad
+
+
+def _sel_ids(page):
+    return page.evaluate("[...document.querySelectorAll('.pcheck[aria-pressed=true]')].map(b => b.dataset.pcheck)")
+
+
+@test
+def select_check_and_ctrl_click(proj, page):
+    """The round check on a card selects it (the picture does not open); Ctrl+click on a card selects too; scene-00 has no check; Escape clears."""
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    assert page.is_visible("#selbar") and "۲" in page.inner_text("#selcount")
+    at(page, "IMG003")
+    h = page.evaluate("location.hash")
+    page.click("figure.shot[data-id=IMG003] .frame", modifiers=["Control"], position={"x": 20, "y": 20})
+    assert "۳" in page.inner_text("#selcount") and page.evaluate("location.hash") == h
+    assert page.locator("dialog[open]").count() == 0 and "psel" in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+    assert page.locator("figure.shot[data-id=IMG000] .pcheck").count() == 0 and page.locator('#ggrid .tile[data-id="IMG000"] .pcheck').count() == 0
+    page.keyboard.press("Escape")
+    assert page.is_hidden("#selbar") and not _sel_ids(page)
+
+
+@test
+def select_shared_with_gallery(proj, page):
+    """The storyboard selection is the gallery selection; clearing in the gallery clears the storyboard marks."""
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    page.click("#galBtn")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    assert page.locator("#ggrid .tile.sel").evaluate_all("e => e.map(x => x.dataset.id)") == ["IMG001", "IMG002"]
+    assert page.is_visible("#selbar")
+    page.click('[data-gbulk="clear"]')
+    assert page.locator("#ggrid .tile.sel").count() == 0 and page.is_hidden("#selbar")
+    page.click('#ggrid .tile[data-id="IMG003"] .pcheck')
+    assert page.locator("#ggrid .tile.sel").count() == 1
+    at(page, "IMG003")
+    assert "psel" in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+    page.click("#selbar [data-sel=clear]")
+    assert "psel" not in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+
+
+@test
+def select_make_images_confirms_count(proj, page):
+    """«ساخت تصویر» on the bar: tick two pictures (one has no prompt), the confirm shows the count of those with a prompt, the request carries both ids."""
+    reqs = []
+    page.on("request", lambda r: reqs.append(r.post_data) if "/api/imagegen/start" in r.url else None)
+    page.route("**/api/imagegen/providers", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"default": "mock", "providers": [{"name": "mock", "label": "آزمایشی", "key_env": None, "ready": True, "note": ""}]})))
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    page.click("#selbar [data-sel=img]")
+    page.wait_for_selector("dialog[open] .askmsg")
+    assert "۲" in page.inner_text("dialog[open] .askmsg") and "آزمایشی" in page.inner_text("dialog[open] .askmsg")
+    page.click("dialog[open] [data-ask=ok]")
+    page.wait_for_timeout(500)
+    assert len(reqs) == 2, reqs
+    for r in reqs:
+        b = json.loads(r)
+        assert b["ids"] == ["IMG001", "IMG002"], b
+    assert json.loads(reqs[0])["count_only"] is True
+
+
+@test
+def keys_panel_has_voice_and_image_parts(proj, page):
+    """The «سرویس‌ها و کلیدها» panel holds the voice key box and one row per image provider with a default-provider select."""
+    drawer(page, "keys")
+    page.wait_for_selector("#pKeys #skst")
+    assert page.locator("#pKeys #skeybox").count() == 1
+    heads = page.locator("#pKeys h4").all_inner_texts()
+    assert heads[:2] == ["صدا", "تصویر"], heads
+    page.wait_for_selector("#simgdef")
+    opts = page.eval_on_selector_all("#simgdef option", "e => e.map(x => x.value)")
+    assert "flow" in opts and "mock" in opts, opts
+
+
+@test
+def spk_has_link_to_keys(proj, page):
+    """The voices dialog's key tab shows the OpenRouter status and the Change/Add button; the key box is hidden until then."""
+    voices_dlg(page, "key")
+    page.wait_for_selector("dialog.vdlg #dskst")
+    assert page.locator("dialog.vdlg [data-sset=keyopen]").count() == 1
+    assert page.locator("dialog.vdlg #dskey").count() == 1 and not page.is_visible("dialog.vdlg #dskey")
+    page.click("dialog.vdlg [data-sset=keyopen]")
+    page.wait_for_selector("dialog.vdlg #dskey", state="visible")
+    page.fill("#dskey", "sk-or-v1-testtesttest1234")
+    page.click('dialog.vdlg [data-sset="key"]')
+    page.wait_for_selector("dialog.vdlg #dskey", state="hidden")
+    page.wait_for_selector('dialog.vdlg [data-sset="test"]', state="visible")
+    page.route("**/api/settings/testkey", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "message": "کلید درسته"})))
+    page.click('dialog.vdlg [data-sset="test"]')
+    page.wait_for_function("(document.querySelector('#dsktr')||{}).textContent?.includes('درسته')")
+    assert "تنظیم نشده" not in page.inner_text("#dskst")
+    close_vdlg(page)
+
+
+@test
+def select_copy_prompts(proj, page):
+    """The copy button puts the prompts of the selected pictures (with their output names) on the clipboard."""
+    page.evaluate("window.__clip = ''; navigator.clipboard.writeText = async t => { window.__clip = t }; document.execCommand = () => false")
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__clip = t }}, configurable: true})")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=copy]")
+    page.wait_for_function("window.__clip")
+    txt = page.evaluate("window.__clip")
+    assert "Output name: IMG001" in txt and "Output name: IMG002" in txt and "IMG003" not in txt, txt[:300]
+
+
+@test
+def select_archive_is_undoable(proj, page):
+    """Archive the selected pictures from the bar; undo brings them back."""
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=arch]")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_function("document.querySelectorAll('#ggrid .tile[data-id=IMG001]').length === 0")
+    P = proj.api("/api/project")[1]
+    assert sorted(a["id"] for a in P["parchive"]) == ["IMG001", "IMG002"] and page.is_hidden("#selbar")
+    page.wait_for_selector("#bUndo:not([disabled])")
+    page.click("#bUndo")
+    page.wait_for_selector('#ggrid .tile[data-id="IMG002"]')
+    P = proj.api("/api/project")[1]
+    assert not P["parchive"] and {"IMG001", "IMG002"} <= {i["id"] for s in P["scenes"] for b in s["blocks"] for i in b["images"]}
+
+
+@test
+def select_voice_confirms_line_count(proj, page):
+    """The voice button asks the server how many lines are out of date (count_only), confirms with that number, then sends the images."""
+    calls = []
+    def regen(route):
+        body = json.loads(route.request.post_data or "{}")
+        calls.append(body)
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"lines": 3} if body.get("count_only") else {"ok": True}))
+    page.route("**/api/regen", regen)
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=voice]")
+    page.wait_for_selector("dialog.ask[open]")
+    assert "۳" in page.inner_text("dialog.ask .askmsg")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_timeout(400)
+    assert len(calls) == 2 and calls[0]["count_only"] and calls[1]["images"] == ["IMG001", "IMG002"] and "count_only" not in calls[1], calls
+
+
+@test
+def voices_dialog_tabs_esc_focus_rtl(proj, page):
+    """The voices dialog: four tabs (speakers first), Esc / close button / backdrop close it, focus stays inside, RTL with tabs on the right."""
+    voices_dlg(page)
+    assert page.get_attribute("dialog.vdlg [data-vtab].on", "data-vtab") == "spk"
+    for tb in ("tone", "key", "build", "spk"):
+        voices_dlg(page, tb)
+        assert page.locator(".vpane:not([hidden])").count() == 1
+    assert page.evaluate("document.querySelector('dialog.vdlg').dir") == "rtl"
+    tx = page.evaluate("document.querySelector('dialog.vdlg .vtabs').getBoundingClientRect().x")
+    px = page.evaluate("document.querySelector('dialog.vdlg .vpane:not([hidden])').getBoundingClientRect().x")
+    assert tx > px, (tx, px)
+    close_vdlg(page)
+    voices_dlg(page)
+    for _ in range(4):
+        page.keyboard.press("Tab")
+    assert page.evaluate("!!document.activeElement.closest('dialog.vdlg')")
+    page.click("dialog.vdlg [data-vclose]")
+    page.wait_for_selector("dialog.vdlg", state="detached")
+    voices_dlg(page)
+    page.mouse.click(3, 3)  # the backdrop
+    page.wait_for_selector("dialog.vdlg", state="detached")
+
+
+@test
+def voices_dialog_build_cost_and_scene(proj, page):
+    """Build tab: stale / fresh numbers, a cost estimate, per-scene build asks first (lines + letters) and Cancel sends nothing."""
+    proj.api("/api/speaker", {"name": "میمو", "voice": "Erinome"})
+    regen = []
+    page.on("request", lambda r: regen.append(r.url) if "/api/regen" in r.url else None)
+    voices_dlg(page, "build")
+    assert page.locator(".vpane[data-pane=build] .vbig").count() >= 2
+    assert re.search(r"[0-9۰-۹]", page.inner_text(".vpane[data-pane=build] .vsum"))
+    page.wait_for_function("(t => t.includes('$') || t.includes('قیمت'))(document.querySelector('[data-est]').textContent)")
+    page.wait_for_timeout(400)  # a late redraw may restart the estimate
+    page.wait_for_function("(t => t.includes('$') || t.includes('قیمت'))(document.querySelector('[data-est]').textContent)")
+    est = page.inner_text("[data-est]")
+    assert "$" in est or "قیمت" in est, est
+    assert page.locator("[data-bscene]").count() >= 1
+    btn = page.locator("[data-bscene]:not([disabled])")
+    assert btn.count() >= 1
+    btn.first.click()
+    page.wait_for_selector("dialog.ask[open]")
+    msg = page.locator("dialog.ask .askmsg").text_content()
+    assert "خط" in msg and "حرف" in msg
+    page.click("dialog.ask [data-ask=cancel]")
+    page.wait_for_selector("dialog.ask", state="hidden")
+    page.wait_for_timeout(200)
+    assert not regen
+
+
+@test
+def voices_dialog_follows_theme_and_font(proj, page):
+    """The dialog takes its colours from the theme and its text size from the font setting."""
+    voices_dlg(page)
+    bg = "getComputedStyle(document.querySelector('dialog.vdlg')).backgroundColor"
+    fs = "parseFloat(getComputedStyle(document.querySelector('dialog.vdlg .vpane:not([hidden])')).fontSize)"
+    assert page.evaluate(bg) and page.evaluate(fs) > 0
+    page.evaluate("document.documentElement.dataset.theme = 'paper'")
+    paper = page.evaluate(bg)
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    assert page.evaluate(bg) != paper
+    page.evaluate("document.documentElement.dataset.theme = 'paper'")
+    h = "document.documentElement.classList"
+    page.evaluate("%s.remove('font-m','font-l'); %s.add('font-s')" % (h, h))
+    small = page.evaluate(fs)
+    page.evaluate("%s.remove('font-s'); %s.add('font-l')" % (h, h))
+    assert page.evaluate(fs) > small
 
 
 def main():
@@ -3043,3 +3781,21 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+@test
+def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
+    """One archive section holds five parts; a scene set aside can be brought back from it."""
+    drawer(page, "archive")
+    heads = page.locator("#pArchive h4").all_inner_texts()
+    assert heads == ["نسخه‌های ذخیرهٔ متن", "آرشیو تصویرها", "تغییرهای اخیر برای برگرداندن", "نسخه‌های این تصویر", "صحنه‌های کنار گذاشته"], heads
+    undrawer(page)
+    proj.api("/api/sceneoff", {"scene": "scene-02", "off": True})
+    page.reload()
+    page.wait_for_selector("#bUndo")
+    drawer(page, "archive")
+    page.click("#pSOff [data-soffback=scene-02]")
+    page.wait_for_function("!document.querySelector('#pSOff [data-soffback]')")
+    code, data = proj.api("/api/project")
+    sc = [x for x in data["scenes"] if x["id"] == "scene-02"][0]
+    assert not sc.get("off")

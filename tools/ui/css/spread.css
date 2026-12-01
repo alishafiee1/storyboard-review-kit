@@ -52,7 +52,7 @@ figure.shot {
   padding:16px;
   background:var(--paper-bright);
   border:1px solid var(--ink);
-  box-shadow:0 2px 3px rgba(42,39,35,.10);
+  box-shadow:0 2px 3px rgba(var(--sh-rgb),.10);
 }
 
 .frame {
@@ -206,7 +206,7 @@ figure.shot.off .frame img {
   overflow:auto;
   padding:0 36px 28px;
   border-inline-start:1px solid var(--line);
-  box-shadow:inset -9px 0 10px -10px rgba(42,39,35,.16);
+  box-shadow:inset -9px 0 10px -10px rgba(var(--sh-rgb),.16);
 }
 
 .pghead {
@@ -283,7 +283,7 @@ figure.shot.off .frame img {
 }
 
 .it.cur {
-  background:rgba(213,219,200,.78);
+  background:var(--wash-olive);
 }
 
 .it.cur::after {
@@ -415,14 +415,14 @@ figure.shot.off .frame img {
 }
 
 .fa {
-  font-size:17px;
+  font-size:calc(17px * var(--fs, 1));
   line-height:1.8;
   color:var(--ink);
 }
 
 .en {
   margin-top:3px;
-  font-size:14px;
+  font-size:calc(14px * var(--fs, 1));
   line-height:1.55;
   color:var(--ink-muted);
   direction:ltr;
@@ -439,13 +439,13 @@ figure.shot.off .frame img {
 }
 
 .enp {
-  font-size:12px;
+  font-size:calc(12px * var(--fs, 1));
   color:var(--ink-muted);
   border-bottom:1px dashed var(--line);
 }
 
 .act {
-  font-size:15px;
+  font-size:calc(15px * var(--fs, 1));
   line-height:1.8;
   color:var(--ink-muted);
   display:flex;
@@ -469,7 +469,7 @@ figure.shot.off .frame img {
 }
 
 .v:hover {
-  background:rgba(42,39,35,.05);
+  background:rgba(var(--ink-rgb),.05);
 }
 
 .tag {
@@ -552,7 +552,7 @@ figure.shot.drag-over {
 .addbar button {
   position:relative;
   z-index:1;
-  background:var(--bg, #fff);
+  background:var(--bg, var(--card));
   padding:1px 8px;
   font-size:12px;
   border-radius:10px;
@@ -678,7 +678,7 @@ figure.shot.drag-over {
   padding:12px 14px;
   background:var(--paper-bright);
   border:1px solid var(--line);
-  box-shadow:0 1px 2px rgba(42,39,35,.08),0 10px 28px rgba(42,39,35,.10);
+  box-shadow:0 1px 2px rgba(var(--sh-rgb),.08),0 10px 28px rgba(var(--sh-rgb),.10);
   z-index:25;
   display:flex;
   flex-direction:column;
@@ -827,18 +827,18 @@ figure.shot {
 }
 
 .fa {
-  font-size:20px;
+  font-size:calc(20px * var(--fs, 1));
   font-weight:500;
   line-height:1.8;
 }
 
 .en {
-  font-size:15px;
+  font-size:calc(15px * var(--fs, 1));
   line-height:1.6;
 }
 
 .act {
-  font-size:17px;
+  font-size:calc(17px * var(--fs, 1));
 }
 
 .lt-b {
@@ -946,10 +946,10 @@ figure.shot > .pacts {
   width:44px;
   height:44px;
   border-radius:50%;
-  background:rgba(243,238,228,.74);
+  background:rgba(var(--paper-rgb),.74);
   color:var(--ink);
   border:1px solid rgba(42,39,35,.2);
-  box-shadow:0 0 0 6px rgba(243,238,228,.22);
+  box-shadow:0 0 0 6px rgba(var(--paper-rgb),.22);
   opacity:.9;
   filter:none;
 }
@@ -970,7 +970,7 @@ figure.shot > .pacts {
 .frame:hover .va,
 .va:focus-visible {
   opacity:1;
-  background:rgba(243,238,228,.94);
+  background:rgba(var(--paper-rgb),.94);
 }
 
 /* the archive popup */
@@ -1038,7 +1038,7 @@ figure.shot:has(.mount > .mw .pop.menu:not([hidden])) { z-index:40; }
   background:color-mix(in srgb, var(--paper-bright) 90%, transparent);
   border:1.5px solid var(--ink);
   border-radius:3px 6px 4px 7px / 6px 3px 7px 4px;
-  box-shadow:0 1px 3px rgba(42,39,35,.3);
+  box-shadow:0 1px 3px rgba(var(--sh-rgb),.3);
 }
 .mount > .mw > .ib .ic { width:24px; height:24px; }
 .mount > .mw > .pop.menu { top:auto; bottom:calc(100% + 6px); left:0; right:auto; max-width:calc(100vw - 24px); }
@@ -1049,4 +1049,42 @@ figure.shot:has(.mount > .mw .pop.menu:not([hidden])) { z-index:40; }
   left:auto;
   right:-8px;
 }
-.vhint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #777); max-width: 100%; }
+.vhint { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-muted); max-width: 100%; }
+
+/* ---- in-place editing: the reading element itself is editable; only a caret and a faint outline appear */
+.v.editing,
+.v.editing:focus,
+.v.editing:focus-visible {
+  outline:1px dotted var(--line);
+  outline-offset:2px;
+  white-space:pre-wrap;
+  cursor:text;
+}
+
+.v.editing:empty {
+  display:inline-block;
+  min-width:2ch;
+}
+
+.sugg {
+  position:absolute;
+  z-index:60;
+  min-width:90px;
+  max-height:180px;
+  overflow:auto;
+  background:var(--paper-bright);
+  border:1px solid var(--line);
+  border-radius:2px;
+  font-size:13px;
+  box-shadow:0 2px 6px rgba(var(--sh-rgb),.12);
+}
+
+.sugg div {
+  padding:3px 10px;
+  cursor:pointer;
+}
+
+.sugg div:hover,
+.sugg div.on {
+  background:rgba(var(--ink-rgb),.08);
+}

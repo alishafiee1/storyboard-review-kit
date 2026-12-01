@@ -42,7 +42,7 @@ python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercont
 cd my-video
 python tools/serve.py        # Windows: double-click click-for-review.bat
 ```
-Then open http://127.0.0.1:8765/review.html. The server stops by itself about 90 seconds after you close the page.
+Then open the URL it prints (usually http://127.0.0.1:8765/review.html; several projects get 8766, 8767...). The server stops by itself about 90 seconds after you close the page.
 
 **`CERTIFICATE_VERIFY_FAILED` on a fresh Windows?** Python could not find a root certificate. Since 2.6 the updater retries by itself with `curl.exe` / PowerShell (they use the Windows store). If that still fails: update Windows, or `pip install certifi`, or download the zip of this repository in your browser, unzip it and run `python tools/update.py --new my-video` from the unzipped folder.
 

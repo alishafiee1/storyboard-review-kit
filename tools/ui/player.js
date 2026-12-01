@@ -22,6 +22,8 @@ import {
   reload
 } from './panels.js';
 import { ic } from './icons.js';
+import { openVoicesDialog } from './voicesdlg.js';
+import { isThumb } from './pictures.js';
 import { startMode } from './gallery.js';
 import { stepVersion } from './versions.js';
 import {
@@ -125,6 +127,7 @@ export function chrome() {
     fc.textContent = (S.filter !== 'all' ? filterLabel(S.filter) : '') + (S.filter !== 'all' && S.q ? ' · ' : '') + (S.q ? `«${ S.q }»` : '') + ' ×';
   const a = $('#aside');
   a.disabled = !m;
+  a.hidden = isThumb(m) && !m.off;
   a.innerHTML = ic('tray') + `<span>${ m && m.off ? 'برگردان' : 'کنار بگذار' }</span>`;
   const en = $('#showEN').checked;
   $('#lang').setAttribute('aria-pressed', en ? 'true' : 'false');
@@ -392,7 +395,7 @@ export function boot_player() {
       run(S.cur);
   };
   if ($('#jobPill'))
-    $('#jobPill').onclick = () => openDrawer('spk');
+    $('#jobPill').onclick = () => openVoicesDialog('build');
   $('#prev').onclick = $('#navPrev').onclick = () => step(-1);
   $('#next').onclick = $('#navNext').onclick = () => step(1);
   $('#prog').oninput = e => {
@@ -402,6 +405,9 @@ export function boot_player() {
   };
   $('#lang').onclick = () => {
     $('#showEN').checked = !$('#showEN').checked;
+    try {
+      localStorage.setItem('showEN', $('#showEN').checked ? '1' : '0');
+    } catch (e) {}
     S.START = null;
     reload(true);
   };
@@ -550,6 +556,7 @@ export function boot_player() {
       if (!r.ok)
         throw 0;
       S.P = await r.json();
+      document.title = (S.P.name || '') + ' · بازبینی';
       setInterval(() => fetch('/api/ping').catch(() => {
       }), 5000);
       fetch('/api/ping').catch(() => {

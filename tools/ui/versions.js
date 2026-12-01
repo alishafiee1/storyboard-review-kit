@@ -17,8 +17,7 @@ import {
 import { ic } from './icons.js';
 import {
   filt,
-  reload,
-  stats
+  reload
 } from './panels.js';
 import { S } from './state.js';
 import {
@@ -34,7 +33,7 @@ import {
 } from './player.js';
 import { openPicker } from './gallery.js';
 import { openSceneDialog } from './dialogs.js';
-import { blockOfImg, isEmptySlot, pickPicture } from './pictures.js';
+import { blockOfImg, isEmptySlot, isThumb, pickPicture } from './pictures.js';
 /* Picture versions, the image «⋯» menu, scene management and voice variants. Everything is written to story.txt; no file is renamed or deleted. */
 /* ---------- where we are */
 const sceneId = () => $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
@@ -59,7 +58,6 @@ function paint(f, m) {
   }
   f.dataset.m = m.status;
   f.querySelector('.vmeta').innerHTML = vmetaHtml(m);
-  stats();
   filt();
   chrome();
 }
@@ -197,7 +195,7 @@ export function closeMenus() {
   });
 }
 const item = (attr, text, extra = '', icon = '') => `<button type="button" role="menuitem" ${ attr } ${ extra }>${ icon ? ic(icon) : '' }<span>${ text }</span></button>`;
-const TOGAL = item('data-togal="1"', 'جابه‌جایی و افزودن در گالری', 'title="جابه‌جایی صحنه و تصویر، و افزودن تصویر یا صحنه، در گالری انجام می‌شود"', 'grid');
+const TOGAL = item('data-togal="1" data-help="togal"', 'جابه‌جایی و افزودن در گالری', 'title="جابه‌جایی صحنه و تصویر، و افزودن تصویر یا صحنه، در گالری انجام می‌شود"', 'grid');
 export function moreHtml(m, sc) {
   if (!m) {
     const c = curImg();
@@ -221,8 +219,11 @@ export function moreHtml(m, sc) {
   out.push(item('data-irest="1"', 'نسخه‌های بایگانی‌شده', '', 'restore'));
   out.push(item('data-icopyp="1"', 'کپی پرامپت تصویر', m.prompt ? '' : 'disabled', 'image'));
   out.push(item('data-icopyid="1"', 'کپی شناسه (<bdi dir="ltr">' + esc(m.id) + '</bdi>)', '', 'copy'));
-  out.push(item('data-ipa="1"', 'آرشیو کامل تصویر', 'title="تصویر با دیالوگ‌هایش از صفحه برداشته می‌شود؛ از منو ← آرشیو تصویرها برمی‌گردد"', 'archive'));
-  out.push(isEmptySlot(m, blockOfImg(m)) ? item('data-idel="1"', 'حذف جای خالی', 'title="این جای خالی کامل حذف می‌شود"', 'close') : item('data-ioff="1"', m.off ? 'برگردان تصویر' : 'کنار بگذار', 'title="فایلش پاک نمی‌شه"', 'tray'));
+  const thumb = isThumb(m);
+  if (!thumb)
+    out.push(item('data-ipa="1"', 'آرشیو کامل تصویر', 'title="تصویر با دیالوگ‌هایش از صفحه برداشته می‌شود؛ از منو ← آرشیو تصویرها برمی‌گردد"', 'archive'));
+  if (!thumb || m.off)
+    out.push(isEmptySlot(m, blockOfImg(m)) ? item('data-idel="1"', 'حذف جای خالی', 'title="این جای خالی کامل حذف می‌شود"', 'close') : item('data-ioff="1"', m.off ? 'برگردان تصویر' : 'کنار بگذار', 'title="فایلش پاک نمی‌شه"', 'tray'));
   return out.join('');
 }
 export function sceneMenuHtml(sc, inGallery) {
@@ -232,21 +233,21 @@ export function sceneMenuHtml(sc, inGallery) {
     return '';
   const sid = sc.id, out = [];
   out.push('<div class="mhead">این صحنه</div>');
-  out.push(item(`data-sedit="${ sid }"`, 'ویرایش عنوان، محیط و ادیت', '', 'pencil'));
+  out.push(item(`data-help="scenelabel" data-sedit="${ sid }"`, 'ویرایش عنوان، محیط و ادیت', '', 'pencil'));
   if (sid !== 'scene-00') {
     if (inGallery) {
       out.push(item('data-smv="-1"', 'یک صحنه بالاتر', '', 'up'));
       out.push(item('data-smv="1"', 'یک صحنه پایین‌تر', '', 'down'));
-      out.push(item(`data-addimg="${ sid }"`, 'تصویر جدید در انتهای صحنه', '', 'plus'));
-      out.push(item(`data-addscene="${ sid }"`, 'صحنهٔ جدید بعد از این', '', 'list'));
+      out.push(item(`data-help="addimg" data-addimg="${ sid }"`, 'تصویر جدید در انتهای صحنه', '', 'plus'));
+      out.push(item(`data-help="addscene" data-addscene="${ sid }"`, 'صحنهٔ جدید بعد از این', '', 'list'));
     } else
       out.push(TOGAL);
     const vis = S.P.scenes.filter(s => !s.off);
     const idx = vis.indexOf(sc);
     const prev = idx > 0 ? vis[idx - 1] : null;
     if (prev && prev.id !== 'scene-00')
-      out.push(item(`data-imerge="${ sid }"`, 'ادغام با صحنهٔ قبل', 'title="عنوان این صحنه برداشته می‌شه و تصویرهاش می‌رن توی صحنهٔ قبل"', 'undo'));
-    out.push(item(`data-soff="${ sid }"`, 'کنار گذاشتن این صحنه', 'title="متن و فایل‌ها پاک نمی‌شن"', 'tray'));
+      out.push(item(`data-help="imerge" data-imerge="${ sid }"`, 'ادغام با صحنهٔ قبل', 'title="عنوان این صحنه برداشته می‌شه و تصویرهاش می‌رن توی صحنهٔ قبل"', 'undo'));
+    out.push(item(`data-help="soff" data-soff="${ sid }"`, 'کنار گذاشتن این صحنه', 'title="متن و فایل‌ها پاک نمی‌شن"', 'tray'));
   }
   return out.join('');
 }
@@ -411,15 +412,6 @@ async function onItem(b) {
       goScene(sc);
     });
 }
-/* bring a scene that was set aside back (from the scene list in the drawer) */
-export const bringBack = sid => run(async () => {
-  await api('/api/sceneoff', {
-    scene: sid,
-    off: false
-  });
-  await reload();
-  goScene(sid);
-});
 export function boot_versions() {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-vn]');

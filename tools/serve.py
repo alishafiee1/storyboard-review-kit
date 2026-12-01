@@ -2,11 +2,13 @@
 """Review server for review.html. Reads and edits two plain-text files:
   scenario/story.txt     (scenes, dialogue FA + optional en: lines, notes, flags, format-issue notes)
   prompts/prompts.txt    (one complete Flow prompt per image / reference)
-Run:  python tools/serve.py   (or double-click click-for-review.bat)  ->  http://127.0.0.1:8765/review.html
-Listens on 127.0.0.1 only and stops by itself ~90 s after the page is closed.
+Run:  python tools/serve.py [--open]   (or double-click click-for-review.bat)
+Port: env PORT if set (exact; error if busy), else the first free one of 8765..8799 (several projects can run at once; nothing is ever killed).
+Writes .kit/server.json {pid, port, root, name, started}; if this project already has a live server (/api/whoami), it only prints/opens its URL.
+Listens on 127.0.0.1 only and stops by itself ~90 s after the page is closed (then frees the port and removes server.json).
 This file is only the HTTP layer; the logic lives in kitcore / story / media / edits / jobs / project (see rodo/storyboard-review-kit/project/architecture.md)."""
-import functools, http.server, json, os, sys, threading, time, urllib.parse
-from kitcore import Conflict, HIDDEN, IDLE, LOCK, PORT, ROOT
+import atexit, functools, http.server, json, os, sys, threading, time, urllib.parse, urllib.request, webbrowser
+from kitcore import Conflict, HIDDEN, IDLE, LOCK, PORT, PORT_BASE, ROOT
 from api import handle
 from jobs import JOB, SLOW
 from project import project
@@ -24,6 +26,66 @@ from lineedits import *  # noqa: F401,F403,E402
 from promptedits import *  # noqa: F401,F403,E402
 
 last_ping, seen_ping = [time.time()], [False]
+SERVER_JSON = os.path.join(ROOT, ".kit", "server.json")
+BOUND = [None]
+
+
+def whoami():
+    return dict(root=ROOT, name=os.path.basename(ROOT), port=BOUND[0], pid=os.getpid())
+
+
+def _same(a, b):
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+
+
+def running_here():
+    """The port of a live server of THIS project (from .kit/server.json + /api/whoami), else None. A stale file is ignored."""
+    try:
+        with open(SERVER_JSON, encoding="utf-8") as fh:
+            port = int(json.load(fh)["port"])
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never through a system proxy
+        w = json.load(direct.open("http://127.0.0.1:%d/api/whoami" % port, timeout=1))
+        return port if _same(w["root"], ROOT) else None
+    except Exception:
+        return None
+
+
+class Server(http.server.ThreadingHTTPServer):
+    # http.server turns SO_REUSEADDR on; on Windows that lets a second server bind a port that is already listening, so a busy port would not be noticed
+    allow_reuse_address = os.name != "nt"
+
+
+def bind(handler):
+    if PORT:
+        try:
+            return Server(("127.0.0.1", PORT), handler)
+        except OSError as e:
+            sys.exit("port %d is busy (%s); free it or unset PORT" % (PORT, e))
+    for port in range(PORT_BASE, PORT_BASE + 35):
+        try:
+            return Server(("127.0.0.1", port), handler)
+        except OSError:
+            continue
+    sys.exit("no free port in %d..%d" % (PORT_BASE, PORT_BASE + 34))
+
+
+def write_server_json(port):
+    os.makedirs(os.path.dirname(SERVER_JSON), exist_ok=True)
+    tmp = SERVER_JSON + ".%d.tmp" % os.getpid()
+    json.dump(dict(pid=os.getpid(), port=port, root=ROOT, name=os.path.basename(ROOT), started=time.time()), open(tmp, "w", encoding="utf-8"))
+    os.replace(tmp, SERVER_JSON)
+
+
+def remove_server_json():
+    try:
+        if json.load(open(SERVER_JSON, encoding="utf-8")).get("pid") == os.getpid():
+            os.remove(SERVER_JSON)
+    except (OSError, ValueError):
+        pass
+
+
+def open_later(url):
+    threading.Timer(0.6, lambda: webbrowser.open(url)).start()
 WATCHING = [False]  # True while the Downloads watcher thread runs (on by default; the settings panel or kit-config.json "watch_downloads": false switches it)
 
 
@@ -36,8 +98,23 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _host_ok(self):
+        h = self.headers.get("Host")
+        if not h:
+            return True
+        h = h.strip()
+        name = h[1:h.find("]")] if h.startswith("[") and "]" in h else h.rsplit(":", 1)[0] if h.count(":") == 1 else h
+        if name.lower() in ("127.0.0.1", "localhost", "::1"):
+            return True
+        self._json(403, {"error": "forbidden host"})
+        return False
+
     def do_GET(self):
+        if not self._host_ok():
+            return
         p = self.path.split("?")[0]
+        if p == "/api/whoami":
+            return self._json(200, whoami())
         if p == "/api/project":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             book = (q.get("book") or ["story"])[0]
@@ -63,6 +140,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._json(200, r)
         if p == "/api/settings":
             return self._json(200, dict(kitsettings.get(), watching=WATCHING[0]))
+        if p in ("/api/imagegen/providers", "/api/imagegen/status"):
+            import imagegenapi
+            return self._json(200, imagegenapi.providers() if p.endswith("providers") else imagegenapi.status())
         if p == "/api/job":
             return self._json(200, JOB)
         if p == "/api/tts/estimate":
@@ -105,10 +185,15 @@ class H(http.server.SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        if not self._host_ok():
+            return
         o = self.headers.get("Origin")  # a web page of another site must not write to the project (the key, the folders)
         if o and urllib.parse.urlparse(o).hostname not in ("127.0.0.1", "localhost", "::1"):
             return self._json(403, {"error": "forbidden origin"})
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._json(400, {"error": "bad size"})
         if n <= 0 or n > 200000:
             return self._json(400, {"error": "bad size"})
         try:
@@ -134,8 +219,30 @@ class H(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(H, directory=ROOT))
-    print(f"http://127.0.0.1:{PORT}/review.html", flush=True)
+    want_open = "--open" in sys.argv[1:]
+    old = running_here()
+    if old:
+        url = "http://127.0.0.1:%d/review.html" % old
+        print("این پروژه همین حالا روی پورت %d باز است" % old, flush=True)
+        print(url, flush=True)
+        if want_open:
+            webbrowser.open(url)
+            time.sleep(0.5)
+        sys.exit(0)
+    srv = bind(functools.partial(H, directory=ROOT))
+    BOUND[0] = srv.server_address[1]
+    url = "http://127.0.0.1:%d/review.html" % BOUND[0]
+    write_server_json(BOUND[0])
+    atexit.register(remove_server_json)
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetConsoleTitleW("Review: %s :%d" % (os.path.basename(ROOT), BOUND[0]))
+        except Exception:
+            pass
+    print(url, flush=True)
+    if want_open:
+        open_later(url)
 
     def watchdog():  # page pings every 5 s; background tabs are slowed down, so wait IDLE s (3x before the first ping)
         while True:
@@ -157,5 +264,9 @@ if __name__ == "__main__":
             time.sleep(3.0)
 
     threading.Thread(target=watcher, daemon=True).start()
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    finally:
+        srv.server_close()
+        remove_server_json()
     print("stopped (page closed)", flush=True)

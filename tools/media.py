@@ -135,7 +135,7 @@ def scan_inbox(limit=300):
             ext = os.path.splitext(f)[1].lower()
             kind = next((k for k, e in INBOX_KINDS if ext in e), "other")
             item = dict(name=os.path.relpath(p, root).replace("\\", "/"), size=os.path.getsize(p), kind=kind)
-            if kind in ("image", "video"):
+            if kind in ("image", "video", "audio"):
                 item["src"] = rel(p)
             out.append(item)
     return out[:limit]

@@ -340,7 +340,9 @@ def estimate(d, book="story"):
                     item_copy["model"] = chosen_model
                 items.append(item_copy)
     else:
-        stale = story_stale(scene, image, book=b)
+        from jobs import images_stale
+        images = [str(x) for x in (d.get("images") or []) if isinstance(x, str)]  # the ticked pictures of the selection bar
+        stale = images_stale(scene, image, images, book=b)
         for lg in langs:
             want = {i["id"] for i in stale if lg in i["stale"]}
             for it in spoken_lines(lg, book=b):

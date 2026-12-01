@@ -39,13 +39,13 @@ def api_sample(d):
     return {"ok": True, "url": "audio/_samples/" + name}
 
 
-def regen_job(scene="", image="", book="story"):
+def regen_job(scene="", image="", book="story", images=()):
     """Make the voices of every dialogue line that is out of date (only the lines of one scene or one picture when given). Per line: a line whose
     voice was made loses its out-of-date flag; a failed line keeps it."""
     import tts
     try:
         with LOCK:
-            stale = story_stale(scene, image, book=book)
+            stale = images_stale(scene, image, images, book)
         todo = []
         for lg in LANGS:
             want = {i["id"] for i in stale if lg in i["stale"]}
@@ -92,6 +92,19 @@ def story_stale(scene="", image="", book="story"):
     return out
 
 
+def images_stale(scene, image, images, book="story"):
+    """story_stale() of one scene / picture, or the union of it over several pictures (each line once)."""
+    if not images:
+        return story_stale(scene, image, book=book)
+    seen, out = set(), []
+    for im in images:
+        for i in story_stale(scene, im, book=book):
+            if i["id"] not in seen:
+                seen.add(i["id"])
+                out.append(i)
+    return out
+
+
 def by_scene(stale, ids):
     out = {}
     for i in stale:
@@ -107,12 +120,19 @@ def api_regen(d):
     scene, image = str(d.get("scene", "")), str(d.get("image", ""))
     if scene and not rules["section_re"].fullmatch(scene) or image and not rules["item_re"].fullmatch(image):
         raise ValueError("bad scene or image")
+    raw = d.get("images") or []
+    images = list(dict.fromkeys(str(i) for i in raw)) if isinstance(raw, list) else None
+    if images is None or any(not rules["item_re"].fullmatch(i) for i in images):
+        raise ValueError("bad images")
+    if d.get("count_only"):
+        return {"lines": sum(len(i["stale"]) for i in images_stale(scene, image, images, book))}
     if JOB["state"] == "running":
         raise ValueError("یک بازسازی دیگر در حال انجام است")
-    shown = scene or next((s["id"] for s in story_scenes(book=book) for b in s["blocks"] if any(im["id"] == image for im in b["images"])), "")  # progress shows next to this scene
+    first = image or (images[0] if images else "")
+    shown = scene or next((s["id"] for s in story_scenes(book=book) for b in s["blocks"] if any(im["id"] == first for im in b["images"])), "")  # progress shows next to this scene
     JOB.update(state="running", scene=shown, done=0, total=0, errors=[], warnings=[])
     JOB.pop("error_items", None)
-    threading.Thread(target=regen_job, args=(scene, image, book), daemon=True).start()
+    threading.Thread(target=regen_job, args=(scene, image, book, images), daemon=True).start()
     return {"ok": True}
 
 

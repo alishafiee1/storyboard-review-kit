@@ -22,8 +22,14 @@ def batch_text(b):
     """dict(batch, ids, text, missing): `missing` = reference names with no file and pictures with no prompt."""
     if not re.fullmatch(r"b\d{2,3}", b or ""):
         raise ValueError("bad batch (like b05)")
-    prompts, lines, cfg = parse_prompts(), read_lines(STORY), settings()
-    ids = batch_ids(b, prompts, lines)
+    prompts, lines = parse_prompts(), read_lines(STORY)
+    return dict(batch=b, **ids_text(batch_ids(b, prompts, lines), prompts))
+
+
+def ids_text(ids, prompts=None):
+    """dict(ids, text, missing) for these pictures in the given order (the same blocks as a batch)."""
+    prompts = parse_prompts() if prompts is None else prompts
+    cfg = settings()
     refs = {r["name"]: os.path.basename(r["src"]) for r in scan_refs(prompts)}
     scans, missing, blocks = scan_images(), [], []
     for id_ in ids:
@@ -41,7 +47,7 @@ def batch_text(b):
             missing.append(id_ + " (no prompt)")
         blocks.append("\n".join(["=== %s ===" % id_] + (["[REFS TO ATTACH: " + "| ".join(names) + "]"] if names else []) + ([body] if body else [])
                                 + ["Output name: " + id_ + ("_" + slug if slug else "")]))
-    return dict(batch=b, ids=ids, text="\n\n".join(blocks) + ("\n" if blocks else ""), missing=sorted(set(missing)))
+    return dict(ids=ids, text="\n\n".join(blocks) + ("\n" if blocks else ""), missing=sorted(set(missing)))
 
 
 if __name__ == "__main__":

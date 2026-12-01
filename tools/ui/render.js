@@ -17,14 +17,13 @@ import { blockOfImg, isEmptySlot } from './pictures.js';
 import {
   filt,
   labelList,
-  refsTab,
   reload,
   speakersTab,
-  stats,
   toneList
 } from './panels.js';
 import { wire } from './editors.js';
 import { ic } from './icons.js';
+import { allIds, checkBtn, prune, selCls } from './select.js';
 import { drawerRefresh } from './drawer.js';
 import { playUI } from './player.js';
 import { galleryRefresh, setMode } from './gallery.js';
@@ -37,10 +36,10 @@ export const sceneLabel = s => (S.book === 'story' && s.id === 'scene-00') ? 'ت
 /* the scene time (digits and a dash) next to Persian text: isolated and set apart so the bidi algorithm cannot shuffle it */
 export const timeHtml = sc => sc.time && sc.time !== '-' ? ` <span class="stime">·</span> <bdi dir="ltr" class="stime">${ esc(sc.time) }</bdi>` : '';
 const issHtml = a => (a || []).map(x => `<div class="issue">فرمت: ${ esc(x.msg) } <button class="b" data-clr="${ x.ln }">حل شد</button></div>`).join('');
-const flagBtn = ln => `<button class="lt-b flag" data-fl="${ ln }" aria-label="ثبت مشکل فرمت" title="ثبت مشکل فرمت این قسمت برای هوش مصنوعی">${ ic('flag') }</button>`;
+const flagBtn = ln => `<button class="lt-b flag" data-help="lineflag" data-fl="${ ln }" aria-label="ثبت مشکل فرمت" title="ثبت مشکل فرمت این قسمت برای هوش مصنوعی">${ ic('flag') }</button>`;
 const val = (txt, ln, key, x = '') => `<span class="v" data-ln="${ ln }" data-k="${ key }" data-old="${ esc(txt) }" ${ x } title="کلیک برای ویرایش">${ fmt(txt) }</span>`;
-const delBtn = (ln, k, txt, hasEn) => `<button class="lt-b flag del" data-del="${ ln }" data-dk="${ k }" data-old="${ esc(txt) }" data-hasen="${ hasEn ? 1 : 0 }" aria-label="حذف" title="حذف">${ ic('close') }</button>`;
-const gripBtn = ln => `<span class="mw lmw"><button class="lt-b grip" data-lgrip="${ ln }" draggable="true" aria-label="جابه‌جایی" aria-haspopup="menu" aria-expanded="false" title="جابه‌جایی خط (درگ یا کلیک)">${ ic('grip') }</button><div class="pop menu" role="menu" hidden></div></span>`;
+const delBtn = (ln, k, txt, hasEn) => `<button class="lt-b flag del" data-help="linedel" data-del="${ ln }" data-dk="${ k }" data-old="${ esc(txt) }" data-hasen="${ hasEn ? 1 : 0 }" aria-label="حذف" title="حذف">${ ic('close') }</button>`;
+const gripBtn = ln => `<span class="mw lmw"><button class="lt-b grip" data-help="linegrip" data-lgrip="${ ln }" draggable="true" aria-label="جابه‌جایی" aria-haspopup="menu" aria-expanded="false" title="جابه‌جایی خط (درگ یا کلیک)">${ ic('grip') }</button><div class="pop menu" role="menu" hidden></div></span>`;
 export const SPK = () => Object.fromEntries((S.P.speakers || []).map(s => [
   s.name,
   s
@@ -79,8 +78,8 @@ const lineBtns = (it, sc) => [
     names: [],
     chosen: ''
   };
-  const vv = v.names.length > 1 ? `<button class="vv" data-vv="${ lg }" data-sc="${ sc.id }" data-iid="${ it.id }" aria-label="صدای بعدی" title="${ lg === 'fa' ? 'صدای فارسی' : 'English voice' }: ${ esc(v.chosen) } · کلیک = صدای بعدی (همونی که آخر می‌ذاری، صدای نهایی می‌شه)">‹${ fa(v.names.indexOf(v.chosen) + 1) }/${ fa(v.names.length) }›</button>` : '';
-  return `<button class="ab" data-lg="${ lg }" data-src="${ esc(it.audio[lg]) }" title="${ lg === 'fa' ? 'پخش صدای فارسی این دیالوگ' : 'Play the English voice of this line' }">${ ic('speaker') }<small>${ lg.toUpperCase() }</small></button>${ vv }`;
+  const vv = v.names.length > 1 ? `<button class="vv" data-help="nextvoice" data-vv="${ lg }" data-sc="${ sc.id }" data-iid="${ it.id }" aria-label="صدای بعدی" title="${ lg === 'fa' ? 'صدای فارسی' : 'English voice' }: ${ esc(v.chosen) } · کلیک = صدای بعدی (همونی که آخر می‌ذاری، صدای نهایی می‌شه)">‹${ fa(v.names.indexOf(v.chosen) + 1) }/${ fa(v.names.length) }›</button>` : '';
+  return `<button class="ab" data-help="playvoice" data-lg="${ lg }" data-src="${ esc(it.audio[lg]) }" title="${ lg === 'fa' ? 'پخش صدای فارسی این دیالوگ' : 'Play the English voice of this line' }">${ ic('speaker') }<small>${ lg.toUpperCase() }</small></button>${ vv }`;
 }).join('');
 export let LA = null;
 let LB = null;
@@ -164,12 +163,12 @@ export const vmetaHtml = m => {
 function figHtml(m, sc) {
   const n = (m.versions || []).length;
   const pic = m.src ? `<img src="${ m.src }" alt="" draggable="false">` : `<div class="ph"><b>${ m.id }</b><span>${ m.archived && m.archived.length ? 'این تصویر آرشیو است' : 'هنوز ساخته نشده' }</span>${ m.archived && m.archived.length ? '<button type="button" class="quiet sm" data-pact="archlist">بیرون آوردن از آرشیو</button>' : '' }<button type="button" class="quiet sm" data-iassign="1">انتخاب از تصاویر</button>${ isEmptySlot(m, blockOfImg(m)) ? '<button type="button" class="quiet sm" data-idel="1">حذف جای خالی</button>' : '' }</div>`;
-  const arrows = n > 1 ? `<button class="va l" data-vn="-1" aria-label="نسخهٔ قبلی" title="نسخهٔ قبلی (↑)">${ ic('chevL') }</button><button class="va r" data-vn="1" aria-label="نسخهٔ بعدی" title="نسخهٔ بعدی (↓)">${ ic('chevR') }</button>` : '';
+  const arrows = n > 1 ? `<button class="va l" data-help="verprev" data-vn="-1" aria-label="نسخهٔ قبلی" title="نسخهٔ قبلی (↑)">${ ic('chevL') }</button><button class="va r" data-help="vernext" data-vn="1" aria-label="نسخهٔ بعدی" title="نسخهٔ بعدی (↓)">${ ic('chevR') }</button>` : '';
   const acts = `<span class="pacts"><button class="ib${ m.note || m.fx ? ' has' : '' }" type="button" data-pact="note" aria-label="یادداشت و ادیت" title="یادداشت و توصیهٔ ادیت">${ ic('pencil') }</button><button class="ib${ m.stale ? ' has' : '' }" type="button" data-pact="prompt" aria-label="پرامپت تصویر" title="پرامپت تصویر">${ ic('image') }</button><button class="ib${ m.vprompt ? ' has' : '' }" type="button" data-pact="vprompt" aria-label="پرامپت ویدیو" title="پرامپت ویدیو">${ ic('clapper') }</button><button class="ib" type="button" data-pact="flag" aria-label="نشانه‌گذاری مشکل" title="نشانه‌گذاری (ثبت مشکل برای هوش مصنوعی)">${ ic('flag') }</button><button class="ib${ m.status === 'redo' ? ' has' : '' }" type="button" data-pact="redo" aria-pressed="${ m.status === 'redo' ? 'true' : 'false' }" aria-label="نیاز به بازسازی" title="${ m.status === 'redo' ? 'برداشتن علامت «نیاز به بازسازی»' : 'علامت‌گذاری: نیاز به بازسازی' }">${ ic('redo') }</button><button class="ib" type="button" data-pact="arch" ${ !(m.versions && m.versions.length) ? 'disabled ' : '' }aria-label="آرشیو کردن این نسخه" title="این نسخه بره توی آرشیو (فایل پاک نمی‌شه)">${ ic('archive') }</button><button class="ib${ m.archived && m.archived.length ? ' has' : '' }" type="button" data-pact="archlist" aria-label="نسخه‌های بایگانی‌شده" title="${ m.archived && m.archived.length ? `نسخه‌های بایگانی‌شده (${ m.archived.length } مورد): بازگردانی` : 'نسخه‌های بایگانی‌شده: هنوز چیزی توش نیست' }">${ ic('restore') }</button></span>`;
-  return `<figure class="shot${ m.off ? ' off' : '' }" data-id="${ m.id }" data-m="${ m.status }"><div class="mount"><span class="mw"><button class="ib" type="button" data-pact="more" aria-label="منوی تصویر" aria-haspopup="menu" aria-expanded="false" title="منوی تصویر">${ ic('dotsInk') }</button><div class="pop menu" role="menu" hidden></div></span><i class="tape a"></i><i class="tape b"></i><div class="frame">${ pic }${ arrows }<span class="vmeta">${ vmetaHtml(m) }</span></div></div>
+  return `<figure class="shot${ m.off ? ' off' : '' }${ selCls(m.id) }" data-id="${ m.id }" data-m="${ m.status }"><div class="mount"><span class="mw"><button class="ib" type="button" data-pact="more" aria-label="منوی تصویر" aria-haspopup="menu" aria-expanded="false" title="منوی تصویر">${ ic('dotsInk') }</button><div class="pop menu" role="menu" hidden></div></span><i class="tape a"></i><i class="tape b"></i><div class="frame">${ pic }${ arrows }${ checkBtn(m.id) }<span class="vmeta">${ vmetaHtml(m) }</span></div></div>
    <div class="idrow">${ m.title ? `<span class="ititle">${ esc(m.title) }</span> ` : '' }<bdi class="iid${ m.title ? ' ititle-id' : '' }" dir="ltr">${ m.id }</bdi>${ m.off ? '<span class="offl">کنار گذاشته شده</span>' : '' }${ m.video ? `<button class="quiet sm vid" data-vid="${ esc(m.video) }" data-name="${ m.id }" title="پخش ویدیوی این تصویر">${ ic('play') }ویدیو</button>` : '' }</div>
    ${ n > 1 ? '<p class="vhint">ایستادن روی یک نسخه یعنی تأیید آن. با ↑ ↓ یا فلش‌های روی عکس نسخه عوض کن؛ برای برگشت، روی نسخهٔ دیگر بایست.</p>' : '' }
-   ${ m.stale ? `<div class="stalebox">پرامپت عوض شده؛ تصویر کهنه است <button class="quiet sm" data-clrimg="1">تصویر به‌روز شد</button></div>` : '' }${ issHtml(m.issues) }
+   ${ m.stale ? `<div class="stalebox">پرامپت عوض شده؛ تصویر کهنه است <button class="quiet sm" data-help="imgfresh" data-clrimg="1">تصویر به‌روز شد</button></div>` : '' }${ issHtml(m.issues) }
    <div class="nbox pop hide" data-key="panel:note:${ m.id }" role="group" aria-label="یادداشت و ادیت"><div class="phead"><b>یادداشت</b><button class="ib sm" type="button" data-nclose="1" aria-label="بستن">${ ic('close') }</button></div>
      <textarea class="nt" rows="2" data-key="note:${ m.id }" data-orig="${ esc(m.note) }" placeholder="یادداشت برای این صحنه... (Enter = ذخیره · Shift+Enter = خط بعد)">${ esc(m.note) }</textarea>
      <div class="phead"><b>ادیت</b></div>
@@ -183,7 +182,7 @@ function sceneModel(sc) {
     const s = (S.P.speakers || []).find(x => x.name === n);
     return s && !m.voices.some(v => v.name === s.voice);
   }) : [];
-  return `<button class="quiet" data-regen="${ sc.id }">${ ic('speaker') }ساخت صدای این صحنه</button><span class="jobst" data-job="${ sc.id }"></span>${ bad.length ? `<span class="bad">مدل پیش‌فرض صدای ${ bad.map(esc).join('، ') } رو نداره</span>` : '' }`;
+  return `<span class="jobst" data-job="${ sc.id }"></span>${ bad.length ? `<span class="bad">مدل پیش‌فرض صدای ${ bad.map(esc).join('، ') } رو نداره</span>` : '' }`;
 }
 /* a folder like «1-mimo-white-head» is shown as the title «mimo white head» with the muted label «اپیزود ۱» */
 const nameParts = () => {
@@ -220,7 +219,7 @@ export function render() {
       d.id = 'b' + i;
       d.dataset.bid = b.images.length ? b.images[0].id : sc.id + '#' + holder.children.length;
       const first = !holder.children.length;
-      const head = `<div class="pghead"><button class="slabel" type="button" data-sedit="${ sc.id }" title="ویرایش عنوان، محیط و ادیت صحنه">${ esc(sceneLabel(sc)) }${ timeHtml(sc) }</button><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span><span class="cnt" aria-live="polite"></span></div>`;
+      const head = `<div class="pghead"><button class="slabel" type="button" data-help="scenelabel" data-sedit="${ sc.id }" title="ویرایش عنوان، محیط و ادیت صحنه">${ esc(sceneLabel(sc)) }${ timeHtml(sc) }</button><span class="mw smore-w"><button class="ib sm" type="button" data-smore="${ sc.id }" aria-label="منوی صحنه" aria-haspopup="menu" aria-expanded="false" title="منوی صحنه">${ ic('dots') }</button><div class="pop menu" role="menu" hidden></div></span><span class="cnt" aria-live="polite"></span></div>`;
       const imgLn = b.images.length ? b.images[0].ln : 0;
       const linesHtml = b.items.length ?
         b.items.map((t, j) => itemHtml(t, sc, i, j)).join('') + addBar(b.items[b.items.length - 1].ln) :
@@ -246,12 +245,11 @@ export function render() {
   $('#prog').max = Math.max(0, S.BL.length - 1);
   [$('#title').textContent, $('#ep').textContent] = nameParts();
   wire();
-  refsTab();
   speakersTab();
   labelList();
   toneList();
-  stats();
   filt();
+  prune(new Set(allIds()));
   drawerRefresh();
   galleryRefresh();
 }

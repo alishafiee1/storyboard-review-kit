@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""A simple Premiere / Final Cut 7 timeline (xmeml) made from the story order: one still per picture, one audio track with the chosen voices.
+"""A simple Premiere / Final Cut 7 timeline (xmeml) made from the story order: one still per picture, one audio track per speaker with the chosen voices, scene/fx markers.
   python tools/premiere_export.py [--lang fa|en] [--absolute] [--fps 25] [-o out.xml]
 Every picture that is not set aside (off; the thumbnail IMG000 never counts) is a still: the picked version at its best quality (media.resolve), as long as the sum of its dialogue
 voices (the voice file's own length; a line without a voice file counts by its text, about 2.5 words a second; a picture without dialogue 3 s).
@@ -60,8 +60,9 @@ def path_url(path, xml_dir, absolute):
 
 
 def timeline(lang):
-    """[{id, name, image: path|None, start, dur (seconds), voices: [{id, path, start, dur}]}] in story order, pictures set aside left out."""
+    """[{id, name, image: path|None, start, dur (seconds), fx, scene: {id, title, fx}|None (first picture of a scene), voices: [{id, path, start, dur, speaker}]}] in story order, pictures set aside left out."""
     scan, idx, out, t = scan_images(), audio_index(lang), [], 0.0
+    spoken_scenes = set()
     for sc in story_scenes(read_lines(STORY)):
         if sc["off"]:
             continue
@@ -77,12 +78,35 @@ def timeline(lang):
                     text = it["fa"] if lang == "fa" else it["en"]
                     dur = (mp3_seconds(v["path"]) if v else None) or (estimate(text) if clean_spoken(text or "") else 0.0)
                     if v:
-                        voices.append(dict(id=it["id"], path=v["path"], start=at, dur=dur))
+                        voices.append(dict(id=it["id"], path=v["path"], start=at, dur=dur, speaker=it["sp"]))
                     at += dur
                 pic = resolve("image", im["id"], im["pick"], scan=scan)
-                out.append(dict(id=im["id"], image=pic["path"] if pic else None, start=t, dur=(at - t) or STILL_DEFAULT, voices=voices))
+                first = sc["id"] not in spoken_scenes and not re.fullmatch(r"scene-0+", sc["id"])
+                spoken_scenes.add(sc["id"])
+                out.append(dict(id=im["id"], image=pic["path"] if pic else None, start=t, dur=(at - t) or STILL_DEFAULT, voices=voices, fx=im["fx"],
+                                scene=dict(id=sc["id"], title=sc["title"], fx=sc["fx"]) if first else None))
                 t += (at - t) or STILL_DEFAULT
     return out
+
+
+def sequence_name(lang, lines=None):
+    """Episode title from the story's leading # comments (fa: «# قسمت N: title | …», en: «# English title: …»); None when absent."""
+    for ln in (read_lines(STORY) if lines is None else lines):
+        s = ln.strip()
+        if s and not s.startswith("#"):
+            break
+        body = s.lstrip("#").strip()
+        if lang == "en":
+            m = re.match(r"English title\s*:\s*(.+)", body, re.I)
+        else:
+            m = re.match(r"قسمت\s*[^:：]*[:：]\s*(.+)", body)
+        if m:
+            return m.group(1).split("|")[0].strip() or None
+    return None
+
+
+def marker(name, comment, frame):
+    return "<marker><name>%s</name><comment>%s</comment><in>%d</in><out>-1</out></marker>" % (escape(name), escape(comment or ""), frame)
 
 
 def frames(sec, fps):
@@ -104,9 +128,14 @@ def build(lang="fa", absolute=False, fps=25, out=None):
     out = out or os.path.join(ROOT, "premiere", "premiere_%s.xml" % lang)
     xdir = os.path.dirname(os.path.abspath(out))
     tl, warns, n = timeline(lang), [], 0
-    vid, aud, end = [], [], 0.0
+    vid, aud, marks, end = [], {}, [], 0.0
     for e in tl:
         end = max(end, e["start"] + e["dur"])
+        if e["scene"]:
+            num = re.sub(r"^scene-", "", e["scene"]["id"])
+            marks.append(marker("صحنه %s: %s" % (num, e["scene"]["title"]), e["scene"]["fx"], frames(e["start"], fps)))
+        if e["fx"]:
+            marks.append(marker(e["id"], e["fx"], frames(e["start"], fps)))
         if e["image"]:
             n += 1
             vid.append(clip(n, os.path.basename(e["image"]), path_url(e["image"], xdir, absolute), e["start"], e["dur"], fps, "video"))
@@ -114,11 +143,13 @@ def build(lang="fa", absolute=False, fps=25, out=None):
             warns.append("%s has no picture file: left out of the video track" % e["id"])
         for v in e["voices"]:
             n += 1
-            aud.append(clip(n, os.path.basename(v["path"]), path_url(v["path"], xdir, absolute), v["start"], v["dur"], fps, "audio"))
-    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">\n<sequence id="sequence-1"><name>%s %s</name><duration>%d</duration>'
+            aud.setdefault(v["speaker"], []).append(clip(n, os.path.basename(v["path"]), path_url(v["path"], xdir, absolute), v["start"], v["dur"], fps, "audio"))
+    name = sequence_name(lang) or "%s %s" % (os.path.basename(ROOT), lang.upper())
+    atracks = "\n".join("<track>\n%s\n</track>" % "\n".join(c) for c in aud.values()) or "<track>\n</track>"
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">\n<sequence id="sequence-1"><name>%s</name><duration>%d</duration>'
            '<rate><timebase>%d</timebase></rate><media>\n<video><format><samplecharacteristics><width>1920</width><height>1080</height></samplecharacteristics></format>\n'
-           '<track>\n%s\n</track></video>\n<audio><track>\n%s\n</track></audio>\n</media></sequence>\n</xmeml>\n'
-           % (escape(os.path.basename(ROOT)), lang.upper(), frames(end, fps), fps, "\n".join(vid), "\n".join(aud)))
+           '<track>\n%s\n</track></video>\n<audio>%s</audio>\n</media>%s</sequence>\n</xmeml>\n'
+           % (escape(name), frames(end, fps), fps, "\n".join(vid), atracks, "\n".join(marks)))
     os.makedirs(xdir, exist_ok=True)
     open(out, "w", encoding="utf-8", newline="\n").write(xml)
     return out, warns

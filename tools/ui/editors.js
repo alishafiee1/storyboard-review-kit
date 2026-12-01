@@ -10,7 +10,6 @@ import {
   grow,
   lineRef,
   onLeave,
-  pollJob,
   track
 } from './core.js';
 import {
@@ -20,12 +19,11 @@ import {
 import {
   filt,
   playVideo,
-  reload,
-  stats
+  reload
 } from './panels.js';
 import { S } from './state.js';
 import { openSceneDialog } from './dialogs.js';
-import { confirmEstimate } from './voicecheck.js';
+import { openInline } from './inline.js';
 /* Inline editing of dialogue, notes, edit advice and prompts, and wiring every button. */
 /* ---------- inline editing: only the text after "key:" can be changed; the file format itself is never touched */
 export function openEditor(host, {scene, ln, key, old, op}) {
@@ -101,7 +99,7 @@ const DK = {
   say: 'دیالوگ',
   en: 'ترجمهٔ انگلیسی'
 };
-async function askDelete(scene, ln, kind, old, hasEn) {
+export async function askDelete(scene, ln, kind, old, hasEn) {
   const msg = `این ${ DK[kind] } حذف بشه؟\n«${ old.length > 60 ? old.slice(0, 60) + '…' : old }»` + (kind === 'say' && hasEn ? '\nترجمهٔ انگلیسی‌اش هم حذف می‌شه.' : '') + (kind === 'say' ? '\n(صدای این خط کهنه علامت می‌خوره)' : '');
   if (!(await askConfirm(msg, 'حذف')))
     return false;
@@ -347,24 +345,7 @@ export function openComposer(bar, {scene, after, kind}) {
   };
 }
 export function openFromV(v) {
-  const sid = v.closest('section[data-scene]').dataset.scene, k = v.dataset.k, ln = +v.dataset.ln;
-  return [
-    'speaker',
-    'tone',
-    'say'
-  ].includes(k) ? openSayEditor(v.closest('.it'), {
-    scene: sid,
-    ln,
-    focus: {
-      speaker: 'nm',
-      tone: 'tn'
-    }[k] || 'tx'
-  }) : openEditor(v, {
-    scene: sid,
-    ln,
-    key: k,
-    old: v.dataset.old
-  });
+  return openInline(v);
 }
 export function wire() {
   $$('figure.shot').forEach(f => {
@@ -405,7 +386,6 @@ export function wire() {
           nt.dataset.orig = nt.value;
           nt.dispatchEvent(new Event('input'));
           m.note = nt.value;
-          stats();
           filt();
         }
         if (body.fx !== undefined) {
@@ -437,16 +417,6 @@ export function wire() {
   });
   $$('section[data-scene]').forEach(s => {
     const sid = s.dataset.scene;
-    s.querySelectorAll('[data-regen]').forEach(b => b.onclick = async () => {
-      try {
-        if (!(await confirmEstimate({ scene: sid, actionLabel: 'ساخت صدا' })))
-          return;
-        await api('/api/regen', { scene: sid });
-        pollJob();
-      } catch (e) {
-        fail(e);
-      }
-    });
     s.querySelectorAll('.v').forEach(v => v.onclick = () => openFromV(v));
     s.querySelectorAll('[data-aden]').forEach(b => b.onclick = () => openEditor(b.parentElement, {
       scene: sid,

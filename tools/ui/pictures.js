@@ -5,8 +5,38 @@ import { S } from './state.js';
 import { sceneNo } from './render.js';
 /* Deleting an empty picture slot (no picture, versions, prompt or lines): the marker leaves story.txt; Ctrl+Z brings it back. */
 export const isEmptySlot = (m, b) => !!m && !m.src && !(m.versions && m.versions.length) && !m.prompt && !m.off && !(m.archived && m.archived.length) && !!b && b.images.length === 1 && !b.items.length;
+export const isThumb = m => !!m && S.P.scenes.some(sc => sc.id === 'scene-00' && sc.blocks.some(b => b.images.includes(m)));
 export const blockOfImg = m => S.BL.find(b => b.images.includes(m));
+let CTXIV = 0;
+const openMenu = f => {
+  const b = f && f.querySelector('[data-pact="more"]'), m = f && f.querySelector('.pop.menu');
+  if (b && (!m || m.hidden))
+    b.click();
+};
 export function boot_pictures() {
+  document.addEventListener('contextmenu', e => {
+    const fr = e.target.closest?.('figure.shot .frame');
+    if (fr) {
+      e.preventDefault();
+      openMenu(fr.closest('figure.shot'));
+      return;
+    }
+    const t = e.target.closest?.('#ggrid .tile[data-id]');
+    if (!t || e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents)  // a long-press on a phone is for dragging, not this menu
+      return;
+    e.preventDefault();
+    const id = t.dataset.id;
+    location.hash = S.book === 'refs' ? 'refs/' + id : id;
+    let n = 0;
+    clearInterval(CTXIV);
+    const iv = CTXIV = setInterval(() => {
+      const f = document.querySelector(`.blk.on figure.shot[data-id="${ id }"]`);
+      if (f || ++n > 40) {
+        clearInterval(iv);
+        openMenu(f);
+      }
+    }, 50);
+  });
   document.addEventListener('click', async e => {
     const tg = e.target.closest('[data-togal]');
     if (tg) {
@@ -62,7 +92,7 @@ export function buildPicArchive() {
   $('#pPArch').innerHTML = a.length ? a.map(x => `<div class="vrow2">${ x.src ? `<img class="thumb" src="${ esc(x.src) }" alt="">` : '<span class="thumb"></span>' }<span class="vt">${ x.title ? esc(x.title) + ' · ' : '' }<bdi dir="ltr">${ esc(x.id) }</bdi> · <bdi dir="ltr">${ esc(x.scene) }</bdi></span><button type="button" class="quiet sm" data-punarch="${ esc(x.id) }">بیرون آوردن از آرشیو</button></div>`).join('') : '<p class="muted">تصویری در آرشیو نیست</p>';
 }
 /* a searchable list dialog: items [{v, html, q}]; returns the chosen v or null */
-function pickFrom(title, items, cls = '') {
+export function pickFrom(title, items, cls = '') {
   const rows = items.map(x => `<button type="button" class="quiet pkrow ${ cls }" data-ask="ok" data-pick="${ esc(x.v) }" data-q="${ esc(x.q.toLowerCase()) }">${ x.html }</button>`).join('');
   return runAsk(`<h3>${ esc(title) }</h3><input type="search" class="pksearch" placeholder="جست‌وجو" autocomplete="off"><div class="pklist" style="max-height:55vh;overflow:auto;display:flex;flex-wrap:wrap;gap:6px">${ rows || '<p class="muted">موردی نیست</p>' }</div><div class="dbar"><span class="sp"></span><button type="button" class="quiet" data-ask="cancel">انصراف</button></div>`, d => {
     const inp = d.querySelector('.pksearch');

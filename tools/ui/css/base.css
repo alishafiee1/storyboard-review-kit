@@ -37,6 +37,14 @@
   --tape-olive:#B7C19D;
   --tape-sand:#E0CFB1;
   --bar-h:64px;
+  --ink-rgb:42,39,35;
+  --paper-rgb:243,238,228;
+  --accent-rgb:181,90,66;
+  --sh-rgb:42,39,35;
+  --card:#fff;
+  --warn:#d97706;
+  --fs:1;
+  color-scheme:light;
 }
 
 * {
