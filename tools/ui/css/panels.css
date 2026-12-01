@@ -1,23 +1,4 @@
-/* Panels inside the drawer: speakers, voices, tones, references */
-.spcard,
-.tnrow {
-  padding:8px 0;
-  border-top:1px solid var(--line);
-}
-
-.spcard:first-of-type,
-.tnrow:first-of-type {
-  border-top:0;
-}
-
-.spcard input[type=color] {
-  width:32px;
-  height:32px;
-  padding:0;
-  border:1px solid var(--line);
-  background:none;
-}
-
+/* Panels inside the drawer: voices, references */
 .vhint {
   margin:8px 0 4px;
   font-size:13px;
@@ -46,12 +27,6 @@
 .srow.act {
   flex-wrap:wrap;
   justify-content:flex-start;
-}
-
-.tnadd {
-  margin-top:12px;
-  padding-top:10px;
-  border-top:1px solid var(--line);
 }
 
 input.unk {

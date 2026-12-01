@@ -35,14 +35,6 @@ def compute_prompt_hash(text: str) -> str:
     return hashlib.sha256(clean.encode("utf-8")).hexdigest()
 
 
-def extract_prompt_text(text: str) -> str:
-    """Extract English prompt body without reference attachment directive."""
-    lines = (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    if lines and re.match(r"^\s*\[REFS TO ATTACH:[^\]]*\]\s*$", lines[0]):
-        lines = lines[1:]
-    return "\n".join(lines).strip()
-
-
 def replace_file_atomic(tmp_path: str, target_path: str):
     """Atomic file replacement with retry for Windows file locks."""
     for _ in range(40):

@@ -1319,8 +1319,6 @@ dialog.gpick .btns {
   padding:0 6px;
 }
 .pcheck {
-  min-width:0;
-  min-height:0;
   position:absolute;
   inset-block-end:6px;
   right:6px;
@@ -1336,6 +1334,10 @@ dialog.gpick .btns {
   color:transparent;
   cursor:pointer;
   z-index:3;
+}
+.tile .pcheck {
+  min-width:0;
+  min-height:0;
 }
 .pcheck .ic {
   width:14px;

@@ -241,19 +241,6 @@ def run_once(root=None, downloads=None, dry_run=False, settle=1.0):
     return report
 
 
-def watch_loop(root=None, interval=3.0, stop=None):
-    """Run run_once() every `interval` seconds until `stop` (a threading.Event) is set. Errors never end the loop."""
-    while not (stop and stop.is_set()):
-        try:
-            run_once(root, settle=min(1.0, interval / 2))
-        except Exception as e:  # a bad file or a busy disk must not stop the watcher
-            print("watch:", e, file=sys.stderr, flush=True)
-        if stop:
-            stop.wait(interval)
-        else:
-            time.sleep(interval)
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--once", action="store_true", help="one pass, then stop")

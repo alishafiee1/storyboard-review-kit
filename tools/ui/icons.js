@@ -27,7 +27,6 @@ const P = {
   speed: '<circle cx="12" cy="12" r="8.5"/><path d="M10.5 9v6l4.5-3z"/>',
   subs: '<path d="M4 5h16v11H9l-4 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   file: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h5.5M9.5 16h5.5"/>',
-  calendar: '<path d="M4 6h16v14H4z"/><path d="M4 10h16M8 4v4M16 4v4"/>',
   moveto: '<path d="M4 5h9v4M4 5v14h16V9h-3"/><path d="M10 14h9M16 11l3 3-3 3"/>',
   archive: '<path d="M4 7h16v3H4zM5 10v9h14v-9M12 12v4M10 14l2 2 2-2"/>',
   restore: '<path d="M4 7h16v3H4zM5 10v9h14v-9M12 16v-4M10 14l2-2 2 2"/>',
@@ -46,4 +45,3 @@ const P = {
   grip: '<circle cx="9" cy="6" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="9" cy="18" r="1.1"/><circle cx="15" cy="6" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="15" cy="18" r="1.1"/>'
 };
 export const ic = (n, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
-export const hasIcon = n => n in P;

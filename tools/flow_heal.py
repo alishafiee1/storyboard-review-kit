@@ -54,11 +54,6 @@ def is_pause_requested() -> bool:
     return _PAUSE_EVENT.is_set()
 
 
-def is_running() -> bool:
-    """Check if execution is unpaused."""
-    return _RESUME_EVENT.is_set()
-
-
 def wait_if_paused(on_wait=None, timeout: float = None) -> bool:
     """Wait if pause was requested until resumed."""
     if _PAUSE_EVENT.is_set():

@@ -637,10 +637,6 @@ figure.shot.drag-over {
   font-size:13px;
 }
 
-.ie .bar .sp1 {
-  flex:1;
-}
-
 .cmp {
   display:flex;
   flex-direction:column;
