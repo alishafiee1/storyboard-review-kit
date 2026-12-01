@@ -1,12 +1,4 @@
-<div id="spkKeys"><h4>کلید سرویس صدا</h4>
-    <div class="svc">
-      <div class="srow"><span class="st"><b>OpenRouter</b><small class="muted">ساخت صدا · از متغیر محیطی ویندوز (کلیدی که اینجا ذخیره کنی جلوتر است)</small></span><span class="tag ok" id="skst" role="status">تنظیم شده</span><button type="button" class="quiet" data-sset="test">تست کلید</button><span class="muted" id="sktr" role="status"></span><button type="button" class="outline" data-sset="keyopen">تغییر</button></div>
-      <div id="skeybox" hidden="">
-        <input id="skey" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…" aria-label="کلید API">
-        <div class="srow"><button type="button" class="outline" data-sset="key">ذخیره</button><button type="button" class="quiet" data-sset="keyclose">انصراف</button><a class="muted" href="https://openrouter.ai/keys" target="_blank" rel="noopener">گرفتن کلید</a></div>
-      </div>
-    </div>
-    <p class="muted">کلید فقط توی فایل <bdi dir="ltr">.env</bdi> کنار پروژه ذخیره می‌شه (توی گیت نمی‌ره) و دوباره نشون داده نمی‌شه.</p></div><div id="spkBody"><section class="vsec"><h4>مدل پیش‌فرض</h4>
+<div id="spkKeys"><div class="srow"><span class="st"><b>OpenRouter</b><small class="muted">کلید سرویس صدا</small></span><span class="tag ok">تنظیم شده</span><button type="button" class="outline" data-panel="keys" data-help="gokeys">کلید صدا…</button></div></div><div id="spkBody"><section class="vsec"><h4>مدل پیش‌فرض</h4>
       <div class="srow"><select data-dm="1" aria-label="مدل پیش‌فرض"><option value="deepgram/aura-2">deepgram/aura-2 · $0.03/k</option><option value="elevenlabs/eleven-v4-turbo" selected="">elevenlabs/eleven-v4-turbo · $0.04/k</option><option value="google/gemini-2.5-flash-tts">google/gemini-2.5-flash-tts · $0.0005/k · بدون فهرست صدا</option></select></div>
       <div class="srow"><span class="st"><small class="muted">فهرست صداها: DATE</small></span><button type="button" class="outline" data-help="vrefresh" data-vrf="1">رفرش لیست صداها</button></div>
       <small class="muted" id="vmsg" role="status"></small>

@@ -76,6 +76,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._json(200, r)
         if p == "/api/settings":
             return self._json(200, dict(kitsettings.get(), watching=WATCHING[0]))
+        if p in ("/api/imagegen/providers", "/api/imagegen/status"):
+            import imagegenapi
+            return self._json(200, imagegenapi.providers() if p.endswith("providers") else imagegenapi.status())
         if p == "/api/job":
             return self._json(200, JOB)
         if p == "/api/tts/estimate":

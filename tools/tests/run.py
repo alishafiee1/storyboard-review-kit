@@ -65,7 +65,7 @@ class Proj:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
         self.url = "http://127.0.0.1:%d" % self.port
-        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1")
+        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1")
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "tools", "serve.py")], cwd=self.root, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(50):
@@ -553,7 +553,7 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 8 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 9 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
     assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" not in labels
     drawer(page, "filter")
@@ -2123,7 +2123,7 @@ def en_on_by_default_and_the_choice_is_remembered(proj, page):
 @test
 def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     """Settings in the drawer: the key goes to .env (never shown again), the Downloads folder and the watcher switch go to kit-config.json, a foreign origin is refused."""
-    drawer(page, "spk")
+    drawer(page, "keys")
     page.wait_for_selector('[data-sset="keyopen"]')
     assert page.is_hidden("#skey")  # the key field is not always open: it opens with «افزودن کلید» / «تغییر»
     page.click('[data-sset="keyopen"]')
@@ -2152,7 +2152,7 @@ def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
 @test
 def keys_test_button_visible_and_reports(proj, page):
     """After a key is saved the «تست کلید» button is visible without opening the box, and its result shows in a status line."""
-    drawer(page, "spk")
+    drawer(page, "keys")
     page.click('[data-sset="keyopen"]')
     page.fill("#skey", "sk-or-v1-testtesttest1234")
     page.click('[data-sset="key"]')
@@ -3386,6 +3386,51 @@ def select_shared_with_gallery(proj, page):
     assert "psel" in page.get_attribute("figure.shot[data-id=IMG003]", "class")
     page.click("#selbar [data-sel=clear]")
     assert "psel" not in page.get_attribute("figure.shot[data-id=IMG003]", "class")
+
+
+@test
+def select_make_images_confirms_count(proj, page):
+    """«ساخت تصویر» on the bar: tick two pictures (one has no prompt), the confirm shows the count of those with a prompt, the request carries both ids."""
+    reqs = []
+    page.on("request", lambda r: reqs.append(r.post_data) if "/api/imagegen/start" in r.url else None)
+    page.route("**/api/imagegen/providers", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"default": "mock", "providers": [{"name": "mock", "label": "آزمایشی", "key_env": None, "ready": True, "note": ""}]})))
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    page.click("#selbar [data-sel=img]")
+    page.wait_for_selector("dialog[open] .askmsg")
+    assert "۲" in page.inner_text("dialog[open] .askmsg") and "آزمایشی" in page.inner_text("dialog[open] .askmsg")
+    page.click("dialog[open] [data-ask=ok]")
+    page.wait_for_timeout(500)
+    assert len(reqs) == 2, reqs
+    for r in reqs:
+        b = json.loads(r)
+        assert b["ids"] == ["IMG001", "IMG002"], b
+    assert json.loads(reqs[0])["count_only"] is True
+
+
+@test
+def keys_panel_has_voice_and_image_parts(proj, page):
+    """The «سرویس‌ها و کلیدها» panel holds the voice key box and one row per image provider with a default-provider select."""
+    drawer(page, "keys")
+    page.wait_for_selector("#pKeys #skst")
+    assert page.locator("#pKeys #skeybox").count() == 1
+    heads = page.locator("#pKeys h4").all_inner_texts()
+    assert heads[:2] == ["صدا", "تصویر"], heads
+    page.wait_for_selector("#simgdef")
+    opts = page.eval_on_selector_all("#simgdef option", "e => e.map(x => x.value)")
+    assert "flow" in opts and "mock" in opts, opts
+
+
+@test
+def spk_has_link_to_keys(proj, page):
+    """The speakers panel keeps only a compact key line with «کلید صدا…» that opens the keys panel; no key box there."""
+    drawer(page, "spk")
+    page.wait_for_selector('#spkKeys [data-help="gokeys"]')
+    assert page.locator("#spk #skey").count() == 0
+    page.click('#spkKeys [data-help="gokeys"]')
+    page.wait_for_selector("#pKeys #skst")
 
 
 @test

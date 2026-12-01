@@ -1,4 +1,5 @@
 import { S } from './state.js';
+import { openFlowPanel } from './flow_panel.js';
 import { $, $$, api, askConfirm, copyText, fa, fail, pollJob, toast, toastAct } from './core.js';
 import { ic } from './icons.js';
 import { undo } from './drawer.js';
@@ -49,7 +50,7 @@ function mark() {
     return;
   bar.hidden = !sel.size;
   if (sel.size && !bar.firstChild)
-    bar.innerHTML = `<button type="button" class="ib" data-sel="copy" data-help="selcopy" aria-label="کپی پرامپت انتخاب‌ها" title="کپی پرامپت انتخاب‌ها">${ ic('copy') }</button><button type="button" class="ib" data-sel="arch" data-help="selarch" aria-label="آرشیو انتخاب‌ها" title="آرشیو انتخاب‌ها">${ ic('archive') }</button><button type="button" class="ib" data-sel="voice" data-help="selvoice" aria-label="ساخت صدای انتخاب‌ها" title="ساخت صدای انتخاب‌ها">${ ic('speaker') }</button><button type="button" class="ib" data-sel="clear" data-help="selclear" aria-label="لغو انتخاب" title="لغو انتخاب">${ ic('close') }</button><span class="selcount" id="selcount" role="status"></span>`;
+    bar.innerHTML = `<button type="button" class="ib" data-sel="copy" data-help="selcopy" aria-label="کپی پرامپت انتخاب‌ها" title="کپی پرامپت انتخاب‌ها">${ ic('copy') }</button><button type="button" class="ib" data-sel="arch" data-help="selarch" aria-label="آرشیو انتخاب‌ها" title="آرشیو انتخاب‌ها">${ ic('archive') }</button><button type="button" class="ib" data-sel="voice" data-help="selvoice" aria-label="ساخت صدای انتخاب‌ها" title="ساخت صدای انتخاب‌ها">${ ic('speaker') }</button><button type="button" class="ib" data-sel="img" data-help="selimg" aria-label="ساخت تصویر انتخاب‌ها" title="ساخت تصویر انتخاب‌ها">${ ic('image') }</button><button type="button" class="ib" data-sel="clear" data-help="selclear" aria-label="لغو انتخاب" title="لغو انتخاب">${ ic('close') }</button><span class="selcount" id="selcount" role="status"></span>`;
   const c = $('#selcount');
   if (c)
     c.textContent = `${ fa(sel.size) } انتخاب‌شده`;
@@ -76,6 +77,25 @@ async function act(k) {
       await reload();
       fire();
       toastAct('به آرشیو رفت', 'برگردان', () => undo());
+    } else if (k === 'img') {
+      const c = await api('/api/imagegen/start', { ids: list, count_only: true });
+      if (c.missing_prompt.length) {
+        toast('پرامپت ندارد: ' + c.missing_prompt.join('، '));
+        if (!c.count)
+          return;
+      }
+      const pv = await (await fetch('/api/imagegen/providers')).json();
+      const p = pv.providers.find(x => x.name === pv.default) || pv.providers[0];
+      if (!(await askConfirm(`ساخت ${ fa(c.count) } تصویر با ${ p.label }؟`, 'ساخت تصویر')))
+        return;
+      const r = await api('/api/imagegen/start', { ids: list, provider: p.name });
+      toast(`ساخت ${ fa(r.count) } تصویر شروع شد`);
+      if (r.provider === 'flow')
+        openFlowPanel();
+      else {
+        const st = await (await fetch('/api/imagegen/status')).json();
+        toast('وضعیت: ' + (st.state || ''));
+      }
     } else if (k === 'voice') {
       const { lines } = await api('/api/regen', { images: list, count_only: true });
       if (!lines) {

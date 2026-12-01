@@ -265,6 +265,9 @@ class TestQueueCalculation(unittest.TestCase):
         self.assertEqual(len(queue), 1)
         self.assertEqual(queue[0]["action"], "skip")
         self.assertEqual(queue[0]["reason"], "approved_pick")
+        # cycle 023: a ticked selection (a list) is made again even though it has an approved picture
+        queue, _ = flow_sync.compute_queue(self.tmp, only_name=["IMG001"], force=True)
+        self.assertEqual((queue[0]["action"], queue[0]["reason"]), ("generate", "user_selected"))
 
     def test_generate_rule_approved_pick_regenerates_when_prompt_hash_changed(self):
         self._write_prompts("=== IMG001 ===\nNew modified prompt text\n")

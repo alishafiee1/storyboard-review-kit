@@ -40,6 +40,11 @@ tools/kitcore.py
 tools/api.py
 tools/picapi.py
 tools/inboxapi.py
+tools/imagegenapi.py
+tools/imagegen/__init__.py
+tools/imagegen/base.py
+tools/imagegen/flow.py
+tools/imagegen/mock.py
 tools/picstore.py
 tools/backups.py
 tools/story.py

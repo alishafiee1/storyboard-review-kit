@@ -103,7 +103,7 @@ def _update_job(**kwargs):
         FLOW_JOB.update(kwargs)
 
 
-def _flow_background_worker(mode: str, project_dir: str, only_item: str = None):
+def _flow_background_worker(mode: str, project_dir: str, only_item=None):  # one output name or a list of names
     """Background worker for Flow automation with pause/resume and self-heal hooks."""
     import flow_sync
 
@@ -121,7 +121,7 @@ def _flow_background_worker(mode: str, project_dir: str, only_item: str = None):
         selectors = flow_heal.reload_selectors(project_dir=root)
 
         # Compute queue
-        queue, summary = flow_sync.compute_queue(root, only_name=only_item)
+        queue, summary = flow_sync.compute_queue(root, only_name=only_item, force=isinstance(only_item, list))  # a ticked selection is made again even if it has a picture
         items_to_gen = [it for it in queue if it.get("action") == "generate"]
 
         if not items_to_gen:

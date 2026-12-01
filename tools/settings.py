@@ -40,15 +40,17 @@ def get():
     src = key_source()
     d = config().get("downloads")
     return dict(key_set=bool(src), key_source=src, watch=watch_enabled(), downloads=downloads_dir(),
-                downloads_custom=d.strip() if isinstance(d, str) else "", version=version())
+                downloads_custom=d.strip() if isinstance(d, str) else "", version=version(),
+                image_provider=config().get("image_provider") or "flow")
 
 
-def _set_key(key):
+def _set_key(key, env="OPENROUTER_API_KEY"):
     key = (key or "").strip().strip("\"'")
     if not re.fullmatch(r"[\x21-\x7e]{8,400}", key):
         raise ValueError("کلید درست به نظر نمی‌رسه (فقط حروف و عدد انگلیسی، بدون فاصله)")
     lines = open(ENV, encoding="utf-8").read().splitlines() if os.path.exists(ENV) else []
-    lines = [l for l in lines if not KEYLINE.match(l)] + ["OPENROUTER_API_KEY=" + key]
+    kl = re.compile(r"\s*%s\s*=" % re.escape(env))
+    lines = [l for l in lines if not kl.match(l)] + [env + "=" + key]
     write_lines(ENV, lines)
 
 
@@ -70,8 +72,21 @@ def save(d):
     environment variable hides the .env key)."""
     note = ""
     if "key" in d:
-        _set_key(str(d["key"]))
-    patch = {}
+        svc = d.get("service")
+        if svc:
+            import imagegen
+            env = imagegen.key_envs().get(svc)
+            if not env:
+                raise ValueError("سرویس ناشناخته است")
+            _set_key(str(d["key"]), env)
+        else:
+            _set_key(str(d["key"]))
+    if "image_provider" in d:
+        import imagegen
+        if not isinstance(d["image_provider"], str) or d["image_provider"] not in imagegen.PROVIDERS:
+            raise ValueError("سرویس ناشناخته است")
+        patch_ip = d["image_provider"]
+    patch = {"image_provider": patch_ip} if "image_provider" in d else {}
     if "downloads" in d:
         p = str(d["downloads"] or "").strip()
         if p:

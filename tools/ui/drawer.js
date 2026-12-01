@@ -24,6 +24,7 @@ import {
 } from './versions.js';
 import {
   buildKeys,
+  buildSpkLine,
   keysClick
 } from './keys.js';
 import { openFlowPanel } from './flow_panel.js';
@@ -38,6 +39,7 @@ const PANELS = {
   spk: '#spk',
   archive: '#pArchive',
   inbox: '#pInbox',
+  keys: '#pKeys',
   settings: '#pSettings',
   export: '#pExport',
   help: '#pHelp'
@@ -79,6 +81,11 @@ const ROWS = [
     'تنظیمات'
   ],
   [
+    'keys',
+    'key',
+    'سرویس‌ها و کلیدها'
+  ],
+  [
     'help',
     'help',
     'راهنما'
@@ -88,7 +95,7 @@ const GROUPS = [
   ['ناوبری و مرور', ['filter', 'archive']],
   ['تولید و رسانه', ['spk', 'inbox']],
   ['ابزارها', ['flow', 'export']],
-  ['سیستم و راهنما', ['settings', 'help']]
+  ['سیستم و راهنما', ['settings', 'keys', 'help']]
 ];
 const FILTERS = [
   [
@@ -304,7 +311,7 @@ async function buildSettings() {
     P.innerHTML = '<p class="muted">تنظیمات خونده نشد.</p>';
     return;
   }
-  P.innerHTML = `<p class="muted">کلید سرویس صدا (OpenRouter) حالا توی بخش «صداها و گوینده‌ها» است.</p>
+  P.innerHTML = `<p class="muted">کلیدهای سرویس صدا و تصویر توی «سرویس‌ها و کلیدها» است.</p>
     <h4>دانلودها</h4>
     <label class="srow"><input type="checkbox" id="swatch"${ s.watch ? ' checked' : '' }> <span>فایل‌های Flow که مال این پروژه‌ان از پوشهٔ دانلود خودکار برن توی پوشهٔ درست</span></label>
     <div class="srow"><span class="st"><small class="muted">پوشه</small><bdi dir="ltr">${ esc(s.downloads) }</bdi></span><button type="button" class="outline" data-sset="dlopen">تغییر</button></div>
@@ -315,7 +322,7 @@ async function buildSettings() {
   $('#swatch').onchange = e => settingsClick('watch', e.target.checked);
 }
 async function settingsClick(act, on) {
-  if (act.startsWith('key') || act === 'test')
+  if (act.startsWith('key') || act.startsWith('svc') || act === 'test')
     return keysClick(act);
   try {
     if (act === 'dlopen') {
@@ -459,7 +466,8 @@ function build(name) {
     filter: paintFilter,
     archive: buildArchive,
     inbox: buildInbox,
-    spk: buildKeys,
+    spk: buildSpkLine,
+    keys: buildKeys,
     settings: buildSettings,
     export: buildExport,
     help: buildHelp

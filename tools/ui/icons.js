@@ -6,6 +6,7 @@ const P = {
   chevL: '<path d="M14.5 6l-6 6 6 6"/>',
   chevR: '<path d="M9.5 6l6 6-6 6"/>',
   pencil: '<path d="M4 20l1-4L16.2 4.8a1.8 1.8 0 012.5 0l.5.5a1.8 1.8 0 010 2.5L8 19z"/><path d="M14 7l3 3"/>',
+  key: '<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L20 4M16 8l2.5 2.5"/>',
   image: '<rect x="4" y="5" width="16" height="14"/><path d="M4 16l4.5-4.5 3.5 3.5 3-3L20 16"/><circle cx="15.5" cy="9.5" r="1.2"/>',
   clapper: '<path d="M4 10h16v9H4z"/><path d="M4 10l2.4-5 3.4.9L7.5 10M10.2 10l2.4-5 3.4.9L13.7 10M16.4 10l2.4-5 1.2.3-2 4.7"/>',
   flag: '<path d="M6 21V4"/><path d="M6 5h11l-2.5 4L17 13H6"/>',
