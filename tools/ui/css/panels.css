@@ -82,14 +82,15 @@ input.unk {
 }
 
 /* inbox rows: fixed grid columns so «بفرست به…» sits at the same x on every row */
-ul[data-inbox] li.inrow { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.5em 7.5em; align-items: center; gap: 8px; }
+ul[data-inbox] li.inrow { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.6em 7.5em; align-items: center; gap: 8px; }
 ul[data-inbox] .inname { display: flex; align-items: center; gap: 8px; min-width: 0; }
 ul[data-inbox] .inname bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ul[data-inbox] .inname .thumb { height: 40px; width: 40px; object-fit: cover; flex: none; }
 ul[data-inbox] .inbic { width: 40px; text-align: center; flex: none; }
-ul[data-inbox] .insz { text-align: end; }
+ul[data-inbox] .insz { text-align: end; font-size: 12px; white-space: nowrap; }
+ul[data-inbox] li.inrow > [data-isend] { white-space: nowrap; padding-inline: 6px; min-width: 0; }
 ul[data-inbox] .inplayer { grid-column: 1 / -1; width: 100%; max-height: 220px; }
 @media (max-width: 480px) {
-  ul[data-inbox] li.inrow { grid-template-columns: auto minmax(0, 1fr) 5.5em; }
+  ul[data-inbox] li.inrow { grid-template-columns: auto minmax(0, 1fr) 4.6em; }
   ul[data-inbox] li.inrow > [data-isend] { grid-column: 2 / -1; justify-self: start; }
 }
