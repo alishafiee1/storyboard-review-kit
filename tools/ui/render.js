@@ -17,10 +17,8 @@ import { blockOfImg, isEmptySlot } from './pictures.js';
 import {
   filt,
   labelList,
-  refsTab,
   reload,
   speakersTab,
-  stats,
   toneList
 } from './panels.js';
 import { wire } from './editors.js';
@@ -246,11 +244,9 @@ export function render() {
   $('#prog').max = Math.max(0, S.BL.length - 1);
   [$('#title').textContent, $('#ep').textContent] = nameParts();
   wire();
-  refsTab();
   speakersTab();
   labelList();
   toneList();
-  stats();
   filt();
   drawerRefresh();
   galleryRefresh();

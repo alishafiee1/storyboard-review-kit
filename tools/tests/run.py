@@ -287,8 +287,6 @@ def load_and_snapshot(proj, page):
     baseline("footer.html", norm(page.inner_html("#foot")))
     drawer(page)
     baseline("drawer-menu.html", norm(page.inner_html("#dmenu")))
-    drawer(page, "refs")
-    baseline("refs.html", norm(page.inner_html("#refs")))
     drawer(page, "spk")
     baseline("speakers.html", norm(page.inner_html("#spk")))
     undrawer(page)
@@ -554,31 +552,17 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 14 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 12 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
-    assert labels[:3] == ["فهرست صحنه‌ها", "فیلتر و جست‌وجو", "نسخه‌ها و آرشیو"] and "کپی پرامپت‌های دسته" in labels
-    drawer(page, "refs")
-    assert page.locator("#refs .card").count() == 1 and page.is_visible("#dback") and page.is_hidden("#dmenu")
-    page.click("#refs [data-img] >> nth=0")  # jump to a picture that uses the reference: the drawer closes
-    page.wait_for_function("!document.body.classList.contains('dopen')")
-    assert page.locator(".blk.on figure.shot").count() == 1
-    drawer(page, "scenes")
-    assert page.locator("#slist .srow").count() == 3 and page.locator("#slist .srow.sel").count() == 1
-    page.click("#slist .srow >> nth=2")
-    page.wait_for_function("!document.body.classList.contains('dopen')")
-    assert page.get_attribute(".blk.on", "data-bid") == "IMG003"
+    assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه‌ها و آرشیو"] and "کپی پرامپت‌های دسته" in labels
     drawer(page, "filter")
-    page.click("[data-filter=ok]")
-    page.wait_for_timeout(200)
-    assert page.locator("figure.shot:not(.hide)").count() == 1 and page.get_attribute(".blk.on", "data-bid") == "IMG001"  # the page moves to a picture the filter lets through
-    assert page.inner_text("#pos").strip() == "۱ / ۱" and page.is_disabled("#navNext")
-    page.click("[data-filter=all]")
+    assert page.locator("#fopts [data-filter]").count() == 0
     page.fill("#q", "قهوه")  # search in the lines, speakers and notes
     page.wait_for_timeout(200)
     assert page.locator(".blk:not(.hide)").count() == 1 and page.get_attribute(".blk.on", "data-bid") == "IMG001"
     assert page.locator("#fopts [data-qf]").count() >= 2
     assert any(ch in page.inner_text("#fopts [data-qf]:has-text('دیالوگ فارسی'), #fopts [data-qf]:has-text('توضیح تصویر')") for ch in "۱۲۳۴۵۶۷۸۹")
-    assert page.locator("#fopts h4:text-is('وضعیت')").count() == 1
+    assert page.locator("#fopts h4:text-is('وضعیت')").count() == 0
     page.fill("#q", "picture 2")
     page.wait_for_timeout(200)
     assert page.locator("#fopts [data-qf=prompt]").count() == 1 and page.locator(".blk:not(.hide)").count() >= 1
@@ -866,11 +850,8 @@ def scene_off_and_back(proj, page):
     page.wait_for_function("document.querySelectorAll('section[data-scene=scene-02]').length===0")
     assert page.locator("section[data-scene=scene-02] .blk").count() == 0
     assert page.get_attribute(".blk.on", "data-bid") == "IMG002", "the page moves to the picture before"
-    drawer(page, "scenes")
-    assert page.locator("#slist .srow:not(.off)").count() == 2  # the set-aside scene is not in the playlist ...
-    assert page.locator("#slist .srow.off [data-son]").count() == 1  # ... but it is listed, with a way back
     assert proj.api("/api/project")[1]["scenes"][2]["off"] is True
-    page.click("#slist .srow.off [data-son]")
+    page.click("#aside")  # bring it back with the same button
     proj.wait("scenario/story.txt", "off: yes", absent=True)
     assert proj.story() == before, "setting aside and bringing back must leave the file exactly as it was"
     page.wait_for_function("document.querySelector('.blk.on').dataset.bid==='IMG003'")
@@ -2188,8 +2169,7 @@ def mobile_stack_and_drawer(proj, page):
     m.keyboard.press("Escape")  # Esc closes the drawer
     m.wait_for_function("!document.body.classList.contains('dopen')")
     m.click("#menuBtn")
-    m.click("[data-panel=scenes]")
-    m.click("#slist .srow >> nth=1")
+    m.click("#dclose")
     m.wait_for_function("!document.body.classList.contains('dopen')")
     m.keyboard.press("ArrowRight")  # the keys still move between pictures
     m.wait_for_function("document.querySelector('.blk.on').dataset.bid!=='IMG001'")
@@ -2526,8 +2506,9 @@ def redo_gallery_filter_inbox_preview_and_regen_all(proj, page):
     page.keyboard.press('Escape')
     page.wait_for_selector('#lb.hide', state='attached')
     page.click("#gFilter")
-    page.click("[data-filter=redo]")
-    assert page.locator("#ggrid .tile[data-id]:visible").count() == 2  # IMG001 + IMG003 (already redo in fixture)
+    page.fill("#q", "IMG001")
+    page.wait_for_timeout(300)
+    assert page.locator("#ggrid .tile[data-id]:visible").count() == 1  # only IMG001 matches the search
     assert page.locator("#fltChip:visible").count() == 1
     page.keyboard.press("Escape")
     page.click("#fltChip")

@@ -20,8 +20,7 @@ import {
 import {
   filt,
   playVideo,
-  reload,
-  stats
+  reload
 } from './panels.js';
 import { S } from './state.js';
 import { openSceneDialog } from './dialogs.js';
@@ -405,7 +404,6 @@ export function wire() {
           nt.dataset.orig = nt.value;
           nt.dispatchEvent(new Event('input'));
           m.note = nt.value;
-          stats();
           filt();
         }
         if (body.fx !== undefined) {

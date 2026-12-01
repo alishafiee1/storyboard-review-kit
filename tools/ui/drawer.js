@@ -8,8 +8,6 @@ import {
   esc,
   fa,
   fail,
-  matchFilter,
-  matchSearch,
   searchRowsHtml,
   SEARCH_FIELDS,
   toast
@@ -19,27 +17,20 @@ import {
   filt,
   reload
 } from './panels.js';
+import { curImg } from './player.js';
 import {
-  curImg,
-  go
-} from './player.js';
-import {
-  bringBack,
   pickVersion,
   showRestored
 } from './versions.js';
-import { sceneNo, timeHtml } from './render.js';
 import { openFlowPanel } from './flow_panel.js';
 import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
 import { buildBackups } from './backups.js';
-/* The paper drawer (menu): scene list, filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
+/* The paper drawer (menu): filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
 const PANELS = {
-  scenes: '#pScenes',
   filter: '#pFilter',
   spk: '#spk',
-  refs: '#refs',
   vers: '#pVers',
   parch: '#pPArch',
   backups: '#pBackups',
@@ -52,11 +43,6 @@ const PANELS = {
 };
 const ROWS = [
   [
-    'scenes',
-    'list',
-    'فهرست صحنه‌ها'
-  ],
-  [
     'filter',
     'sliders',
     'فیلتر و جست‌وجو'
@@ -65,11 +51,6 @@ const ROWS = [
     'spk',
     'mic',
     'صداها و گوینده‌ها'
-  ],
-  [
-    'refs',
-    'file',
-    'رفرنس‌ها'
   ],
   [
     'vers',
@@ -123,8 +104,8 @@ const ROWS = [
   ]
 ];
 const GROUPS = [
-  ['ناوبری و مرور', ['scenes', 'filter', 'vers', 'parch']],
-  ['تولید و رسانه', ['spk', 'refs', 'batch', 'inbox', 'flow']],
+  ['ناوبری و مرور', ['filter', 'vers', 'parch']],
+  ['تولید و رسانه', ['spk', 'batch', 'inbox', 'flow']],
   ['خروجی و تحویل', ['export']],
   ['سیستم و راهنما', ['backups', 'undo', 'settings', 'help']]
 ];
@@ -211,28 +192,15 @@ function showPanel(name) {
     f.focus({ preventScroll: true });
 }
 const imgs = () => S.BL.flatMap(b => b.images);
-/* ---- scene list */
-function buildScenes() {
-  const here = S.BL[S.cur] && $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
-  const on = S.P.scenes.filter(s => !s.off).map(sc => {
-    const el = document.querySelector(`section[data-scene="${ sc.id }"] .blk`), n = sc.blocks.reduce((a, b) => a + b.images.length, 0);
-    return `<button type="button" class="srow${ sc.id === here ? ' sel' : '' }" data-go="${ el ? el.id.slice(1) : 0 }"><span class="n">${ sc.id === 'scene-00' ? ic('image') : fa(sceneNo(sc)) }</span><span class="t">${ esc(sc.title) }${ timeHtml(sc) }</span><span class="c">${ fa(n) } تصویر</span></button>`;
-  });
-  const off = S.P.scenes.filter(s => s.off).map(sc => `<div class="srow off"><span class="n">–</span><span class="t">${ esc(sc.title) }</span><span class="c">کنار گذاشته شده</span><button type="button" class="quiet sm" data-son="${ sc.id }">برگردان</button></div>`);
-  $('#slist').innerHTML = on.join('') + (off.length ? '<h4>کنار گذاشته‌شده‌ها</h4>' + off.join('') : '');
-}
 /* ---- filter and search */
 function paintFilter() {
   if ($('#q') && $('#q').value !== S.q)
     $('#q').value = S.q;
   if (!S.q.trim())
     S.qf = '';
-  const all = imgs(), q = S.q;
-  const tg = S.BL.flatMap(b => (b.images.length ? b.images : [null]).map(m => ({ b, m, sc: S.P.scenes.find(s => s.blocks.includes(b)) })));
-  const inq = t => !q || matchSearch(t, q, S.qf);
-  const count = k => tg.filter(t => t.m && (k === 'all' || matchFilter(t.m, k)) && inq(t)).length;
+  const q = S.q;
   const h = searchRowsHtml(q);
-  $('#fopts').innerHTML = h + '<h4>وضعیت</h4>' + FILTERS.map(([k, t]) => `<button type="button" class="opt${ S.filter === k ? ' sel' : '' }" data-filter="${ k }" aria-pressed="${ S.filter === k }"><span>${ t }</span><span class="c">${ fa(count(k)) }</span></button>`).join('');
+  $('#fopts').innerHTML = h;
 }
 /* ---- versions and archive of the picture on show */
 function buildVers() {
@@ -517,7 +485,6 @@ async function buildHelp() {
 }
 function build(name) {
   ({
-    scenes: buildScenes,
     filter: paintFilter,
     vers: buildVers,
     parch: buildPicArchive,
@@ -534,7 +501,6 @@ function build(name) {
 export function drawerRefresh() {
   const P = S.P, trail = {
       filter: S.filter !== 'all' || S.q ? 'فعال' : '',
-      refs: P.refs.length ? fa(P.refs.length) : '',
       parch: (P.parchive || []).length ? fa(P.parchive.length) : '',
       backups: (P.backups || []).length ? fa(P.backups.length) : '',
       undo: (P.history || []).length ? fa(P.history.length) : '',
@@ -553,7 +519,6 @@ export function drawerRefresh() {
 }
 export function boot_drawer() {
   $$('[data-ic]').forEach(el => el.innerHTML = ic(el.dataset.ic));
-  $('#pScenes').innerHTML = '<p id="info" class="muted"></p><div id="slist"></div>';
   $('#pFilter').innerHTML = '<input id="q" type="search" placeholder="جست‌وجو در دیالوگ، ترجمه، یادداشت، پرامپت، ادیت، گوینده و صحنه…" autocomplete="off"><div id="fopts"></div>';
   $('#menuBtn').onclick = () => drawerOpen() ? closeDrawer() : openDrawer();
   $('#dsearch').onclick = () => {
@@ -581,16 +546,6 @@ export function boot_drawer() {
         return;
       }
       showPanel(d.panel);
-      drawerRefresh();
-    } else if (d.go !== undefined) {
-      closeDrawer();
-      go(+d.go);
-    } else if (d.son)
-      bringBack(d.son);
-    else if (d.filter) {
-      S.filter = d.filter;
-      filt(true);
-      paintFilter();
       drawerRefresh();
     } else if (d.qf !== undefined) {
       S.qf = d.qf;

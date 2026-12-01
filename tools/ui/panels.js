@@ -7,7 +7,6 @@ import {
   askAlert,
   askConfirm,
   audio,
-  copy,
   esc,
   fa,
   fail,
@@ -47,7 +46,7 @@ import {
 } from './editors.js';
 import { redrawPrompt } from './prompts.js';
 import { galleryFilter } from './gallery.js';
-/* Speakers tab, tone/label lists, references tab, lightbox, filter, stats and reload(). */
+/* Speakers tab, tone/label lists, lightbox, filter and reload(). */
 export function speakersTab() {
   const used = {};
   S.P.scenes.forEach(s => s.blocks.forEach(b => b.items.forEach(i => {
@@ -302,34 +301,6 @@ function closeLb() {
   $('#lb').classList.add('hide');
   if ($('#lb').matches(':popover-open'))
     $('#lb').hidePopover();
-}
-function jumpToImage(id) {
-  closeDrawer();
-  if (S.filter !== 'all' || S.q) {
-    S.filter = 'all';
-    S.q = '';
-    S.qf = '';
-    filt(true);
-  }
-  const i = S.BL.findIndex(b => b.images.some(m => m.id === id));
-  if (i >= 0)
-    show(i);
-}
-export function refsTab() {
-  const R = $('#refs');
-  R.innerHTML = `<div class="grid">${ S.P.refs.map((r, i) => `<div class="card"><img src="${ r.src }" loading="lazy" data-zoom="${ r.src }" data-name="${ esc(r.name) }"><b>${ esc(r.name) }</b> <small>${ esc(r.kind) }</small>${ r.video ? ` <button class="b vid" data-vid="${ esc(r.video) }" data-name="${ esc(r.name) }">ویدیو</button>` : '' }<div>${ r.used.map(u => `<button class="chip ref" data-img="${ u }" title="رفتن به این تصویر">${ u }</button>`).join('') || '—' }</div>
-  ${ r.prompt ? `<button class="b" data-help="refprompt" data-r="${ i }">پرامپت</button><div class="pr hide"><button class="b" data-rc="${ i }">کپی</button><textarea readonly style="min-height:140px">${ esc(r.prompt) }</textarea></div>` : '' }</div>`).join('') }</div>`;
-  R.querySelectorAll('[data-r]').forEach(b => b.onclick = () => b.nextElementSibling.classList.toggle('hide'));
-  R.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => copy(b.nextElementSibling.querySelector('textarea').value, b));
-  R.querySelectorAll('[data-zoom]').forEach(i => i.onclick = () => lightbox(i.dataset.zoom, i.dataset.name));
-  R.querySelectorAll('[data-img]').forEach(b => b.onclick = () => jumpToImage(b.dataset.img));
-  R.querySelectorAll('[data-vid]').forEach(b => b.onclick = () => playVideo(b.dataset.vid, b.dataset.name));
-}
-export function stats() {
-  const imgs = S.BL.flatMap(b => b.images);
-  const c = k => imgs.filter(m => m.status === k).length;
-  const issues = S.P.scenes.reduce((n, s) => n + s.issues.length + s.warnings.length + s.env.reduce((a, e) => a + e.issues.length, 0) + s.blocks.reduce((a, b) => a + b.images.reduce((x, m) => x + m.issues.length, 0) + b.items.reduce((x, t) => x + t.issues.length, 0), 0), 0);
-  $('#info').textContent = `${ fa(imgs.filter(m => m.src).length) } از ${ fa(imgs.length) } تصویر ساخته شده · ${ fa(c('ok')) } تأیید · ${ fa(c('redo')) } بازسازی · ${ fa(imgs.filter(m => m.stale).length) } کهنه${ issues ? ` · ${ fa(issues) } مشکل فرمت` : '' }`;
 }
 /* the filter and the search box decide which blocks can be reached; the block on show is kept until you move on, so choosing a version
    under a filter does not make the picture vanish under your hands (`force` = the filter itself just changed) */

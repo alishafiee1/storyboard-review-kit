@@ -17,8 +17,7 @@ import {
 import { ic } from './icons.js';
 import {
   filt,
-  reload,
-  stats
+  reload
 } from './panels.js';
 import { S } from './state.js';
 import {
@@ -59,7 +58,6 @@ function paint(f, m) {
   }
   f.dataset.m = m.status;
   f.querySelector('.vmeta').innerHTML = vmetaHtml(m);
-  stats();
   filt();
   chrome();
 }
@@ -414,15 +412,6 @@ async function onItem(b) {
       goScene(sc);
     });
 }
-/* bring a scene that was set aside back (from the scene list in the drawer) */
-export const bringBack = sid => run(async () => {
-  await api('/api/sceneoff', {
-    scene: sid,
-    off: false
-  });
-  await reload();
-  goScene(sid);
-});
 export function boot_versions() {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-vn]');
