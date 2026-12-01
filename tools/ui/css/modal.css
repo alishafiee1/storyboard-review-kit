@@ -7,7 +7,7 @@ dialog.dlg {
   background:var(--paper-bright);
   border:1px solid var(--line);
   border-radius:0;
-  box-shadow:0 2px 4px rgba(42,39,35,.08),0 18px 44px rgba(42,39,35,.14);
+  box-shadow:0 2px 4px rgba(var(--sh-rgb),.08),0 18px 44px rgba(var(--sh-rgb),.14);
   overflow:auto;
 }
 
@@ -384,7 +384,7 @@ dialog.flow-panel {
 
 .flow-heal-badge {
   background: var(--paper-shade);
-  border-right: 4px solid #d97706;
+  border-right: 4px solid var(--warn);
   padding: 8px 12px;
   margin: 10px 0;
   display: flex;
@@ -422,7 +422,7 @@ dialog.flow-panel {
   color:var(--ink);
   background:var(--paper-bright);
   border:1px solid var(--line);
-  box-shadow:0 2px 4px rgba(42,39,35,.08),0 10px 28px rgba(42,39,35,.16);
+  box-shadow:0 2px 4px rgba(var(--sh-rgb),.08),0 10px 28px rgba(var(--sh-rgb),.16);
   font:400 13px/1.7 'Vazirmatn',sans-serif;
 }
 

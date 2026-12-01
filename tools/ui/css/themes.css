@@ -1,0 +1,45 @@
+/* Colour themes (data-theme on <html>) and font sizes (class on <html>); only variables change. */
+html.font-s { --fs:.88; }
+html.font-m { --fs:1; }
+html.font-l { --fs:1.18; }
+html.font-s body { font-size:calc(16px * .88); }
+html.font-l body { font-size:calc(16px * 1.18); }
+[data-theme=light] {
+  --paper:#F4F4F5; --paper-shade:#E7E7E9; --paper-bright:#FFFFFF; --ink:#1B1B1D; --ink-muted:#5C5C62;
+  --line:#C4C4CA; --line-soft:#DEDEE2; --wash-sand:#E8E6E0; --wash-olive:#DDE3D6; --chip-mimo:#DCDCE0;
+  --tape-olive:#C4CCB0; --tape-sand:#E4DCC8; --card:#fff;
+}
+[data-theme=dim] {
+  color-scheme:dark;
+  --paper:#2B313B; --paper-shade:#242932; --paper-bright:#343B47; --ink:#E4E7EC; --ink-muted:#A9B0BC;
+  --line:#4A5262; --line-soft:#3B4351; --accent:#E08B72; --approve:#8FB083;
+  --wash-sand:#3E3B34; --wash-olive:#33402F; --chip-mimo:#3F4756; --overlay:rgba(0,0,0,.5);
+  --tape-olive:#59664A; --tape-sand:#6A5F48; --card:#343B47; --warn:#F0A33A;
+  --ink-rgb:228,231,236; --paper-rgb:43,49,59; --accent-rgb:224,139,114; --sh-rgb:0,0,0;
+}
+[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#121316; --paper-shade:#0C0D0F; --paper-bright:#1C1E23; --ink:#ECECEE; --ink-muted:#A4A6AD;
+  --line:#3A3D45; --line-soft:#2A2D34; --accent:#E8967C; --approve:#8FBE82;
+  --wash-sand:#2E2B25; --wash-olive:#262E24; --chip-mimo:#2E3138; --overlay:rgba(0,0,0,.65);
+  --tape-olive:#4A5540; --tape-sand:#5A5240; --card:#1C1E23; --warn:#F0A33A;
+  --ink-rgb:236,236,238; --paper-rgb:18,19,22; --accent-rgb:232,150,124; --sh-rgb:0,0,0;
+}
+[data-theme=hc] {
+  color-scheme:dark;
+  --paper:#000; --paper-shade:#000; --paper-bright:#000; --ink:#fff; --ink-muted:#fff;
+  --line:#fff; --line-soft:#9a9a9a; --accent:#FFEB3B; --approve:#7CFF7C;
+  --wash-sand:#1a1a1a; --wash-olive:#1a1a1a; --chip-mimo:#262626; --overlay:rgba(0,0,0,.85);
+  --tape-olive:#444; --tape-sand:#555; --card:#000; --warn:#FFEB3B;
+  --ink-rgb:255,255,255; --paper-rgb:0,0,0; --accent-rgb:255,235,59; --sh-rgb:0,0,0;
+}
+[data-theme=hc] :focus-visible { outline:3px solid #FFEB3B !important; outline-offset:2px; }
+[data-theme=hc] button, [data-theme=hc] input, [data-theme=hc] textarea, [data-theme=hc] select { border-width:2px; }
+[data-theme=hc] a { color:#FFEB3B; }
+input, textarea, select { background-color:var(--paper-bright); color:var(--ink); }
+.look-seg, .look-sw { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 12px; }
+.look-seg label, .look-sw button { cursor:pointer; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--paper-bright); color:var(--ink); font:inherit; }
+.look-seg input { position:absolute; opacity:0; }
+.look-seg label:has(input:checked), .look-sw button[aria-pressed=true] { border:2px solid var(--accent); font-weight:700; }
+.look-seg label:has(input:focus-visible) { outline:2px solid var(--accent); }
+.look-sw i { display:inline-block; width:14px; height:14px; border-radius:50%; border:1px solid var(--line); vertical-align:middle; margin-inline-end:6px; }

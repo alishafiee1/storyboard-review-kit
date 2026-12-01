@@ -1,4 +1,5 @@
 /* Entry point of the page: every file is a module; the code that used to run while the scripts loaded now runs here, in the same order, once all modules exist. */
+import { applyLook } from './look.js';
 import { S } from './state.js';
 import { audio } from './core.js';
 import { LA } from './render.js';
@@ -23,6 +24,7 @@ try {
 } catch (e) {
   document.getElementById('showEN').checked = true;
 }
+applyLook();
 boot_core();
 boot_drawer();
 boot_render();

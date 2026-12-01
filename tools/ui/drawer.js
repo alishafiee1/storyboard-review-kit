@@ -31,6 +31,7 @@ import { openFlowPanel } from './flow_panel.js';
 import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
 import { buildBackups } from './backups.js';
+import { buildLook } from './look.js';
 import { inboxHtml, bindInbox } from './inbox.js';
 /* The paper drawer (menu): filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */
@@ -311,7 +312,7 @@ async function buildSettings() {
     P.innerHTML = '<p class="muted">تنظیمات خونده نشد.</p>';
     return;
   }
-  P.innerHTML = `<p class="muted">کلیدهای سرویس صدا و تصویر توی «سرویس‌ها و کلیدها» است.</p>
+  P.innerHTML = `<div id="look"></div><p class="muted">کلیدهای سرویس صدا و تصویر توی «سرویس‌ها و کلیدها» است.</p>
     <h4>دانلودها</h4>
     <label class="srow"><input type="checkbox" id="swatch"${ s.watch ? ' checked' : '' }> <span>فایل‌های Flow که مال این پروژه‌ان از پوشهٔ دانلود خودکار برن توی پوشهٔ درست</span></label>
     <div class="srow"><span class="st"><small class="muted">پوشه</small><bdi dir="ltr">${ esc(s.downloads) }</bdi></span><button type="button" class="outline" data-sset="dlopen">تغییر</button></div>
@@ -319,6 +320,7 @@ async function buildSettings() {
       <input id="sdl" type="text" dir="ltr" autocomplete="off" spellcheck="false" value="${ esc(s.downloads_custom) }" placeholder="${ esc(s.downloads) }" aria-label="پوشهٔ دانلود">
       <div class="srow"><button type="button" class="outline" data-sset="dl">ذخیره</button><button type="button" class="quiet" data-sset="dlclose">انصراف</button><small class="muted">خالی = پوشهٔ Downloads کاربر</small></div>
     </div>`;
+  buildLook($('#look'));
   $('#swatch').onchange = e => settingsClick('watch', e.target.checked);
 }
 async function settingsClick(act, on) {

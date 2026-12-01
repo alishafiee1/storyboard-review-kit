@@ -3,6 +3,7 @@ review.html
 tools/ui/review.css
 tools/ui/css/base.css
 tools/ui/css/shell.css
+tools/ui/css/themes.css
 tools/ui/css/spread.css
 tools/ui/css/modal.css
 tools/ui/css/panels.css
@@ -21,6 +22,7 @@ tools/ui/versions.js
 tools/ui/pictures.js
 tools/ui/backups.js
 tools/ui/drawer.js
+tools/ui/look.js
 tools/ui/keys.js
 tools/ui/inbox.js
 tools/ui/prompts.js

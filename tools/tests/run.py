@@ -305,13 +305,73 @@ def load_and_snapshot(proj, page):
     baseline("project.json", json.dumps(data, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
 
 
+def typein(page, text):
+    """In-place editing: the clicked element is the editor - select its text and type over it."""
+    page.wait_for_selector(".v.editing")
+    page.keyboard.press("Control+A")
+    page.keyboard.type(text)
+
+
+@test
+def inline_edit_same_look(proj, page):
+    atb(page, 1)
+    sel = "#b1 .it.sp .fa .v >> nth=0"
+    js = "e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.fontFamily, c.fontSize, c.color, c.backgroundColor, r.height] }"
+    page.mouse.move(0, 0)
+    before = page.eval_on_selector(sel, js)
+    page.click(sel)
+    page.wait_for_selector(".v.editing")
+    page.mouse.move(0, 0)
+    after = page.eval_on_selector(sel, js)
+    assert before[:4] == after[:4] and abs(before[4] - after[4]) <= 2, (before, after)
+    assert page.eval_on_selector(sel, "e => e.isContentEditable")
+    page.keyboard.press("Control+A")
+    page.keyboard.type("متن درجا")
+    page.locator("h1, body").first.click(position={"x": 2, "y": 2})
+    proj.wait("scenario/story.txt", "| متن درجا")
+    settle(page)
+    before = proj.story()
+    page.click(sel)
+    typein(page, "ذخیره نشود")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    assert proj.story() == before and page.locator(".v.editing").count() == 0
+    assert "متن درجا" in page.inner_text(sel)
+
+
+@test
+def inline_paste_plain(proj, page):
+    atb(page, 1)
+    page.click("#b1 .it.sp .fa .v >> nth=0")
+    page.wait_for_selector(".v.editing")
+    page.keyboard.press("Control+A")
+    page.evaluate("""() => { const d = new DataTransfer(); d.setData('text/html', '<b style="color:red">درشت</b>'); d.setData('text/plain', 'ساده');
+      document.querySelector('.v.editing').dispatchEvent(new ClipboardEvent('paste', {clipboardData: d, bubbles: true, cancelable: true})); }""")
+    assert page.inner_text(".v.editing") == "ساده"
+    assert page.locator(".v.editing b").count() == 0
+    page.keyboard.press("Escape")
+
+
+@test
+def inline_speaker_tab_completes(proj, page):
+    atb(page, 1)
+    name = page.eval_on_selector("#b1 .it.sp .nm >> nth=0", "e => e.dataset.old")
+    page.click("#b1 .it.sp .nm >> nth=0")
+    page.wait_for_selector(".v.editing")
+    page.keyboard.press("Control+A")
+    page.keyboard.type(name[:1])
+    page.keyboard.press("Tab")
+    assert page.inner_text(".v.editing").startswith(name[:1])
+    page.keyboard.press("Escape")
+
+
 @test
 def edit_dialogue(proj, page):
     atb(page, 3)
     assert "voice-stale" not in proj.story().split("=== scene-02")[1]
     page.click("#b3 .it.sp .fa .v >> nth=0")
-    page.fill(".ie.say textarea", "متن تازهٔ راوی")
-    page.press(".ie.say textarea", "Enter")
+    typein(page, "متن تازهٔ راوی")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "say: راوی (آهسته) | متن تازهٔ راوی")
     assert "voice-stale: fa" in proj.story().split("=== scene-02")[1]  # a changed line makes that scene's voice out of date
     page.wait_for_selector("text=متن تازهٔ راوی")
@@ -322,23 +382,23 @@ def edit_cancel_with_escape(proj, page):
     atb(page, 1)
     before = proj.story()
     page.click("#b1 .it.sp .fa .v >> nth=0")
-    page.fill(".ie.say textarea", "چیزی که نباید ذخیره شود")
-    page.press(".ie.say textarea", "Escape")
+    typein(page, "چیزی که نباید ذخیره شود")
+    page.keyboard.press("Escape")
     page.wait_for_timeout(300)
-    assert proj.story() == before and page.locator(".ie.say").count() == 0
+    assert proj.story() == before and page.locator(".v.editing").count() == 0
 
 
 @test
 def edit_env_and_act(proj, page):
     atb(page, 1)
     page.click(".blk.on .env .v >> nth=0")
-    page.fill(".ie textarea", "محیط تازه")
-    page.press(".ie textarea", "Enter")
+    typein(page, "محیط تازه")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "env: محیط تازه")
     settle(page)
     page.click(".blk.on .it.act .v >> nth=0")
-    page.fill(".ie textarea", "توضیح تازه")
-    page.press(".ie textarea", "Enter")
+    typein(page, "توضیح تازه")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "act: توضیح تازه")
 
 
@@ -443,8 +503,9 @@ def add_translation(proj, page):
 def change_speaker_and_tone(proj, page):
     atb(page, 1)
     page.click("#b1 .it.sp .nm >> nth=0")
-    page.fill(".ie.say input.tn", "آهسته")
-    page.press(".ie.say textarea", "Enter")
+    page.click("#b1 .it.sp .tn >> nth=0")
+    typein(page, "آهسته")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "say: راوی (آهسته) | این علیه.")
 
 
@@ -1435,8 +1496,8 @@ def editing_in_a_shared_block_is_per_picture_and_per_line(proj, page):
     page.on("request", lambda r: sent.append(r.post_data) if r.url.endswith("/api/line") else None)
     atb(page, 2)
     page.click("#b2 .it.sp .fa .v >> nth=0")
-    page.fill(".ie.say textarea", "متن تازهٔ بلوک مشترک")
-    page.press(".ie.say textarea", "Enter")
+    typein(page, "متن تازهٔ بلوک مشترک")
+    page.keyboard.press("Enter")
     proj.wait("scenario/story.txt", "say: راوی | متن تازهٔ بلوک مشترک")
     assert sent and '"image":"IMG002"' in sent[0] and '"scene"' not in sent[0], sent
     st = proj.story()
@@ -2169,6 +2230,69 @@ def keys_test_button_visible_and_reports(proj, page):
     page.click('[data-sset="test"]')
     page.wait_for_function("document.querySelector('#sktr') && document.querySelector('#sktr').textContent.includes('درسته')")
     assert page.get_attribute("#sktr", "role") == "status"
+
+
+def _look_open(page):
+    drawer(page, "settings")
+    page.wait_for_selector("#look [data-theme-pick]")
+
+
+def _lum(rgb):
+    c = [int(x) / 255 for x in re.findall(r"\d+", rgb)[:3]]
+    c = [v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4 for v in c]
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+
+def _body_lum(page):
+    return _lum(page.evaluate("getComputedStyle(document.body).backgroundColor"))
+
+
+@test
+def look_theme_switch_and_persist(proj, page):
+    """Pick «تیره»: html[data-theme=dark], a dark body, kept after reload; «کاغذی» brings the default back."""
+    _look_open(page)
+    page.click('[data-theme-pick=dark]')
+    assert page.get_attribute("html", "data-theme") == "dark"
+    assert page.get_attribute('[data-theme-pick=dark]', "aria-pressed") == "true"
+    assert _body_lum(page) < 0.2
+    page.reload()
+    page.wait_for_function("window.__kit && window.__kit.S")
+    assert page.get_attribute("html", "data-theme") == "dark" and _body_lum(page) < 0.2
+    _look_open(page)
+    page.click('[data-theme-pick=paper]')
+    assert page.get_attribute("html", "data-theme") == "paper" and _body_lum(page) > 0.5
+
+
+@test
+def look_font_size_changes_text(proj, page):
+    """Large font: the dialogue text is >10% bigger and the choice survives a reload."""
+    fa = "parseFloat(getComputedStyle(document.querySelector('.fa')).fontSize)"
+    page.wait_for_selector(".fa")
+    base = page.evaluate(fa)
+    _look_open(page)
+    page.click('#look label:has(input[value=l])')
+    assert page.evaluate(fa) > base * 1.1
+    page.reload()
+    page.wait_for_selector(".fa")
+    assert page.evaluate(fa) > base * 1.1
+    _look_open(page)
+    page.click('#look label:has(input[value=m])')
+    assert abs(page.evaluate(fa) - base) < 0.5
+
+
+@test
+def look_high_contrast_text_contrast(proj, page):
+    """High contrast: dialogue text against its background is at least 7:1."""
+    _look_open(page)
+    page.click('[data-theme-pick=hc]')
+    page.wait_for_selector(".fa")
+    fg, bg = page.evaluate("""() => { const e = document.querySelector('.fa'); let b = e, bg = 'rgba(0, 0, 0, 0)';
+      while (b && /, 0\\)|transparent/.test(bg)) { bg = getComputedStyle(b).backgroundColor; b = b.parentElement; }
+      return [getComputedStyle(e).color, bg]; }""")
+    a, b = sorted([_lum(fg) + .05, _lum(bg) + .05])
+    assert b / a >= 7, (fg, bg, b / a)
+    _look_open(page)
+    page.click('[data-theme-pick=paper]')
 
 
 @test

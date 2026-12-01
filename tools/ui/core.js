@@ -338,7 +338,7 @@ export function track(ta, btn) {
   ta.addEventListener('input', f);
   f();
 }
-const anyDirty = () => $$('textarea[data-key],input[data-key]').some(t => t.value !== t.dataset.orig);
+const anyDirty = () => $$('textarea[data-key],input[data-key]').some(t => t.value !== t.dataset.orig) || $$('[contenteditable][data-key]').some(t => t.innerText !== t.dataset.orig);
 export function boot_core() {
   /* a click anywhere outside an open editor commits it (saves a change, otherwise just closes). Works even when the browser does not report focus changes. */
   document.addEventListener('pointerdown', async e => {

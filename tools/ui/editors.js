@@ -23,6 +23,7 @@ import {
 } from './panels.js';
 import { S } from './state.js';
 import { openSceneDialog } from './dialogs.js';
+import { openInline } from './inline.js';
 /* Inline editing of dialogue, notes, edit advice and prompts, and wiring every button. */
 /* ---------- inline editing: only the text after "key:" can be changed; the file format itself is never touched */
 export function openEditor(host, {scene, ln, key, old, op}) {
@@ -98,7 +99,7 @@ const DK = {
   say: 'دیالوگ',
   en: 'ترجمهٔ انگلیسی'
 };
-async function askDelete(scene, ln, kind, old, hasEn) {
+export async function askDelete(scene, ln, kind, old, hasEn) {
   const msg = `این ${ DK[kind] } حذف بشه؟\n«${ old.length > 60 ? old.slice(0, 60) + '…' : old }»` + (kind === 'say' && hasEn ? '\nترجمهٔ انگلیسی‌اش هم حذف می‌شه.' : '') + (kind === 'say' ? '\n(صدای این خط کهنه علامت می‌خوره)' : '');
   if (!(await askConfirm(msg, 'حذف')))
     return false;
@@ -344,24 +345,7 @@ export function openComposer(bar, {scene, after, kind}) {
   };
 }
 export function openFromV(v) {
-  const sid = v.closest('section[data-scene]').dataset.scene, k = v.dataset.k, ln = +v.dataset.ln;
-  return [
-    'speaker',
-    'tone',
-    'say'
-  ].includes(k) ? openSayEditor(v.closest('.it'), {
-    scene: sid,
-    ln,
-    focus: {
-      speaker: 'nm',
-      tone: 'tn'
-    }[k] || 'tx'
-  }) : openEditor(v, {
-    scene: sid,
-    ln,
-    key: k,
-    old: v.dataset.old
-  });
+  return openInline(v);
 }
 export function wire() {
   $$('figure.shot').forEach(f => {

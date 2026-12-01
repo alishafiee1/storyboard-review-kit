@@ -81,7 +81,7 @@
 
 input.unk {
   border-color:var(--accent)!important;
-  background:rgba(181,90,66,.08)!important;
+  background:rgba(var(--accent-rgb),.08)!important;
 }
 
 .grid {
