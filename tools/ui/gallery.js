@@ -71,7 +71,7 @@ const tileHtml = (t, first) => {
   const st = m.off ? 'off' : m.status === 'redo' ? 'redo' : m.status === 'ok' ? 'ok' : 'pend', n = m.versions.length;
   const stw = { ok: 'تأیید شده', redo: 'نیاز به بازسازی', pend: 'بررسی نشده', off: 'کنار گذاشته شده' }[st];
   const tip = `${ m.title ? m.title + ' · ' : '' }${ m.id } · ${ stw } · ${ sc.title }${ m.note ? ' · دارای یادداشت' : '' }${ m.stale ? ' · کهنه' : '' }${ first ? ` · شروع صحنهٔ ${ fa(sceneNo(sc)) }` : '' }`;
-  return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }" data-drag="tile" tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ sc.id === 'scene-00' ? '' : `<span class="ghandle" aria-hidden="true">${ ic('grip') }</span>` }${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }</div>`;
+  return `<div class="tile ${ m.src ? '' : 'empty' } ${ st }${ first ? ' sb' : '' }${ SEL.has(m.id) ? ' sel' : '' }" ${ hit(t) ? '' : 'hidden' } data-id="${ m.id }"${ sc.id === 'scene-00' && S.book !== 'refs' ? '' : ' data-drag="tile"' } tabindex="0" role="button" aria-label="${ esc(m.title ? m.title + ' · ' : '') }${ m.id } · ${ stw }" title="${ esc(tip) }">${ m.src ? `<img src="${ esc(m.src) }" alt="" loading="lazy" decoding="async" draggable="false"><span class="tid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` : `<span class="gid"${ m.title ? ' dir="auto"' : ' dir="ltr"' }>${ m.title ? esc(m.title) : m.id }</span>` }${ sc.id === 'scene-00' ? '' : `<b class="no">${ fa(sceneNo(sc)) }</b>` }<i class="dot" title="${ stw }" aria-label="${ stw }"></i>${ sc.id === 'scene-00' ? '' : `<span class="ghandle" aria-hidden="true">${ ic('grip') }</span>` }${ first ? '<i class="sbar" title="شروع صحنه" aria-hidden="true"></i>' : '' }${ m.stale ? '<i class="gstl" title="پرامپت عوض شده">!</i>' : '' }${ n > 1 ? `<u class="gvc">${ fa(n) }</u>` : '' }</div>`;
 };
 const isS0 = id => S.book !== 'refs' && !!document.querySelector(`#ggrid .gsec[data-scene="scene-00"] .tile[data-id="${ id }"]`);
 function paint() {
@@ -465,6 +465,9 @@ export function boot_gallery() {
   });
   $('#gFilter').addEventListener('click', () => openDrawer('filter'));
   g.addEventListener('pointerdown', e => {
+    const tl = e.target.closest('.tile');
+    if (tl && (!tl.hasAttribute('data-drag') || isS0(tl.dataset.id)))
+      return;
     const t = e.target.closest('[data-drag]');
     if (!t || e.button > 0)
       return;

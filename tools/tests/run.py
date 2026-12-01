@@ -2910,6 +2910,25 @@ def gallery_thumbnail_not_selectable(proj, page):
 
 
 @test
+def gallery_thumbnail_not_draggable(proj, page):
+    """The scene-00 thumbnail tile has no grip and cannot be dragged (no /api/move, no 400)."""
+    def order():
+        P = proj.api("/api/project")[1]
+        return [(sc["id"], im["id"]) for sc in P["scenes"] for b in sc["blocks"] for im in b["images"]]
+    before = order()
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    a, b = page.locator('#ggrid .tile[data-id="IMG000"]').bounding_box(), page.locator('#ggrid .tile[data-id="IMG002"]').bounding_box()
+    page.mouse.move(a["x"] + a["width"] / 2, a["y"] + a["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(a["x"] + a["width"] / 2 + 12, a["y"] + a["height"] / 2 + 12, steps=3)
+    page.mouse.move(b["x"] + b["width"] * 0.2, b["y"] + b["height"] / 2, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(600)
+    assert order() == before, order()
+
+
+@test
 def picture_archive_full(proj, page):
     """«آرشیو کامل تصویر» takes the picture and its lines off the page; the drawer lists it; undo/redo/restore work."""
     at(page, "IMG002")
