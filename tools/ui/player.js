@@ -555,6 +555,7 @@ export function boot_player() {
       if (!r.ok)
         throw 0;
       S.P = await r.json();
+      document.title = (S.P.name || '') + ' · بازبینی';
       setInterval(() => fetch('/api/ping').catch(() => {
       }), 5000);
       fetch('/api/ping').catch(() => {

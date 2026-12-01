@@ -270,6 +270,13 @@ def open_page(browser, proj, errors, wait_ready=True):
 
 # ---------------------------------------------------------------- the tests: every one gets (proj, page)
 @test
+def page_title_has_project_name(proj, page):
+    """The tab title carries the project folder name."""
+    page.wait_for_function("document.title.indexOf('بازبینی') > 0 && document.title.indexOf('·') > 0")
+    assert page.title() == os.path.basename(proj.root) + " · بازبینی", page.title()
+
+
+@test
 def load_and_snapshot(proj, page):
     """The page loads, shows ONE picture at a time (all blocks are in the page, one is on show), and what it draws is exactly what the known-good version drew."""
     assert page.locator("section[data-scene]").count() == 3

@@ -139,7 +139,7 @@ This folder is a whole project: scenario, pictures, voices and the review page.
 
 1. Install Python 3.9 or newer from https://www.python.org/downloads/ (tick "Add python.exe to PATH").
 2. Windows: double-click click-for-review.bat. Other systems: python tools/serve.py
-3. Open http://127.0.0.1:8765/review.html in your browser (it opens by itself on Windows).
+3. Open the URL printed by the server (8765, or the next free port) in your browser (it opens by itself on Windows).
    You can read the story picture by picture, listen to every line, see the notes and edit advice (fx:).
 4. The pictures and voices in this package are the chosen versions only. The Premiere project (if any) is in the folder named
    premiere/ or videos/final/*_premiere_package/ and points to the same files with relative paths.
@@ -151,7 +151,7 @@ Nothing here needs an internet connection or an account. The server stops by its
 بسته برای ادیتور
 1. Python نسخهٔ ۳٫۹ به بالا رو از python.org نصب کن (تیک Add to PATH رو بزن).
 2. ویندوز: دابل‌کلیک روی click-for-review.bat. بقیه: python tools/serve.py
-3. آدرس http://127.0.0.1:8765/review.html رو باز کن؛ داستان رو تصویر به تصویر می‌بینی، صدای هر خط رو می‌شنوی و یادداشت‌ها و توصیهٔ ادیت (fx:) رو می‌خونی.
+3. آدرسی که سرور چاپ می‌کنه (۸۷۶۵ یا اولین پورت آزاد) رو باز کن؛ داستان رو تصویر به تصویر می‌بینی، صدای هر خط رو می‌شنوی و یادداشت‌ها و توصیهٔ ادیت (fx:) رو می‌خونی.
 4. عکس‌ها و صداهای این بسته فقط نسخه‌های انتخاب‌شده‌ان. پروژهٔ پریمیر (اگه باشه) توی premiere/ یا videos/final/*_premiere_package/ هست و با مسیر نسبی به همین فایل‌ها اشاره می‌کنه.
 """
 

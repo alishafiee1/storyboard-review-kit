@@ -44,7 +44,8 @@ PROMPTS = os.path.join(ROOT, "prompts", "prompts.txt")
 VPROMPTS = os.path.join(ROOT, "prompts", "video-prompts.txt")  # one image-to-video prompt per picture (optional file)
 
 
-PORT = int(os.environ.get("PORT", "8765"))
+PORT = int(os.environ["PORT"]) if os.environ.get("PORT") else None  # None = pick the first free one from SRK_PORT_BASE (8765) .. +34 (serve.py)
+PORT_BASE = int(os.environ.get("SRK_PORT_BASE") or 8765)
 
 
 IDLE = float(os.environ.get("IDLE_SECONDS", "90"))

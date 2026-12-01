@@ -42,7 +42,7 @@ python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercont
 cd my-video
 python tools/serve.py        # Windows: double-click click-for-review.bat
 ```
-Then open http://127.0.0.1:8765/review.html. The server stops by itself about 90 seconds after you close the page.
+Then open the URL it prints (usually http://127.0.0.1:8765/review.html; several projects get 8766, 8767...). The server stops by itself about 90 seconds after you close the page.
 
 ## Add it to an existing project
 Copy `tools/update.py` from this repository into the project's `tools/` folder once, then run it there:

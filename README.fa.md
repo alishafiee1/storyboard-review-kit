@@ -40,7 +40,7 @@ python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercont
 cd my-video
 python tools/serve.py        # ویندوز: دابل‌کلیک روی click-for-review.bat
 ```
-بعد این آدرس رو باز کن: http://127.0.0.1:8765/review.html
+بعد آدرسی که سرور چاپ می‌کنه رو باز کن (معمولاً http://127.0.0.1:8765/review.html؛ پروژهٔ بعدی ۸۷۶۶ و...)
 
 ## اضافه‌کردن به پروژهٔ موجود
 یه بار فایل `tools/update.py` این مخزن رو توی پوشهٔ `tools/` پروژه کپی کن و همون‌جا اجراش کن:
