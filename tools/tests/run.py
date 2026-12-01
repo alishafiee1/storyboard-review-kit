@@ -2122,7 +2122,7 @@ def en_on_by_default_and_the_choice_is_remembered(proj, page):
 @test
 def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     """Settings in the drawer: the key goes to .env (never shown again), the Downloads folder and the watcher switch go to kit-config.json, a foreign origin is refused."""
-    drawer(page, "settings")
+    drawer(page, "spk")
     page.wait_for_selector('[data-sset="keyopen"]')
     assert page.is_hidden("#skey")  # the key field is not always open: it opens with «افزودن کلید» / «تغییر»
     page.click('[data-sset="keyopen"]')
@@ -2132,6 +2132,8 @@ def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
     page.wait_for_function("document.querySelector('#skey') && document.querySelector('#skey').value === ''")
     assert "OPENROUTER_API_KEY=sk-or-v1-testtesttest1234" in open(os.path.join(proj.root, ".env"), encoding="utf-8").read()
     assert "testtesttest1234" not in page.content() and "testtesttest1234" not in json.dumps(proj.api("/api/settings")[1])
+    drawer(page, "settings")
+    assert page.locator("#pSettings #skey").count() == 0
     page.wait_for_selector("#swatch")
     page.check("#swatch")  # the switch saves by itself (the test server starts with the watcher off)
     proj.wait("kit-config.json", '"watch_downloads": true')
@@ -2144,6 +2146,35 @@ def settings_panel_writes_the_key_and_the_watcher_switch(proj, page):
         raise AssertionError("a foreign origin was accepted")
     except urllib.error.HTTPError as e:
         assert e.code == 403
+
+
+@test
+def keys_test_button_visible_and_reports(proj, page):
+    """After a key is saved the «تست کلید» button is visible without opening the box, and its result shows in a status line."""
+    drawer(page, "spk")
+    page.click('[data-sset="keyopen"]')
+    page.fill("#skey", "sk-or-v1-testtesttest1234")
+    page.click('[data-sset="key"]')
+    page.wait_for_selector('[data-sset="test"]', state="visible")
+    page.wait_for_selector("#skey", state="hidden")
+    page.route("**/api/settings/testkey", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "message": "کلید درسته"})))
+    page.click('[data-sset="test"]')
+    page.wait_for_function("document.querySelector('#sktr') && document.querySelector('#sktr').textContent.includes('درسته')")
+    assert page.get_attribute("#sktr", "role") == "status"
+
+
+@test
+def drawer_has_tools_group(proj, page):
+    """The drawer menu has a «ابزارها» group with Flow and export; settings no longer holds the key."""
+    page.click("#menuBtn")
+    page.wait_for_selector("#dmenu .dgrp")
+    groups = page.eval_on_selector_all("#dmenu .dgrp", "e => e.map(x => x.textContent)")
+    assert "ابزارها" in groups
+    nxt = page.evaluate("""() => { const g = [...document.querySelectorAll('#dmenu .dgrp')].find(x => x.textContent === 'ابزارها'); const r = []; for (let e = g.nextElementSibling; e && !e.classList.contains('dgrp'); e = e.nextElementSibling) r.push(e.dataset.panel); return r; }""")
+    assert nxt == ["flow", "export"], nxt
+    page.click('[data-panel="settings"]')
+    page.wait_for_selector("#swatch")
+    assert page.locator("#pSettings #skey").count() == 0
 
 
 @test

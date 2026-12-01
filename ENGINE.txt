@@ -21,6 +21,7 @@ tools/ui/versions.js
 tools/ui/pictures.js
 tools/ui/backups.js
 tools/ui/drawer.js
+tools/ui/keys.js
 tools/ui/inbox.js
 tools/ui/prompts.js
 tools/ui/dialogs.js

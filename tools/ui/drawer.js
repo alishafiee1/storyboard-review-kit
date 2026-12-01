@@ -22,6 +22,10 @@ import {
   pickVersion,
   showRestored
 } from './versions.js';
+import {
+  buildKeys,
+  keysClick
+} from './keys.js';
 import { openFlowPanel } from './flow_panel.js';
 import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
@@ -82,8 +86,8 @@ const ROWS = [
 ];
 const GROUPS = [
   ['ناوبری و مرور', ['filter', 'archive']],
-  ['تولید و رسانه', ['spk', 'inbox', 'flow']],
-  ['خروجی و تحویل', ['export']],
+  ['تولید و رسانه', ['spk', 'inbox']],
+  ['ابزارها', ['flow', 'export']],
   ['سیستم و راهنما', ['settings', 'help']]
 ];
 const FILTERS = [
@@ -291,7 +295,7 @@ function buildInbox() {
 /* ---- settings: one row per service (its key is written to .env and never shown again), the Downloads watcher */
 async function buildSettings() {
   const P = $('#pSettings');
-  if (P.querySelector('#skey') && P.querySelector('#skey').value)
+  if (P.querySelector('#sdl') && P.querySelector('#sdl').value)
     return;
   let s;
   try {
@@ -300,16 +304,7 @@ async function buildSettings() {
     P.innerHTML = '<p class="muted">تنظیمات خونده نشد.</p>';
     return;
   }
-  const src = { env: 'از متغیر محیطی', '.env': 'از فایل <bdi dir="ltr">.env</bdi>' }[s.key_source] || '';
-  P.innerHTML = `<h4>سرویس‌ها</h4>
-    <div class="svc">
-      <div class="srow"><span class="st"><b>OpenRouter</b><small class="muted">ساخت صدا${ s.key_set ? ' · ' + src : '' }</small></span><span class="tag${ s.key_set ? ' ok' : '' }" id="skst" role="status">${ s.key_set ? 'تنظیم شده' : 'تنظیم نشده' }</span><button type="button" class="outline" data-sset="keyopen">${ s.key_set ? 'تغییر' : 'افزودن کلید' }</button></div>
-      <div id="skeybox" hidden>
-        <input id="skey" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="sk-or-v1-…" aria-label="کلید API">
-        <div class="srow"><button type="button" class="outline" data-sset="key">ذخیره</button><button type="button" class="quiet" data-sset="keyclose">انصراف</button>${ s.key_set ? '<button type="button" class="quiet" data-sset="test">تست کلید</button>' : '' }<a class="muted" href="https://openrouter.ai/keys" target="_blank" rel="noopener">گرفتن کلید</a></div>
-      </div>
-    </div>
-    <p class="muted">کلید فقط توی فایل <bdi dir="ltr">.env</bdi> کنار پروژه ذخیره می‌شه (توی گیت نمی‌ره) و دوباره نشون داده نمی‌شه. سرویس تازه‌ای که اضافه بشه همین‌جا یه ردیف می‌گیره.</p>
+  P.innerHTML = `<p class="muted">کلید سرویس صدا (OpenRouter) حالا توی بخش «صداها و گوینده‌ها» است.</p>
     <h4>دانلودها</h4>
     <label class="srow"><input type="checkbox" id="swatch"${ s.watch ? ' checked' : '' }> <span>فایل‌های Flow که مال این پروژه‌ان از پوشهٔ دانلود خودکار برن توی پوشهٔ درست</span></label>
     <div class="srow"><span class="st"><small class="muted">پوشه</small><bdi dir="ltr">${ esc(s.downloads) }</bdi></span><button type="button" class="outline" data-sset="dlopen">تغییر</button></div>
@@ -320,31 +315,14 @@ async function buildSettings() {
   $('#swatch').onchange = e => settingsClick('watch', e.target.checked);
 }
 async function settingsClick(act, on) {
-  const st = $('#skst');
+  if (act.startsWith('key') || act === 'test')
+    return keysClick(act);
   try {
-    if (act === 'keyopen') {
-      $('#skeybox').hidden = false;
-      $('#skey').focus();
-    } else if (act === 'keyclose') {
-      $('#skey').value = '';
-      $('#skeybox').hidden = true;
-    } else if (act === 'dlopen') {
+    if (act === 'dlopen') {
       $('#sdlbox').hidden = false;
       $('#sdl').focus();
     } else if (act === 'dlclose') {
       $('#sdlbox').hidden = true;
-    } else if (act === 'key') {
-      const k = $('#skey').value.trim();
-      if (!k)
-        return toast('اول کلید رو بنویس');
-      const r = await api('/api/settings', { key: k });
-      $('#skey').value = '';
-      toast('کلید ذخیره شد' + (r.note ? ' · ' + r.note : ''));
-      await buildSettings();
-    } else if (act === 'test') {
-      st.textContent = 'در حال تست…';
-      const r = await api('/api/settings/testkey', {});
-      st.textContent = (r.ok ? 'درسته: ' : 'ناموفق: ') + r.message;
     } else if (act === 'dl') {
       await api('/api/settings', { downloads: $('#sdl').value.trim() });
       toast('ذخیره شد');
@@ -481,6 +459,7 @@ function build(name) {
     filter: paintFilter,
     archive: buildArchive,
     inbox: buildInbox,
+    spk: buildKeys,
     settings: buildSettings,
     export: buildExport,
     help: buildHelp

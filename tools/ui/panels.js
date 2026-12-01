@@ -72,11 +72,11 @@ export function speakersTab() {
       <div class="srow act">${ tn.tag && haveVoices && toneVoice ? `<button type="button" class="outline" data-tsmp="${ esc(tn.id) }">نمونه</button><button type="button" class="quiet" data-tmark="${ esc(tn.id) }:good">کار می‌کنه</button><button type="button" class="quiet" data-tmark="${ esc(tn.id) }:bad">کار نمی‌کنه</button>` : '' }<button type="button" class="quiet" data-tdel="${ esc(tn.id) }">حذف</button></div></div>`;
   };
   const staleAll = S.P.scenes.filter(s => !s.off).flatMap(s => s.blocks.flatMap(b => b.items)).filter(i => i.k === 'say' && i.vstale && i.vstale.length).length;
-  $('#spk').innerHTML = `<section class="vsec"><h4>مدل پیش‌فرض</h4>
+  $('#spkBody').innerHTML = `<section class="vsec"><h4>مدل پیش‌فرض</h4>
       <div class="srow"><select data-dm="1" aria-label="مدل پیش‌فرض">${ modelOpts(dm, false) }</select></div>
       <div class="srow"><span class="st"><small class="muted">فهرست صداها: ${ upd }</small></span><button type="button" class="outline" data-help="vrefresh" data-vrf="1" ${ t.has_key ? '' : 'disabled' }>رفرش لیست صداها</button></div>
       <small class="muted" id="vmsg" role="status"></small>
-      ${ t.has_key ? '' : '<div class="vwarn">کلید API تنظیم نشده. <button type="button" class="quiet" data-gosettings="1">رفتن به تنظیمات</button></div>' }
+      ${ t.has_key ? '' : '<div class="vwarn">کلید API تنظیم نشده. <button type="button" class="quiet" data-sset="keyopen">افزودن کلید</button></div>' }
       ${ staleAll ? `<div class="srow"><span class="st"><small class="muted">${ fa(staleAll) } خط صدای کهنه دارد</small></span><button type="button" class="outline" data-regen-all="1">ساخت همهٔ صداهای کهنه</button></div><small class="muted" data-job=""></small>` : '' }
       <p class="muted vhint">صدای هر گوینده از فهرست این مدل میاد؛ عوض‌کردنش صدای اون گوینده رو «کهنه» می‌کنه.</p>
     </section>
@@ -95,7 +95,6 @@ export function speakersTab() {
       </div>
       ${ ut0.size ? `<p class="muted vhint">لحن‌های بدون تعریف توی متن: ${ [...ut0.keys()].map(esc).join('، ') }</p>` : '' }
     </section>`;
-  $$('#spk [data-gosettings]').forEach(b => b.onclick = () => openDrawer('settings'));
   $$('#spk [data-regen-all]').forEach(b => b.onclick = async () => {
     b.disabled = true;
     try {
