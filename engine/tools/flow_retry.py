@@ -348,9 +348,6 @@ class ResubmitQueue:
     def is_empty(self) -> bool:
         return len(self.queue) == 0
 
-    def get_items(self) -> list:
-        return list(self.queue)
-
 
 def trigger_download_from_page(page, selectors: dict):
     """Click the download button on the active Flow tile."""

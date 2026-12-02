@@ -38,7 +38,6 @@ def check(xml_path):
 
 
 PATHURL = re.compile(rb"(<pathurl>)(.*?)(</pathurl>)", re.S)
-RENAMES = os.path.join(ROOT, ".kit", "renames.tsv")  # time <TAB> old path <TAB> new path (project-relative, forward slashes), one line per renamed file
 
 
 def read_renames(root=None, time_=None):

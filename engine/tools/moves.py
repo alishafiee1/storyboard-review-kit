@@ -12,8 +12,6 @@ from story import ENC, DEC, parse_scene, scene_ranges, scene_span
 from edits import migrate_scene_key, next_image_id, set_say_attr, set_scene_fx, stale_lines
 from lineedits import materialize_ids
 
-IMG_ID = BOOK_RULES["story"]["item_re"]
-SCENE_ID = BOOK_RULES["story"]["section_re"]
 INFO_KEYS = ("env", "fx", "off", "model")  # lines under a scene header whose loss the user must confirm (force) when the header is removed
 
 
