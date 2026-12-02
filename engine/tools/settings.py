@@ -3,7 +3,7 @@
 The key is only ever written, never sent back to the page: the page learns just whether one is set and where it comes from."""
 import json, os, re
 import voices
-from kitcore import ROOT, write_lines
+from kitcore import ENGINE, ROOT, write_lines
 from flowname import config
 
 ENV = os.path.join(ROOT, ".env")
@@ -24,10 +24,12 @@ def downloads_dir():
 
 
 def version():
-    try:
-        return open(os.path.join(ROOT, "VERSION"), encoding="utf-8").read().strip()
-    except OSError:
-        return ""
+    for p in (os.path.join(ENGINE, "VERSION"), os.path.join(ROOT, "VERSION")):
+        try:
+            return open(p, encoding="utf-8").read().strip()
+        except OSError:
+            pass
+    return ""
 
 
 def key_source():

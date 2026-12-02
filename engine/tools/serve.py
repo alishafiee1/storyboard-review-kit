@@ -2,13 +2,13 @@
 """Review server for review.html. Reads and edits two plain-text files:
   scenario/story.txt     (scenes, dialogue FA + optional en: lines, notes, flags, format-issue notes)
   prompts/prompts.txt    (one complete Flow prompt per image / reference)
-Run:  python tools/serve.py [--open]   (or double-click click-for-review.bat)
+Run:  python engine/tools/serve.py [--open]   (or double-click click-for-review.bat)
 Port: env PORT if set (exact; error if busy), else the first free one of 8765..8799 (several projects can run at once; nothing is ever killed).
 Writes .kit/server.json {pid, port, root, name, started}; if this project already has a live server (/api/whoami), it only prints/opens its URL.
 Listens on 127.0.0.1 only and stops by itself ~90 s after the page is closed (then frees the port and removes server.json).
 This file is only the HTTP layer; the logic lives in kitcore / story / media / edits / jobs / project (see rodo/storyboard-review-kit/project/architecture.md)."""
 import atexit, functools, http.server, json, os, sys, threading, time, urllib.parse, urllib.request, webbrowser
-from kitcore import Conflict, HIDDEN, IDLE, LOCK, PORT, PORT_BASE, ROOT
+from kitcore import Conflict, ENGINE, HIDDEN, IDLE, LOCK, PORT, PORT_BASE, ROOT
 from api import handle
 from jobs import JOB, SLOW
 from project import project
@@ -90,6 +90,13 @@ WATCHING = [False]  # True while the Downloads watcher thread runs (on by defaul
 
 
 class H(http.server.SimpleHTTPRequestHandler):
+    def translate_path(self, path):  # the page and its scripts live in engine/, the project data in the project root
+        p = urllib.parse.unquote(urllib.parse.urlparse(path).path)
+        if p == "/review.html" or p.startswith("/tools/"):
+            rel = [x for x in p.split("/") if x and x not in (".", "..")]
+            return os.path.join(ENGINE, *rel)
+        return super().translate_path(path)
+
     def _json(self, code, obj):
         b = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
@@ -168,7 +175,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p == "/api/help":
             def text(n):
                 try:
-                    return open(os.path.join(ROOT, "skills", n), encoding="utf-8").read()
+                    return open(os.path.join(ENGINE if n.startswith("how-to-write") else ROOT, "skills", n), encoding="utf-8").read()
                 except OSError:
                     return None
             return self._json(200, {"guide": text("how-to-write-prompts-for-flow.md"), "scripts": text("project-scripts.md")})

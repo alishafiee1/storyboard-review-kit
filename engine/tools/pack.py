@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Pack the project for someone else (an editor, a friend): one zip with the kit, the scenario, pictures, voices and the Premiere package,
 but without the heavy or private things: output videos / previews / renders, archived files, test audio, .env, git data.
-  python tools/pack.py [--clips]         -> ../<project>-for-editor.zip   (--clips also puts videos/clips/ in)
-  python tools/pack.py --all             every picture version and every voice take (default: only the ones the project uses)
-  python tools/pack.py --list            only print what would go in (nothing is written)
-  python tools/pack.py --package DIR     the Premiere package folder (default: the newest `premiere/` or `videos/final/*_premiere_package`)
-  python tools/pack.py --help
+  python engine/tools/pack.py [--clips]         -> ../<project>-for-editor.zip   (--clips also puts videos/clips/ in)
+  python engine/tools/pack.py --all             every picture version and every voice take (default: only the ones the project uses)
+  python engine/tools/pack.py --list            only print what would go in (nothing is written)
+  python engine/tools/pack.py --package DIR     the Premiere package folder (default: the newest `premiere/` or `videos/final/*_premiere_package`)
+  python engine/tools/pack.py --help
 Only the chosen package folder keeps its Premiere XML: every other *.xml of the project (old exports) and every other package folder stays out.
 The XML of the package is checked first: a file it needs that would not be in the zip is reported."""
 import argparse, glob, os, re, sys, zipfile
@@ -138,7 +138,7 @@ EDITOR_README = """STORYBOARD REVIEW KIT - package for the editor
 This folder is a whole project: scenario, pictures, voices and the review page.
 
 1. Install Python 3.9 or newer from https://www.python.org/downloads/ (tick "Add python.exe to PATH").
-2. Windows: double-click click-for-review.bat. Other systems: python tools/serve.py
+2. Windows: double-click click-for-review.bat. Other systems: python engine/tools/serve.py
 3. Open the URL printed by the server (8765, or the next free port) in your browser (it opens by itself on Windows).
    You can read the story picture by picture, listen to every line, see the notes and edit advice (fx:).
 4. The pictures and voices in this package are the chosen versions only. The Premiere project (if any) is in the folder named
@@ -150,7 +150,7 @@ Nothing here needs an internet connection or an account. The server stops by its
 
 بسته برای ادیتور
 1. Python نسخهٔ ۳٫۹ به بالا رو از python.org نصب کن (تیک Add to PATH رو بزن).
-2. ویندوز: دابل‌کلیک روی click-for-review.bat. بقیه: python tools/serve.py
+2. ویندوز: دابل‌کلیک روی click-for-review.bat. بقیه: python engine/tools/serve.py
 3. آدرسی که سرور چاپ می‌کنه (۸۷۶۵ یا اولین پورت آزاد) رو باز کن؛ داستان رو تصویر به تصویر می‌بینی، صدای هر خط رو می‌شنوی و یادداشت‌ها و توصیهٔ ادیت (fx:) رو می‌خونی.
 4. عکس‌ها و صداهای این بسته فقط نسخه‌های انتخاب‌شده‌ان. پروژهٔ پریمیر (اگه باشه) توی premiere/ یا videos/final/*_premiere_package/ هست و با مسیر نسبی به همین فایل‌ها اشاره می‌کنه.
 """

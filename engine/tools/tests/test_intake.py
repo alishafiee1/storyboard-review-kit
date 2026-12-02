@@ -5,7 +5,8 @@ import errno, json, os, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = os.path.dirname(os.path.dirname(HERE))
+KIT = os.path.dirname(os.path.dirname(HERE))  # engine/
+REPO = os.path.dirname(KIT)
 sys.path.insert(0, os.path.dirname(HERE))
 
 import flowname  # noqa: E402
@@ -233,7 +234,7 @@ class Folders(Base):
         self.assertEqual(res["s"], ["IMG001"])
 
     def sub(self, code):
-        tools = os.path.join(self.root, "tools")
+        tools = os.path.join(self.root, "engine", "tools")
         if not os.path.isdir(tools):
             shutil.copytree(os.path.join(KIT, "tools"), tools, ignore=shutil.ignore_patterns("tests", "__pycache__"))
         r = subprocess.run([sys.executable, "-c", code], cwd=tools, capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
@@ -273,8 +274,8 @@ class Batch(Folders):
 
 class Manifest(unittest.TestCase):
     def test_new_engine_files_are_listed(self):
-        files = open(os.path.join(KIT, "ENGINE.txt"), encoding="utf-8").read().split("\n")
-        for f in ("tools/watch.py", "tools/batch.py"):
+        files = open(os.path.join(REPO, "ENGINE.txt"), encoding="utf-8").read().split("\n")
+        for f in ("engine/tools/watch.py", "engine/tools/batch.py"):
             self.assertIn(f, files)
 
 

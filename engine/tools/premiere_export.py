@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """A simple Premiere / Final Cut 7 timeline (xmeml) made from the story order: one still per picture, one audio track per speaker with the chosen voices, scene/fx markers.
-  python tools/premiere_export.py [--lang fa|en] [--absolute] [--fps 25] [-o out.xml]
+  python engine/tools/premiere_export.py [--lang fa|en] [--absolute] [--fps 25] [-o out.xml]
 Every picture that is not set aside (off; the thumbnail IMG000 never counts) is a still: the picked version at its best quality (media.resolve), as long as the sum of its dialogue
 voices (the voice file's own length; a line without a voice file counts by its text, about 2.5 words a second; a picture without dialogue 3 s).
 The voices (the chosen variant of each line in --lang) go to one audio track, each starting where its picture starts, one after the other.
 Paths are relative to the XML's folder by default (they survive moving the project); --absolute writes file://localhost/... paths.
-Default output: premiere/premiere_<lang>.xml. `python tools/premiere_check.py` checks the result.
+Default output: premiere/premiere_<lang>.xml. `python engine/tools/premiere_check.py` checks the result.
 Note for projects that have their own tools/export_premiere.py: this engine file has another name (premiere_export.py) on purpose, so an update never replaces yours."""
 import argparse, os, re, struct, sys, urllib.parse
 from xml.sax.saxutils import escape

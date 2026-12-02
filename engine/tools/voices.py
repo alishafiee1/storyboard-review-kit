@@ -4,12 +4,13 @@
   voices : model id -> voice name -> {accent, gender?, note?, tested?}  accent / gender / note / tested are yours: a refresh never erases them
   tones  : [{id, fa, match[], tag, tests{model: good|bad}}]            fa = the Persian name shown in the page and written in story.txt,
                                                                        match = other Persian words that mean the same, tag = English audio tag ("" = no tag)
-Usage:  python tools/voices.py     (check the key, refresh the model and voice lists; voices/catalog.txt is rewritten as the raw list)
+Usage:  python engine/tools/voices.py     (check the key, refresh the model and voice lists; voices/catalog.txt is rewritten as the raw list)
 Key:    OPENROUTER_API_KEY in the environment, or in a .env file next to review.html (.env is git-ignored; never put the key in story.txt).
 The first time the file is needed it is built from an existing voices/catalog.txt (if any) plus the default tones below."""
 import datetime, json, os, re, sys, threading, time, urllib.error, urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(ENGINE) if os.path.basename(ENGINE) == "engine" else ENGINE
 CATALOG = os.path.join(ROOT, "voices", "catalog.txt")
 CONFIG = os.path.join(ROOT, "voices", "voice-config.json")
 API = "https://openrouter.ai/api/v1"
@@ -310,7 +311,7 @@ def refresh():
     with LOCK:
         cfg = load_config()
         known = {n: v.get("accent") for vs in cfg["voices"].values() for n, v in vs.items() if v.get("accent") not in (None, "", UNKNOWN)}
-        models, voices, raw = {}, {}, ["# فهرست خام مدل‌ها و صداها؛ ساخته‌شده با «python tools/voices.py» در " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        models, voices, raw = {}, {}, ["# فهرست خام مدل‌ها و صداها؛ ساخته‌شده با «python engine/tools/voices.py» در " + datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                                        "# فایل اصلی voices/voice-config.json است؛ این فهرست هر بار دوباره نوشته می‌شود.", ""]
         for m in sorted(data, key=lambda m: m["id"]):
             mid = m["id"]

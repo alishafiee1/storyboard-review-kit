@@ -4,7 +4,7 @@ POST /api/open {target} (fixed whitelist, opens on the server machine) · POST /
 import os, re, shutil, subprocess, sys
 from api import route
 from jobs import SLOW
-from kitcore import ROOT
+from kitcore import ENGINE, ROOT
 
 OPENED = []  # test hook: absolute paths "opened" when STORYBOARD_NO_OPEN=1
 # target -> (relative path, is_file)
@@ -46,7 +46,7 @@ def open_route(d):
 
 
 def run_update(check):
-    script = os.environ.get("STORYBOARD_UPDATE_SCRIPT") or os.path.join(ROOT, "tools", "update.py")
+    script = os.environ.get("STORYBOARD_UPDATE_SCRIPT") or os.path.join(ENGINE, "tools", "update.py")
     cmd = [sys.executable, script] + (["--check"] if check else [])
     try:
         p = subprocess.run(cmd, cwd=ROOT, capture_output=True, timeout=180, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8"))

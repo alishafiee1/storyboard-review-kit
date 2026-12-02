@@ -5,7 +5,7 @@ Used by test_migrate.py and by the browser tests. Nothing here touches a real pr
 import hashlib, os, shutil, struct, subprocess, zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = os.path.dirname(os.path.dirname(HERE))
+ENG = os.path.dirname(os.path.dirname(HERE))  # engine/
 WIN = "file://localhost/Z%3a/mimo-other-pc/1-mimo-white-head/"  # where the XML was made (another computer; Z: never exists here)
 _cache = {}
 
@@ -61,7 +61,7 @@ def xml():
 def build(root, tools=True):
     """Write the old-style project into `root` (the folder must exist)."""
     if tools:
-        shutil.copytree(os.path.join(KIT, "tools"), os.path.join(root, "tools"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
+        shutil.copytree(os.path.join(ENG, "tools"), os.path.join(root, "engine", "tools"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
     os.makedirs(os.path.join(root, "scenario"), exist_ok=True)
     shutil.copy2(os.path.join(HERE, "fixture", "mimo-story.txt"), os.path.join(root, "scenario", "story.txt"))
     for rel, seed in IMAGES:
@@ -82,7 +82,7 @@ def put(root, rel, data):
         fh.write(data)
 
 
-def snapshot(root, skip=(".kit", ".engine-backup", ".git", "tools")):
+def snapshot(root, skip=(".kit", ".engine-backup", ".git", "tools", "engine")):
     """{relative path: sha1} of every file (the folders in `skip` left out): equal snapshots = byte-for-byte equal projects."""
     out = {}
     for d, ds, fs in os.walk(root):
@@ -96,7 +96,7 @@ def snapshot(root, skip=(".kit", ".engine-backup", ".git", "tools")):
 
 RESOLVE = r"""
 import sys, json, hashlib, os
-sys.path.insert(0, 'tools')
+sys.path.insert(0, 'engine/tools')
 import project
 out = []
 for sc in project.project()['scenes']:

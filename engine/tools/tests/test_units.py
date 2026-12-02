@@ -395,7 +395,8 @@ class PageModules(unittest.TestCase):
 
 class SketchbookShell(unittest.TestCase):
     """Rules of the v2.0 look that need no browser: offline font, icons that exist, no emoji in the chrome, the theme tokens."""
-    KIT = os.path.dirname(os.path.dirname(HERE))
+    KIT = os.path.dirname(os.path.dirname(HERE))  # engine/
+    REPO = os.path.dirname(KIT)
     UI = os.path.join(KIT, "tools", "ui")
 
     def text(self, *parts):
@@ -403,16 +404,16 @@ class SketchbookShell(unittest.TestCase):
             return fh.read()
 
     def test_the_font_is_bundled_with_its_license_and_shipped(self):
-        files = [l.strip() for l in self.text("ENGINE.txt").splitlines() if l.strip() and not l.startswith("#")]
+        files = [l.strip() for l in open(os.path.join(self.REPO, "ENGINE.txt"), encoding="utf-8").read().splitlines() if l.strip() and not l.startswith("#")]
         css = self.text("tools", "ui", "css", "base.css")
         import re
         urls = re.findall(r'url\("\.\./(fonts/[^"]+)"\)', css)
         self.assertGreaterEqual(len(urls), 3)
         for u in urls:
-            self.assertIn("tools/ui/" + u, files, u + " is not in ENGINE.txt")
+            self.assertIn("engine/tools/ui/" + u, files, u + " is not in ENGINE.txt")
             with open(os.path.join(self.UI, *u.split("/")), "rb") as fh:
                 self.assertEqual(fh.read(4), b"wOF2", u + " is not a woff2 file")
-        self.assertIn("tools/ui/fonts/OFL.txt", files)
+        self.assertIn("engine/tools/ui/fonts/OFL.txt", files)
         self.assertIn("SIL OPEN FONT LICENSE", self.text("tools", "ui", "fonts", "OFL.txt").upper())
         self.assertNotIn("googleapis", css + self.text("review.html"), "the page must work offline: no web fonts from the internet")
 

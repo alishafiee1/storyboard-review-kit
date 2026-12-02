@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Voice and tone test: makes the SAME English sentence with several models, voices and tones so YOU can listen and mark good / bad.
-  python tools/voice_test.py                       show what would be made and what it costs (nothing is generated or charged)
-  python tools/voice_test.py --yes                 generate the samples (existing files are skipped)
-  python tools/voice_test.py --models elevenlabs/eleven-v4-turbo,elevenlabs/eleven-v3 --voices george,sarah --tones playful,mysterious --yes
-Samples go to audio/_tests/ with an index.html. Open it from the running review server (python tools/serve.py):
+  python engine/tools/voice_test.py                       show what would be made and what it costs (nothing is generated or charged)
+  python engine/tools/voice_test.py --yes                 generate the samples (existing files are skipped)
+  python engine/tools/voice_test.py --models elevenlabs/eleven-v4-turbo,elevenlabs/eleven-v3 --voices george,sarah --tones playful,mysterious --yes
+Samples go to audio/_tests/ with an index.html. Open it from the running review server (python engine/tools/serve.py):
   http://127.0.0.1:8765/audio/_tests/index.html
 Every 👍 / 👎 is saved in voices/voice-config.json (voice on a model, tone on a model, «does the model obey tags»).
 The tag is always sent in the test, whatever the config says about the model, because that is what is being tested."""
@@ -99,7 +99,7 @@ def main():
             print("FAIL", m, v, t["id"] if t else "plain", str(e)[:80], flush=True)
     os.makedirs(OUT, exist_ok=True)
     page(jobs, voices.load_config())
-    print("Open: http://127.0.0.1:8765/audio/_tests/index.html  (while python tools/serve.py is running)")
+    print("Open: http://127.0.0.1:8765/audio/_tests/index.html  (while python engine/tools/serve.py is running)")
 
 
 if __name__ == "__main__":

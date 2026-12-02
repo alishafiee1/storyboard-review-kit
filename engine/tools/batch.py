@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """One copy-ready text with the prompts of a whole batch (IMG041..IMG050 = b05):
-  python tools/batch.py b05          prints it (warnings about missing reference files go to stderr)
+  python engine/tools/batch.py b05          prints it (warnings about missing reference files go to stderr)
 For every picture of the batch that is in story.txt or prompts.txt, in number order: a header «=== IMG045 ===», its «[REFS TO ATTACH: ...]» line with the real file names
 of the references on disk, the prompt text, and «Output name: IMG045_<slug>» (the «[OUTPUT NAME: ...]» of the prompt, else the slug of the versions already on disk).
 GET /api/batch?b=b05 returns the same text."""
@@ -53,7 +53,7 @@ def ids_text(ids, prompts=None):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     if len(sys.argv) != 2:
-        sys.exit("Usage: python tools/batch.py b05")
+        sys.exit("Usage: python engine/tools/batch.py b05")
     try:
         r = batch_text(sys.argv[1])
     except ValueError as e:

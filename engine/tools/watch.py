@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Moves the pictures Flow (or the browser) downloaded from the Downloads folder into this project.
-  python tools/watch.py              watch the folder every few seconds (serve.py does this by itself, always, unless kit-config.json has "watch_downloads": false)
-  python tools/watch.py --once       one pass, then stop
-  python tools/watch.py --dry-run    only say what would be moved (nothing moves, nothing is logged)
-  python tools/watch.py --downloads DIR   another folder (default: kit-config.json "downloads", else ~/Downloads)
+  python engine/tools/watch.py              watch the folder every few seconds (serve.py does this by itself, always, unless kit-config.json has "watch_downloads": false)
+  python engine/tools/watch.py --once       one pass, then stop
+  python engine/tools/watch.py --dry-run    only say what would be moved (nothing moves, nothing is logged)
+  python engine/tools/watch.py --downloads DIR   another folder (default: kit-config.json "downloads", else ~/Downloads)
 A file is MOVED (cut, never copied and kept) only when ALL of this holds:
   - its name follows the Flow pattern (flowname.py) and it is not a partial download (.crdownload / .part / .tmp, or its size / time changed during the pass);
   - its base name (IMG045, CH_MIMO) is known in THIS project: a [IMG045] marker in story.txt, a «=== IMG045 ===» header in prompts.txt, or a reference already in images/refs/;

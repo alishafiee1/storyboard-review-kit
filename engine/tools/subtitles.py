@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Subtitles from the scenario: subtitles/fa.srt and subtitles/en.srt (upload them to YouTube as caption files).
-Usage:  python tools/subtitles.py        (or the «📝 زیرنویس» button on the review page)
+Usage:  python engine/tools/subtitles.py        (or the «📝 زیرنویس» button on the review page)
 Timing follows the review page's auto-play: each line lasts as long as its voice file, 0.26 s between lines, 0.38 s after a block,
 3.2 s for a block with no dialogue. A line with no voice file yet gets a length estimated from its text (reported).
 The timing is provisional until the final edit exists: run it again after the edit if shot lengths change."""

@@ -41,7 +41,7 @@ class MultiServe(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def start(self, root):
-        p = subprocess.Popen([sys.executable, os.path.join(root, "tools", "serve.py")], cwd=root, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        p = subprocess.Popen([sys.executable, os.path.join(root, "engine", "tools", "serve.py")], cwd=root, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.procs.append(p)
         return p
 

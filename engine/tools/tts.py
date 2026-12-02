@@ -3,7 +3,7 @@
 version and nothing is overwritten), through OpenRouter's /audio/speech endpoint. Who made it (model, voice, tone, time) goes to audio/<lang>/voices.tsv.
 Voice = the line's speaker (speaker: line at the top of scenario/story.txt); model = the scene's «model:» line, else the file's «tts-model:» line.
 The page's «بازسازی صدا» button calls make(); from a terminal:
-  python tools/tts.py fa|en [id ...]       (existing files are skipped unless TTS_FORCE=1)
+  python engine/tools/tts.py fa|en [id ...]       (existing files are skipped unless TTS_FORCE=1)
 Key: OPENROUTER_API_KEY (environment or .env). Do not use google/gemini-3.8-*-tts for Persian: it reads Persian wrongly (tested)."""
 import concurrent.futures as cf, json, os, re, secrets, socket, subprocess, sys, threading, time, urllib.error, urllib.request, wave
 

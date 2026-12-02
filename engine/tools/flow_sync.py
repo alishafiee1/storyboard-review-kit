@@ -19,7 +19,7 @@ from flow_state import (compute_prompt_hash, generate_attempt_id, load_state,
                         record_item_state, save_state, time_step)
 
 DEFAULT_CDP_URL = "http://127.0.0.1:9222"
-DEFAULT_SELECTORS_REL = os.path.join("tools", "flow_selectors.json")
+DEFAULT_SELECTORS_REL = os.path.join("engine", "tools", "flow_selectors.json")  # (legacy projects: tools/flow_selectors.json, tried next)
 
 BUILTIN_SELECTORS = {
     "version": 1,
@@ -44,7 +44,8 @@ def load_selectors(path: str = None, project_dir: str = None) -> dict:
     tools_dir = os.path.dirname(os.path.abspath(__file__))
     candidate_paths.append(os.path.join(tools_dir, "flow_selectors.json"))
     if project_dir:
-        candidate_paths.append(os.path.join(os.path.abspath(project_dir), DEFAULT_SELECTORS_REL))
+        for rel in (DEFAULT_SELECTORS_REL, os.path.join("tools", "flow_selectors.json")):
+            candidate_paths.append(os.path.join(os.path.abspath(project_dir), rel))
 
     for p in candidate_paths:
         if os.path.isfile(p):

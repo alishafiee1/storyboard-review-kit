@@ -2,7 +2,7 @@
 """Unit tests of v1.20: tools/migrate.py (dry-run, apply, undo, collisions, dirty git), premiere_check --fix, the new voice names of tts.py (+ voices.tsv),
 image-based ids of new dialogue lines, and tools/premiere_export.py. Everything runs on throw-away copies of the «1-mimo-white-head» fixture (tests/mimo.py);
 migrate.py is started as a program inside the copy, like a user would.
-Run:  python -m unittest discover -s tools/tests -p "test_*.py" """
+Run:  python -m unittest discover -s engine/tools/tests -p "test_*.py" """
 import glob, json, os, re, shutil, struct, subprocess, sys, tempfile, unittest
 import xml.etree.ElementTree as ET
 
@@ -47,7 +47,7 @@ class Base(unittest.TestCase):
         return json.loads(r.stdout)
 
     def apply(self, *extra):
-        r = run(self.root, "tools/migrate.py", "--apply", "--allow-dirty", *extra)
+        r = run(self.root, "engine/tools/migrate.py", "--apply", "--allow-dirty", *extra)
         self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
         return re.search(r"--undo (\d{8}-\d{6})", r.stdout).group(1)
 
@@ -55,7 +55,7 @@ class Base(unittest.TestCase):
 class DryRun(Base):
     def test_changes_nothing_and_reports_everything(self):
         before = mimo.snapshot(self.root)
-        r = run(self.root, "tools/migrate.py")
+        r = run(self.root, "engine/tools/migrate.py")
         self.assertEqual(r.returncode, 0, r.stderr[-600:])
         self.assertEqual(mimo.snapshot(self.root), before)  # no file of the project changed
         self.assertFalse(os.path.exists(self.path(".engine-backup")) or os.path.exists(self.path(".kit/renames.tsv")))
@@ -68,7 +68,7 @@ class DryRun(Base):
         self.assertEqual(open(saved[0], encoding="utf-8").read().strip(), r.stdout.split("report saved to")[0].strip())
 
     def test_dry_run_flag_is_the_same_as_no_flag(self):
-        self.assertEqual(run(self.root, "tools/migrate.py", "--dry-run").returncode, 0)
+        self.assertEqual(run(self.root, "engine/tools/migrate.py", "--dry-run").returncode, 0)
         self.assertFalse(os.path.exists(self.path(".engine-backup")))
 
 
@@ -134,7 +134,7 @@ class Apply(Base):
 
     def test_second_run_finds_nothing_to_do(self):
         self.apply()
-        r = run(self.root, "tools/migrate.py")
+        r = run(self.root, "engine/tools/migrate.py")
         self.assertIn("dialogue lines that get a new id: **0**", r.stdout)
         self.assertIn("voice files renamed: **0**", r.stdout)
 
@@ -153,7 +153,7 @@ class Undo(Base):
         before = mimo.snapshot(self.root)
         stamp = self.apply()
         self.assertNotEqual(mimo.snapshot(self.root), before)
-        r = run(self.root, "tools/migrate.py", "--undo", stamp)
+        r = run(self.root, "engine/tools/migrate.py", "--undo", stamp)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-500:])
         self.assertEqual(mimo.snapshot(self.root), before)
         self.assertFalse(os.path.exists(self.path(".kit/renames.tsv")))  # its rows were this migration's
@@ -162,15 +162,15 @@ class Undo(Base):
         stamp = self.apply()
         with open(self.path("scenario/story.txt"), "a", encoding="utf-8") as fh:
             fh.write("# a later edit\n")
-        r = run(self.root, "tools/migrate.py", "--undo", stamp)
+        r = run(self.root, "engine/tools/migrate.py", "--undo", stamp)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("changed since the migration", r.stderr + r.stdout)
         self.assertTrue(os.path.exists(self.path("audio/en/IMG001-1.mp3")))  # nothing was touched
-        self.assertEqual(run(self.root, "tools/migrate.py", "--undo", stamp, "--force").returncode, 0)
+        self.assertEqual(run(self.root, "engine/tools/migrate.py", "--undo", stamp, "--force").returncode, 0)
         self.assertTrue(os.path.exists(self.path("audio/en/IMG001_1.mp3")))
 
     def test_unknown_time(self):
-        self.assertNotEqual(run(self.root, "tools/migrate.py", "--undo", "20200101-000000").returncode, 0)
+        self.assertNotEqual(run(self.root, "engine/tools/migrate.py", "--undo", "20200101-000000").returncode, 0)
 
 
 class Collisions(Base):
@@ -179,7 +179,7 @@ class Collisions(Base):
         with open(self.path("audio/fa/IMG003-1.mp3"), "wb") as fh:
             fh.write(taken)
         before = self.lines()
-        r = run(self.root, "tools/migrate.py")
+        r = run(self.root, "engine/tools/migrate.py")
         self.assertIn("a voice file of this line would get a name that is already taken", r.stdout)
         self.apply()
         self.assertEqual(open(self.path("audio/fa/IMG003-1.mp3"), "rb").read(), taken)
@@ -196,7 +196,7 @@ class Collisions(Base):
             fh.write(b"x")
         before = mimo.snapshot(self.root)
         stamp = self.apply()
-        run(self.root, "tools/migrate.py", "--undo", stamp)
+        run(self.root, "engine/tools/migrate.py", "--undo", stamp)
         self.assertEqual(mimo.snapshot(self.root), before)
 
 
@@ -211,21 +211,21 @@ class DirtyGit(Base):
     def test_refuses_with_uncommitted_changes_and_changes_nothing(self):
         open(self.path("scenario/story.txt"), "a", encoding="utf-8").write("# edit\n")
         before = mimo.snapshot(self.root)
-        r = run(self.root, "tools/migrate.py", "--apply")
+        r = run(self.root, "engine/tools/migrate.py", "--apply")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("uncommitted changes", r.stderr)
         self.assertEqual(mimo.snapshot(self.root), before)
         self.assertFalse(os.path.exists(self.path(".engine-backup")))
 
     def test_dry_run_report_does_not_make_the_tree_dirty(self):
-        self.assertEqual(run(self.root, "tools/migrate.py").returncode, 0)
-        r = run(self.root, "tools/migrate.py", "--apply")
+        self.assertEqual(run(self.root, "engine/tools/migrate.py").returncode, 0)
+        r = run(self.root, "engine/tools/migrate.py", "--apply")
         self.assertEqual(r.returncode, 0, r.stderr[-400:])
         self.assertTrue(os.path.exists(self.path("audio/en/IMG001-1.mp3")))
 
     def test_allow_dirty_overrides(self):
         open(self.path("scenario/story.txt"), "a", encoding="utf-8").write("# edit\n")
-        r = run(self.root, "tools/migrate.py", "--apply", "--allow-dirty")
+        r = run(self.root, "engine/tools/migrate.py", "--apply", "--allow-dirty")
         self.assertEqual(r.returncode, 0, r.stderr[-400:])
 
 
@@ -235,17 +235,17 @@ class PremiereFix(Base):
         self.apply()
         shutil.copy(self.path(".engine-backup/migrate-%s/videos/final/EP01_EN_premiere.xml" % os.listdir(self.path(".engine-backup"))[0].split("migrate-")[1]), self.path("videos/final/EP01_EN_premiere.xml"))
         self.assertEqual(open(self.path("videos/final/EP01_EN_premiere.xml"), "rb").read(), orig)  # an old XML comes back (an editor re-exported it)
-        r = run(self.root, "tools/premiere_check.py", "--fix", "videos/final/EP01_EN_premiere.xml")
+        r = run(self.root, "engine/tools/premiere_check.py", "--fix", "videos/final/EP01_EN_premiere.xml")
         self.assertIn("8 path(s) repaired", r.stdout)
         self.assertIn(b"audio/en/IMG005-1.mp3", open(self.path("videos/final/EP01_EN_premiere.xml"), "rb").read())
         self.assertTrue(glob.glob(self.path(".engine-backup/premiere-fix-*/videos/final/EP01_EN_premiere.xml")))
-        r = run(self.root, "tools/premiere_check.py", "--fix", "videos/final/EP01_EN_premiere.xml")
+        r = run(self.root, "engine/tools/premiere_check.py", "--fix", "videos/final/EP01_EN_premiere.xml")
         self.assertIn("0 path(s) repaired", r.stdout)
 
     def test_fix_reports_a_file_that_is_missing(self):
         self.apply()
         os.remove(self.path("audio/en/IMG001-1.mp3"))
-        r = run(self.root, "tools/premiere_check.py", "--fix", "videos/final/EP01_EN_premiere.xml")
+        r = run(self.root, "engine/tools/premiere_check.py", "--fix", "videos/final/EP01_EN_premiere.xml")
         self.assertEqual(r.returncode, 1)
         self.assertIn("missing", r.stdout)
 
@@ -256,7 +256,7 @@ class PremiereFix(Base):
 
 
 class NewVoiceNames(Base):
-    CODE = ("import sys, os, json; sys.path.insert(0,'tools'); import tts, media\n"
+    CODE = ("import sys, os, json; sys.path.insert(0,'engine/tools'); import tts, media\n"
             "tts.synth=lambda *a: b'x'*6000; tts.load_key=lambda: 'k'; tts.voice_problem=lambda m,v: None\n"
             "it=dict(id='IMG003-1', scene='scene-01', speaker='راوی', voice='george', model='elevenlabs/eleven-v3', spoken='سلام', tone='آرام')\n"
             "r1=tts.make([it],'fa',force=True); v1=it['variant']; r2=tts.make([it],'fa',force=True); v2=it['variant']\n"
@@ -288,7 +288,7 @@ class NewVoiceNames(Base):
 
     def test_a_new_dialogue_line_is_named_after_its_picture_and_the_number_is_never_reused(self):
         self.apply()
-        code = ("import sys, json; sys.path.insert(0,'tools'); import lineedits, kitcore\n"
+        code = ("import sys, json; sys.path.insert(0,'engine/tools'); import lineedits, kitcore\n"
                 "ls=kitcore.read_lines(kitcore.STORY); sid,after=lineedits.locate(ls, dict(image='IMG003', after=0), 'after')\n"
                 "lineedits.add_line(ls, sid, after, 'say', 'علی', 'خط تازه')\n"
                 "print(json.dumps([l for l in ls if l.startswith('id: IMG003')]))\n"
@@ -300,7 +300,7 @@ class NewVoiceNames(Base):
         self.assertIn("id: IMG003-10", json.loads(run(self.root, code=code).stdout))  # IMG003-9 is never given to a new line
 
     def test_a_line_above_the_first_picture_keeps_the_old_form(self):
-        code = ("import sys, json; sys.path.insert(0,'tools'); import lineedits\n"
+        code = ("import sys, json; sys.path.insert(0,'engine/tools'); import lineedits\n"
                 "ls=['=== scene-01 | a | - ===', 'act: x', '[IMG001]']\n"
                 "lineedits.add_line(ls, 'scene-01', 1, 'say', 'علی', 'متن')\n"
                 "print(json.dumps(ls))")
@@ -314,7 +314,7 @@ class Export(Base):
         self.apply()
 
     def export(self, *a):
-        r = run(self.root, "tools/premiere_export.py", *a)
+        r = run(self.root, "engine/tools/premiere_export.py", *a)
         self.assertEqual(r.returncode, 0, r.stderr[-500:])
         return r
 
@@ -335,7 +335,7 @@ class Export(Base):
         self.assertEqual([c.find("name").text for c in aud][:4], ["IMG001-1.mp3", "IMG003-1.mp3", "IMG003-2.eleven-v3.mp3", "IMG005-1.mp3"])  # the voice the line picked
         self.assertEqual(int(aud[0].find("start").text), int(vclips[0].find("start").text))
         self.assertEqual(int(aud[0].find("end").text) - int(aud[0].find("start").text), int(vclips[0].find("end").text) - int(vclips[0].find("start").text))
-        r = run(self.root, "tools/premiere_check.py", "premiere/premiere_en.xml")
+        r = run(self.root, "engine/tools/premiere_check.py", "premiere/premiere_en.xml")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("0 missing, 0 with an absolute path", r.stdout)
 
@@ -356,7 +356,7 @@ class Export(Base):
         self.export("--lang", "en", "--absolute", "-o", self.path("videos/final/abs_premiere.xml"))
         urls = [e.text for e in ET.parse(self.path("videos/final/abs_premiere.xml")).getroot().iter("pathurl")]
         self.assertTrue(all(u.startswith("file://localhost/") for u in urls))
-        r = run(self.root, "tools/premiere_check.py", "videos/final/abs_premiere.xml")
+        r = run(self.root, "engine/tools/premiere_check.py", "videos/final/abs_premiere.xml")
         self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_mp3_length_is_read_from_the_frames(self):
@@ -373,10 +373,10 @@ class Export(Base):
 
 class Manifest(unittest.TestCase):
     def test_new_engine_files_are_listed(self):
-        files = open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "ENGINE.txt"), encoding="utf-8").read().split("\n")
-        for f in ("tools/migrate.py", "tools/premiere_export.py"):
+        files = open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), "ENGINE.txt"), encoding="utf-8").read().split("\n")
+        for f in ("engine/tools/migrate.py", "engine/tools/premiere_export.py"):
             self.assertIn(f, files)
-        self.assertNotIn("tools/export_premiere.py", files)  # a project's own file of that name must never be replaced by an update
+        self.assertNotIn("engine/tools/export_premiere.py", files)  # a project's own file of that name must never be replaced by an update
 
 
 if __name__ == "__main__":

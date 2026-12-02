@@ -2,13 +2,14 @@
 """Checks an editor-package XML (Premiere / FCP7 xmeml): every media file it points to must exist.
 Paths in the XML are written relative to the XML's own folder («../images/scenes/IMG001.jpg», «./media/overlays/a.mov»);
 an absolute path (D:\\..., file://localhost/...) still works but is reported, because it breaks on the editor's computer.
-  python tools/premiere_check.py [file.xml ...]      (no argument: every *premiere*.xml in the project)
-  python tools/premiere_check.py --fix [file.xml ...]   first repair the paths of files that were renamed (by tools/migrate.py), using .kit/renames.tsv
+  python engine/tools/premiere_check.py [file.xml ...]      (no argument: every *premiere*.xml in the project)
+  python engine/tools/premiere_check.py --fix [file.xml ...]   first repair the paths of files that were renamed (by tools/migrate.py), using .kit/renames.tsv
 Exit code 1 when a file is missing."""
 import glob, os, re, shutil, sys, time, urllib.parse
 import xml.etree.ElementTree as ET
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(ENGINE) if os.path.basename(ENGINE) == "engine" else ENGINE
 
 
 def is_absolute(url):

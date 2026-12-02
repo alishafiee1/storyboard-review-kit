@@ -12,7 +12,8 @@ import argparse, contextlib, glob, json, os, re, shutil, socket, struct, subproc
 os.environ["OPENROUTER_API_KEY"] = "test-key-not-real"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KIT = os.path.dirname(os.path.dirname(HERE))
+ENG = os.path.dirname(os.path.dirname(HERE))  # engine/
+KIT = os.path.dirname(ENG)  # the repo (= a project root)
 FIX, BASE = os.path.join(HERE, "fixture"), os.path.join(HERE, "baseline")
 UPDATE = False
 TESTS = []
@@ -27,10 +28,10 @@ def png():
 
 def build_project(root):
     """A small complete project: fixture texts, pictures, a few silent audio files, and the tools of this checkout."""
-    for f in ("review.html", "click-for-review.bat", "VERSION", "ENGINE.txt"):
+    for f in ("click-for-review.bat", "ENGINE.txt"):
         if os.path.exists(os.path.join(KIT, f)):
             shutil.copy2(os.path.join(KIT, f), root)
-    shutil.copytree(os.path.join(KIT, "tools"), os.path.join(root, "tools"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    shutil.copytree(ENG, os.path.join(root, "engine"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
     for d, src in (("scenario", "story.txt"), ("prompts", "prompts.txt"), ("prompts", "video-prompts.txt"), ("voices", "catalog.txt")):
         os.makedirs(os.path.join(root, d), exist_ok=True)
         shutil.copy2(os.path.join(FIX, src), os.path.join(root, d, src))
@@ -70,7 +71,7 @@ class Proj:
             f.write("import sys\nprint('installed: 1.0.0 | latest: 1.1.0') if '--check' in sys.argv else print('Updated 3 files')\n")
         env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
                    STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub)
-        self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "tools", "serve.py")], cwd=self.root, env=env,
+        self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "engine", "tools", "serve.py")], cwd=self.root, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(50):
             try:
@@ -789,7 +790,7 @@ def model_and_voice_pickers(proj, page):
 
 @test
 def tone_tags_logic(proj, page):
-    sys.path.insert(0, os.path.join(proj.root, "tools"))
+    sys.path.insert(0, os.path.join(proj.root, "engine", "tools"))
     import importlib
     voices = importlib.import_module("voices")
     tags = lambda t: voices.tone_tags(t)
@@ -938,7 +939,7 @@ def voice_variants_pick(proj, page):
 @test
 def voice_files_per_model(proj, page):
     """tts.py names a file after the model (so voices never overwrite each other) and the voice just made becomes the chosen one."""
-    code = ("import sys; sys.path.insert(0,'tools'); import media, edits, tts\n"
+    code = ("import sys; sys.path.insert(0,'engine/tools'); import media, edits, tts\n"
             "print(media.variant_tag('elevenlabs/eleven-v4-turbo'), media.variant_tag('x-ai/grok-voice-tts-1.0'))\n"
             "its=[dict(id='IMG003_1', scene='scene-02', model='elevenlabs/eleven-v3')]\n"
             "edits.pick_made(its, {'IMG003_1':'ok'}, 'en')\n"
@@ -1354,7 +1355,7 @@ def voice_dialog_manage(proj, page):
 def making_again_keeps_every_take(proj, page):
     """tts.make writes <id>_<rid>.mp3 with a random 8-hex id: making a line again adds a take next to the older one (nothing is replaced or archived),
     and voices.tsv records model / voice / tone / time of each (the network is faked here)."""
-    code = ("import sys, os; sys.path.insert(0,'tools'); import tts\n"
+    code = ("import sys, os; sys.path.insert(0,'engine/tools'); import tts\n"
             "tts.synth=lambda *a: b'x'*6000; tts.load_key=lambda: 'k'; tts.voice_problem=lambda m,v: None\n"
             "it=dict(id='IMG003-1', scene='scene-02', speaker='راوی', voice='george', model='elevenlabs/eleven-v3', spoken='سلام', tone='')\n"
             "os.makedirs('audio/fa',exist_ok=True)\n"
@@ -1455,30 +1456,30 @@ def premiere_check_and_pack(proj, page):
 
     touch("premiere/media/overlays/a.mov")
     xml("premiere/EP01_FA_premiere.xml", ["./media/overlays/a.mov", "../images/scenes/IMG001_start.png", "../images/scenes/NOPE.png"])
-    code, out = run("tools/premiere_check.py")
+    code, out = run("engine/tools/premiere_check.py")
     assert code == 1 and "NOPE.png" in out and "1 missing" in out, out
     touch("images/scenes/NOPE.png")
-    code, out = run("tools/premiere_check.py")
+    code, out = run("engine/tools/premiere_check.py")
     assert code == 0 and "OK" in out and "0 with an absolute path" in out, out
     xml("premiere/EP01_EN_premiere.xml", ["file://localhost/D%3a/nowhere/x.png"])
-    code, out = run("tools/premiere_check.py", "premiere/EP01_EN_premiere.xml")
+    code, out = run("engine/tools/premiere_check.py", "premiere/EP01_EN_premiere.xml")
     assert code == 1 and "absolute" in out, out
     os.remove(os.path.join(root, "premiere", "EP01_EN_premiere.xml"))
     for rel in (".env", "videos/final/EP01_FA_renders/x.mp4", "videos/final/EP01_FA_preview.mp4", "images/archive/z.png",
                 "audio/fa/archive/q.mp3", "videos/clips/c.mp4", "audio/_tests/t.mp3"):
         touch(rel)
     zp = os.path.join(proj.tmp, "handoff.zip")
-    code, out = run("-c", "import sys; sys.path.insert(0, 'tools'); import pack; print(pack.problems()); print(pack.pack(out=sys.argv[1], selected=False)[1])", zp)
+    code, out = run("-c", "import sys; sys.path.insert(0, 'engine/tools'); import pack; print(pack.problems()); print(pack.pack(out=sys.argv[1], selected=False)[1])", zp)
     assert code == 0 and out.startswith("[]"), out
     import zipfile
     names = [n.split("/", 1)[1] for n in zipfile.ZipFile(zp).namelist()]
-    for want in ("scenario/story.txt", "premiere/EP01_FA_premiere.xml", "premiere/media/overlays/a.mov", "images/scenes/IMG001_start.png", "tools/pack.py"):
+    for want in ("scenario/story.txt", "premiere/EP01_FA_premiere.xml", "premiere/media/overlays/a.mov", "images/scenes/IMG001_start.png", "engine/tools/pack.py"):
         assert want in names, want
     for bad in (".env", "videos/final/EP01_FA_renders/x.mp4", "videos/final/EP01_FA_preview.mp4", "images/archive/z.png",
                 "audio/fa/archive/q.mp3", "videos/clips/c.mp4", "audio/_tests/t.mp3"):
         assert bad not in names, bad
     xml("premiere/EP01_FA_premiere.xml", ["../videos/clips/c.mp4"])  # a file the XML needs that the zip leaves out is reported
-    code, out = run("-c", "import sys; sys.path.insert(0, 'tools'); import pack; print(pack.problems()); print(pack.problems(clips=True))")
+    code, out = run("-c", "import sys; sys.path.insert(0, 'engine/tools'); import pack; print(pack.problems()); print(pack.problems(clips=True))")
     assert "would be left out" in out.split(chr(10))[0] and out.split(chr(10))[1].strip() == "[]", out
 
 
@@ -1711,7 +1712,7 @@ def regen_makes_only_the_stale_lines(proj, page):
     """Making voices works per stale line: all of them, or only the lines of one picture. A made line loses its flag, the others keep theirs
     (the old scene-level flag is moved onto the lines first). The network is faked here."""
     use_story(proj, page)
-    head = ("import sys, os; sys.path.insert(0,'tools'); import tts, jobs\n"
+    head = ("import sys, os; sys.path.insert(0,'engine/tools'); import tts, jobs\n"
             "tts.synth=lambda *a: b'x'*6000; tts.load_key=lambda: 'k'; tts.voice_problem=lambda m,v: None\n")
     out = subprocess.run([sys.executable, "-c", head + "jobs.regen_job(image='IMG003'); print(jobs.JOB['state'], jobs.JOB['errors'])"],
                          cwd=proj.root, capture_output=True, text=True, encoding="utf-8")
@@ -1872,7 +1873,7 @@ def migrated_fixture_loads_and_plays_the_same_audio(proj, page):
     before = page.evaluate(PROBE)
     assert len(before) >= 10 and all(x[3] for x in before), before
     assert any("/IMG001_1" in x[1] or "IMG001_1." in x[1] for x in before) and not any("IMG001-1" in x[1] for x in before)
-    run = lambda *a: subprocess.run([sys.executable, "tools/migrate.py"] + list(a), cwd=proj.root, capture_output=True, text=True, encoding="utf-8")
+    run = lambda *a: subprocess.run([sys.executable, "engine/tools/migrate.py"] + list(a), cwd=proj.root, capture_output=True, text=True, encoding="utf-8")
     dry = run()
     assert dry.returncode == 0 and "IMG001-1" in dry.stdout and os.path.exists(os.path.join(proj.root, "audio", "en", "IMG001_1.mp3"))
     done = run("--apply")
@@ -1924,7 +1925,7 @@ def intake_inbox_imports_batch(proj, page):
     proj.proc.terminate()
     proj.proc.wait(5)
     env = dict(os.environ, PORT=str(proj.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8")
-    proj.proc = subprocess.Popen([sys.executable, os.path.join(proj.root, "tools", "serve.py")], cwd=proj.root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    proj.proc = subprocess.Popen([sys.executable, os.path.join(proj.root, "engine", "tools", "serve.py")], cwd=proj.root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     for _ in range(50):
         try:
             urllib.request.urlopen(proj.url + "/api/ping", timeout=1)
@@ -2187,7 +2188,7 @@ def export_for_the_editor_holds_only_the_chosen_files(proj, page):
     z = os.path.join(os.path.dirname(proj.root), os.path.basename(proj.root) + "-for-editor.zip")
     names = zipfile.ZipFile(z).namelist()
     base = os.path.basename(proj.root) + "/"
-    for want in ("README-FOR-EDITOR.txt", "review.html", "click-for-review.bat", "scenario/story.txt", "prompts/prompts.txt", "tools/serve.py"):
+    for want in ("README-FOR-EDITOR.txt", "engine/review.html", "click-for-review.bat", "scenario/story.txt", "prompts/prompts.txt", "engine/tools/serve.py"):
         assert base + want in names, want
     assert len([n for n in names if "/images/scenes/IMG001" in n]) == 1  # one of the two versions
     assert base + ".env" not in names and not any("/archive/" in n for n in names)
@@ -2200,7 +2201,7 @@ def export_for_the_editor_holds_only_the_chosen_files(proj, page):
 def help_panel_shows_the_guide_cards_with_more(proj, page):
     """Help in the drawer: the cards of skills/how-to-write-prompts-for-flow.md (one-line summary, «more» opens the rest), the version at the end, and a project's own scripts card."""
     os.makedirs(os.path.join(proj.root, "skills"), exist_ok=True)
-    shutil.copy2(os.path.join(KIT, "skills", "how-to-write-prompts-for-flow.md"), os.path.join(proj.root, "skills"))
+    shutil.copy2(os.path.join(ENG, "skills", "how-to-write-prompts-for-flow.md"), os.path.join(proj.root, "skills"))
     open(os.path.join(proj.root, "skills", "project-scripts.md"), "w", encoding="utf-8").write("# x" + chr(10) * 2 + "## خروجی پریمیر" + chr(10) + "- **دستور:** `python tools/export_premiere.py`" + chr(10))
     drawer(page, "help")
     page.wait_for_selector("#pHelp .hcard")
@@ -2582,16 +2583,16 @@ def engine_manifest_is_complete(proj, page):
     missing = [f for f in files if not os.path.exists(os.path.join(KIT, *f.split("/")))]
     assert not missing, "listed in ENGINE.txt but missing: %s" % missing
     import glob
-    for pat in ("tools/*.py", "tools/*.json", "tools/ui/*.js"):  # every shipped-type file must be listed
+    for pat in ("engine/tools/*.py", "engine/tools/*.json", "engine/tools/ui/*.js"):  # every shipped-type file must be listed
         for p in glob.glob(os.path.join(KIT, *pat.split("/"))):
             rel = os.path.relpath(p, KIT).replace(os.sep, "/")
             assert rel in files, "%s exists in KIT but ENGINE.txt does not list it" % rel
-    html = open(os.path.join(KIT, "review.html"), encoding="utf-8").read()
+    html = open(os.path.join(ENG, "review.html"), encoding="utf-8").read()
     for ref in re.findall(r'(?:src|href)="(tools/[^"]+)"', html):  # everything the page loads must be shipped to projects
-        assert ref in files, "review.html loads %s but ENGINE.txt does not list it" % ref
-    css = open(os.path.join(KIT, "tools", "ui", "review.css"), encoding="utf-8").read()
+        assert "engine/" + ref in files, "review.html loads %s but ENGINE.txt does not list it" % ref
+    css = open(os.path.join(ENG, "tools", "ui", "review.css"), encoding="utf-8").read()
     for ref in re.findall(r'@import url\("([^"]+)"\)', css):  # the style parts too
-        assert "tools/ui/" + ref in files, "review.css imports %s but ENGINE.txt does not list it" % ref
+        assert "engine/tools/ui/" + ref in files, "review.css imports %s but ENGINE.txt does not list it" % ref
 
 
 @test

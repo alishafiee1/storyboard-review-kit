@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """One-time, reversible migration of an old project to image-based voice names (run it from the project's folder).
-  python tools/migrate.py                 --dry-run (the default): changes nothing, prints a full Markdown report and saves it to .kit/migrate-report-<time>.md
-  python tools/migrate.py --apply         do it (refused when the project is a git repo with uncommitted changes; --allow-dirty overrides)
-  python tools/migrate.py --undo <time>   take a migration back: files renamed back, story.txt and the Premiere XMLs restored byte for byte
+  python engine/tools/migrate.py                 --dry-run (the default): changes nothing, prints a full Markdown report and saves it to .kit/migrate-report-<time>.md
+  python engine/tools/migrate.py --apply         do it (refused when the project is a git repo with uncommitted changes; --allow-dirty overrides)
+  python engine/tools/migrate.py --undo <time>   take a migration back: files renamed back, story.txt and the Premiere XMLs restored byte for byte
 What --apply does, in this order:
   1. copies scenario/story.txt and every *.xml of the project (not .git / .engine-backup) to .engine-backup/migrate-<time>/
   2. gives every dialogue line a stable image-based id (IMG045-1: the picture the line belongs to + its position among that picture's lines; lines that
@@ -10,7 +10,7 @@ What --apply does, in this order:
      IMG001_1.mp3 -> IMG001-1.mp3, IMG001_2.eleven-v3.mp3 -> IMG001-2.eleven-v3.mp3, L007.mp3 -> IMG045-1.mp3 (the model tag or random id stays)
   3. writes the line's choice («voice:» / «voice-stale:») under the line itself; old scene-level voice-pick / voice-stale entries move there
   4. rewrites the <pathurl> of every Premiere XML that points at a renamed voice file (relative, absolute, file://localhost/D%3a/... alike); all other bytes stay
-  5. appends every rename to .kit/renames.tsv (time, old, new): `python tools/premiere_check.py --fix` repairs XMLs from that log later
+  5. appends every rename to .kit/renames.tsv (time, old, new): `python engine/tools/premiere_check.py --fix` repairs XMLs from that log later
 A file is never overwritten: when the new name is already taken the line keeps its old id and name, and the report says so."""
 import argparse, collections, datetime, hashlib, json, os, re, shutil, subprocess, sys
 
@@ -175,7 +175,7 @@ def report(p, mode, stamp, extra=()):
         L += ["No Premiere XML with media paths found."]
     L += [""] + list(extra)
     if mode == "dry-run":
-        L += ["## Next", "", "Nothing was changed. To do it: commit your work, then `python tools/migrate.py --apply`; to take it back: `python tools/migrate.py --undo %s`." % stamp, ""]
+        L += ["## Next", "", "Nothing was changed. To do it: commit your work, then `python engine/tools/migrate.py --apply`; to take it back: `python engine/tools/migrate.py --undo %s`." % stamp, ""]
     return "\n".join(L)
 
 
@@ -255,7 +255,7 @@ def apply(allow_dirty=False):
             r = premiere_check.check(x["path"])
             left = premiere_check.rewrite_pathurls(open(x["path"], "rb").read(), os.path.dirname(x["path"]), p["renames"], ROOT)[1]
             extra.append("- `%s`: %d files used, %d not found on this computer, %d with an absolute path (those of another computer cannot be checked here); paths still on an old name: %d" % (x["rel"], r["total"], len(r["missing"]), len(r["absolute"]), len(left)))
-    extra += ["- backup: `%s`" % rel(bdir), "- rename log: `.kit/renames.tsv` (%d rows)" % len(done), "- to take it back: `python tools/migrate.py --undo %s`" % stamp, ""]
+    extra += ["- backup: `%s`" % rel(bdir), "- rename log: `.kit/renames.tsv` (%d rows)" % len(done), "- to take it back: `python engine/tools/migrate.py --undo %s`" % stamp, ""]
     text = report(p, "applied", stamp, extra)
     print(text)
     print("report saved to", rel(save_report(text, stamp)))

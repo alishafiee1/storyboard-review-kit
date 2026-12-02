@@ -11,7 +11,7 @@ sys.path.insert(0, HERE)
 import run as T  # noqa: E402  (the tests' Proj helper: temp project + server)
 
 KIT = T.KIT
-OUT = os.path.join(KIT, "tools", "tests", "screens")
+OUT = os.path.join(T.ENG, "tools", "tests", "screens")
 STILL = os.path.join(T.FIX, "still-cave.png")
 
 PROMPT = """STYLE LOCK: 16:9 widescreen. A richly detailed painterly oil-painted cave interior, cinematic firelight. MIMO is a 25-year-old slim stickman with a perfectly circular flat white head, short dark messy hair, oval dot eyes, short brows, a small mouth, NO nose, true single-line black limbs, a flat WHITE short-sleeved T-shirt and flat BLACK shorts. MIMO is a clean flat graphic character; do not paint him with the same brushy oil texture as the world.

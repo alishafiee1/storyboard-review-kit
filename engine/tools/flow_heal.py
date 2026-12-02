@@ -111,7 +111,8 @@ def resolve_selectors_path(project_dir: str = None, path: str = None) -> str:
     tools_dir = os.path.dirname(os.path.abspath(__file__))
     candidate_paths.append(os.path.join(tools_dir, "flow_selectors.json"))
     if project_dir:
-        candidate_paths.append(os.path.join(os.path.abspath(project_dir), "tools", "flow_selectors.json"))
+        for sub in (("engine", "tools"), ("tools",)):
+            candidate_paths.append(os.path.join(os.path.abspath(project_dir), *sub, "flow_selectors.json"))
 
     for p in candidate_paths:
         if os.path.isfile(p):

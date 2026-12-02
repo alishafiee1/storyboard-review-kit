@@ -3,7 +3,8 @@
 import os, re, threading, time
 
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the folder that holds tools/
+ROOT = os.path.dirname(ENGINE) if os.path.basename(ENGINE) == "engine" else ENGINE  # legacy layout: tools/ directly in the project
 
 
 STORY = os.path.join(ROOT, "scenario", "story.txt")

@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """Updates the review tool inside a project (or creates a new project) from the latest version on GitHub. No git needed.
-  python tools/update.py                 update THIS project: only the tool files listed in ENGINE.txt are replaced
+  python engine/tools/update.py                 update THIS project: only the tool files listed in ENGINE.txt are replaced
                                          (review.html, tools/*.py, click-for-review.bat). Your scenario, prompts, images,
                                          audio and voices are never touched. Replaced files are copied to .engine-backup/ first.
-  python tools/update.py --new FOLDER    create a new project in FOLDER (tool files + a small starter project)
-  python tools/update.py --check         only say whether a newer version exists
+  python engine/tools/update.py --new FOLDER    create a new project in FOLDER (tool files + a small starter project)
+  python engine/tools/update.py --check         only say whether a newer version exists
 Set STORYBOARD_KIT_REPO=owner/name to use a fork."""
 import io, os, re, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request, zipfile
 
 REPO = os.environ.get("STORYBOARD_KIT_REPO", "alishafiee1/storyboard-review-kit")
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(globals().get("__file__") or "tools/update.py")))  # (no __file__ when started with python -c)
+ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(globals().get("__file__") or "engine/tools/update.py")))
+ROOT = os.path.dirname(ENGINE) if os.path.basename(ENGINE) == "engine" else ENGINE  # (no __file__ when started with python -c)
 MARK = "# --- storyboard-review-kit ignore rules: added once, edit or delete any line freely ---"
 IGNORE = [".env", ".engine-backup/", "__pycache__/", "*.tmp", "graphify-out/",
           "videos/", "*_renders/", "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm", "*.m4v", "*.rar", "*.zip", "*.7z",
@@ -66,7 +67,7 @@ def download(url):
         except OSError:
             pass
     sys.exit("Could not download %s\n%s\nThe certificate of this computer does not know the site. Try one of:\n"
-             "  1) open the address in your browser, save the zip, unzip it and run python tools/update.py --new there; or\n"
+             "  1) open the address in your browser, save the zip, unzip it and run python engine/tools/update.py --new there; or\n"
              "  2) pip install certifi   (then run the command again); or\n"
              "  3) update Windows (Settings > Windows Update) so it learns the new root certificates." % (url, first))
 
@@ -90,8 +91,10 @@ def safe(rel):
 
 
 def local_version():
-    p = os.path.join(ROOT, "VERSION")
-    return open(p, encoding="utf-8").read().strip() if os.path.exists(p) else "none"
+    for p in (os.path.join(ENGINE, "VERSION"), os.path.join(ROOT, "VERSION")):
+        if os.path.exists(p):
+            return open(p, encoding="utf-8").read().strip()
+    return "none"
 
 
 def old_format_reasons(root):
@@ -130,7 +133,7 @@ def migrate_hint(root):
     if reasons:
         print("This project still has old-format data (" + "; ".join(reasons) + ").")
         print("See what migrating would change first (a dry run, nothing is touched):")
-        print("  python tools/migrate.py")
+        print("  python engine/tools/migrate.py")
 
 
 def write(z, pre, rel, dest_root):
@@ -159,7 +162,7 @@ def update(check=False):
         sys.exit("ENGINE.txt not found in the download; nothing changed.")
     old_v = local_version()
     if check:
-        print(f"installed: {old_v} | latest: {new_v}" + ("  (up to date)" if old_v == new_v else "  (update available: python tools/update.py)"))
+        print(f"installed: {old_v} | latest: {new_v}" + ("  (up to date)" if old_v == new_v else "  (update available: python engine/tools/update.py)"))
         return
     stamp = os.path.join(ROOT, ".engine-backup", time.strftime("%Y%m%d-%H%M%S") + "-v" + old_v)
     changed = []
@@ -182,9 +185,9 @@ def update(check=False):
         print(f"Updated {old_v} -> {new_v}: " + ", ".join(changed))
         print("Old copies of replaced files are in", os.path.relpath(stamp, ROOT))
         print("Restart the review server (close its window, then click click-for-review.bat again).")
-        if "tools/migrate.py" in files:
+        if "engine/tools/migrate.py" in files:
             print("New voices and dialogue ids are named after the picture (IMG045-1). To bring an old project's voices over, first see what it would change (nothing is touched):")
-            print("  python tools/migrate.py")
+            print("  python engine/tools/migrate.py")
     migrate_hint(ROOT)
 
 
@@ -197,22 +200,23 @@ def new_project(folder):
     for rel in files:
         if safe(rel):
             write(z, pre, rel, folder)
-    for n in z.namelist():  # starter/... -> project root
-        rel = n[len(pre) + len("starter/"):]
-        if n.startswith(pre + "starter/") and rel and not n.endswith("/") and safe(rel):
+    sdir = "engine/starter/" if any(n.startswith(pre + "engine/starter/") for n in z.namelist()) else "starter/"  # (old zips: starter/)
+    for n in z.namelist():  # engine/starter/... -> project root
+        rel = n[len(pre) + len(sdir):]
+        if n.startswith(pre + sdir) and rel and not n.endswith("/") and safe(rel):
             dest = os.path.join(folder, *rel.split("/"))
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             open(dest, "wb").write(z.read(n))
     ensure_ignore(folder)
     print("New project created:", folder)
-    print("Start it with click-for-review.bat (Windows) or: python tools/serve.py")
+    print("Start it with click-for-review.bat (Windows) or: python engine/tools/serve.py")
 
 
 USAGE = """Usage:
-  python tools/update.py                 update this project
-  python tools/update.py --check         only say whether a newer version exists
-  python tools/update.py --new FOLDER    create a new project in FOLDER
-  python tools/update.py --help          show this text"""
+  python engine/tools/update.py                 update this project
+  python engine/tools/update.py --check         only say whether a newer version exists
+  python engine/tools/update.py --new FOLDER    create a new project in FOLDER
+  python engine/tools/update.py --help          show this text"""
 
 
 def main(argv):
