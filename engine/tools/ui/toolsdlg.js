@@ -73,7 +73,7 @@ async function uploadScenario(p, inp) {
       b.type = 'button';
       b.className = 'vpill';
       b.textContent = 'تبدیل با هوش مصنوعی';
-      b.onclick = () => openAiChat({ job: 'convert', payload: { inbox_file: String(r.path || '').split('/').pop() } });
+      b.onclick = () => openAiChat({ job: 'convert', payload: { inbox_file: String(r.path || '').split(/[\\/]/).pop() } });
       msg.append(b);
     }
   } catch (er) {

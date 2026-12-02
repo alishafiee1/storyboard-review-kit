@@ -482,5 +482,6 @@
   #selbar > * { flex:none; }
   #selbar .selcount { order:-1; }
   #list { padding-bottom:64px; }
-  .txt { padding-bottom:64px; }
+  body.gal #selbar { bottom:env(safe-area-inset-bottom, 0px); }
+  body.gal #gallery { padding-bottom:72px; }
 }
