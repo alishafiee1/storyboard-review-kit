@@ -69,8 +69,10 @@ class Proj:
         stub = os.path.join(self.tmp, "update_stub.py")
         with open(stub, "w", encoding="utf-8") as f:
             f.write("import sys, os\nif '--check' in sys.argv:\n    print('installed: 1.0.0 | latest: 1.1.0')\nelse:\n    open(os.path.join('engine', 'stub-mark.txt'), 'a').write('x')\n    print('Updated 3 files')\n")
+        self.mock_file = os.path.join(self.tmp, "ai-mock.json")
+        self.set_mock({})
         env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
-                   **({"STORYBOARD_AI_MOCK": "1"} if ai_mock else {}),
+                   **({"STORYBOARD_AI_MOCK": "1", "STORYBOARD_AI_MOCK_FILE": self.mock_file} if ai_mock else {}),
                    STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub,
                    STORYBOARD_HOME=os.path.join(self.tmp, "home"))
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "engine", "tools", "serve.py")], cwd=self.root, env=env,
@@ -83,6 +85,11 @@ class Proj:
                 time.sleep(0.1)
         else:
             raise RuntimeError("server did not start: " + self.proc.stderr.read().decode("utf-8", "ignore")[:400])
+
+    def set_mock(self, replies):
+        """Canned AI replies per job ({job: text or [texts]}) for a server started with ai_mock."""
+        with open(self.mock_file, "w", encoding="utf-8") as f:
+            json.dump(replies, f, ensure_ascii=False)
 
     def read(self, rel):
         p = os.path.join(self.root, *rel.split("/"))
@@ -1048,7 +1055,7 @@ def picture_title_shown_and_searchable(proj, page):
     st = proj.story()
     assert "[IMG001]" in st and "title: قهوهٔ صبح" in st
     page.reload()
-    page.wait_for_selector(".blk")
+    page.wait_for_selector(".blk.on")
     drawer(page, "filter")
     page.fill("#q", "صبح")
     page.wait_for_timeout(200)
@@ -1059,7 +1066,7 @@ def picture_title_shown_and_searchable(proj, page):
 def search_words_and_title_keys(proj, page):
     """Search takes several words found in different fields; picture-name and scene-title chips are separate; gallery shows result chips; the magnifier opens the filter."""
     page.reload()
-    page.wait_for_selector(".blk")
+    page.wait_for_selector(".blk.on")
     drawer(page, "filter")
     page.fill("#q", "قهوه IMG001")
     page.wait_for_timeout(200)
@@ -1079,7 +1086,7 @@ def search_words_and_title_keys(proj, page):
     page.fill("dialog.ask input", "قهوهٔ صبح")
     ask_ok(page)
     page.reload()
-    page.wait_for_selector(".blk")
+    page.wait_for_selector(".blk.on")
     drawer(page, "filter")
     page.fill("#q", "قهوهٔ")
     page.wait_for_timeout(200)
@@ -1102,7 +1109,7 @@ def search_words_and_title_keys(proj, page):
 def search_typed_key_by_key_keeps_space(proj, page):
     """Typing a multi-word search key by key keeps the space in the drawer box and in the gallery box."""
     page.reload()
-    page.wait_for_selector(".blk")
+    page.wait_for_selector(".blk.on")
     drawer(page, "filter")
     page.click("#q")
     page.keyboard.type("قهوه IMG001", delay=30)
@@ -1959,11 +1966,11 @@ def _project(proj):
 
 @test
 def inbox_list_shows_kinds_and_previews(proj, page):
-    """The inbox panel lists image / audio / video rows (thumb, icons), hides a .txt with one muted line; the image opens the preview, audio plays inline."""
+    """The inbox panel lists image / audio / video rows (thumb, icons), hides a .csv with one muted line; the image opens the preview, audio plays inline."""
     _inbox_put(proj, "inbox/pic.png", png())
     _inbox_put(proj, "inbox/song.mp3", b"ID3" + b"\0" * 64)
     _inbox_put(proj, "inbox/clip.mp4", b"\0" * 64)
-    _inbox_put(proj, "inbox/notes.txt", b"hi")
+    _inbox_put(proj, "inbox/notes.csv", b"hi")
     page.reload()
     page.wait_for_selector(".blk.on")
     drawer(page, "inbox")
@@ -1975,7 +1982,7 @@ def inbox_list_shows_kinds_and_previews(proj, page):
     assert len(xs) == 3 and max(xs) - min(xs) < 1, xs
     assert page.locator("#pInbox li[data-kind=image] img.thumb[loading=lazy]").count() == 1
     assert page.locator("#pInbox li[data-kind=audio] svg").count() >= 1 and page.locator("#pInbox li[data-kind=video] svg").count() >= 1
-    assert "notes.txt" not in page.inner_text("#pInbox") and "نشان داده نشد" in page.inner_text("#pInbox")
+    assert "notes.csv" not in page.inner_text("#pInbox") and "نشان داده نشد" in page.inner_text("#pInbox")
     page.click("#pInbox li[data-kind=image] [data-iprev]")
     page.wait_for_selector("#lb:not(.hide) img:not(.hide)")
     page.keyboard.press("Escape")
@@ -3802,7 +3809,8 @@ def every_tool_has_help_text(proj, page):
     # keys whose tool only exists in a state this walk does not reach (needs a job running / a filter on / a stale-key warning / a flow state)
     later = {"jobPill", "fltChip", "addtone", "inboxpick", "inboxbulk", "inboxprev", "inboxsend", "svcopen", "svckey", "svcclose", "simgdef", "gokeys",
              "vrefresh", "vdColor", "vdDefTone", "vdBuildScene", "flowPause", "flowResume", "flowStart", "flowLaunchChrome", "sset:keyopen", "sset:key", "sset:keyclose",
-             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback", "moreBtn"}
+             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback", "moreBtn",
+             "aiSend", "aiJobAsk", "aiJobConvert", "aiJobTranslate", "aiJobTranslateAll", "aiJobReview", "aiJobPlace", "aiApply", "aiDiscard", "aiMoves", "aiConvertNext", "inboxAiConvert", "inboxAiPlace"}
     allk = page.evaluate("async () => Object.keys((await import('/tools/ui/help_texts.js')).HELP)")
     orphan = [k for k in allk if k not in seen and k not in later]
     assert not orphan, "HELP entries no tool uses (delete them from help_texts.js): %s" % orphan
@@ -3978,6 +3986,103 @@ def select_voice_confirms_line_count(proj, page):
     page.click("dialog.ask [data-ask=ok]")
     page.wait_for_timeout(400)
     assert len(calls) == 2 and calls[0]["count_only"] and calls[1]["images"] == ["IMG001", "IMG002"] and "count_only" not in calls[1], calls
+
+
+def ai_open(page):
+    page.wait_for_timeout(300)  # let the header fit (rAF) move controls first
+    if not page.locator("#aiBtn").is_visible():  # the narrow header keeps it in «بیشتر»
+        page.click("#moreBtn")
+    page.click("#aiBtn")
+    page.wait_for_selector("dialog#aiDlg[open]")
+
+
+def ai_send(page, text, job="ask"):
+    page.click("#aiDlg [data-aijob=%s]" % job)
+    page.fill("#aiText", text)
+    page.keyboard.press("Control+Enter")
+
+
+@test
+def ai_chat_context(proj, page):
+    """Ask from the chat with a picture selected: the server got book, lang and the picture id; the reply shows with its cost."""
+    proj.set_mock({"ask": "پاسخ آزمایشی"})
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    ai_open(page)
+    assert "IMG001" in page.inner_text("#aiCtx") and "صفحه: گالری" in page.inner_text("#aiCtx"), page.inner_text("#aiCtx")
+    ai_send(page, "سلام")
+    page.wait_for_selector("#aiMsgs .aim.bot:has-text('پاسخ آزمایشی')")
+    assert "هزینه" in page.inner_text("#aiMsgs .aim.bot")
+    calls = json.loads(proj.read(".kit/ai/mock-calls.json"))
+    user = calls[-1]["messages"][-1]["content"]
+    ctx = json.loads(user.split("Context:\n", 1)[1].split("\n\n", 1)[0])
+    assert ctx["book"] == "story" and ctx["lang"] in ("fa", "en") and ctx["images"] == ["IMG001"] and ctx["view"] == "gallery", ctx
+
+
+ai_chat_context.ai_mock = True
+
+
+@test
+def ai_chat_preview_apply_undo(proj, page):
+    """A story block in the reply shows a red and a green line; nothing is written until «اعمال» + confirm; the toast «برگردان» brings the exact old bytes; «رد» keeps the file."""
+    old = open(os.path.join(proj.root, "scenario", "story.txt"), "rb").read()
+    new = proj.story().replace("=== scene-01 | شروع |", "=== scene-01 | آغاز نو |", 1)
+    assert new != proj.story()
+    proj.set_mock({"ask": ["عنوان عوض شد\n```story\n" + new + "\n```", "```story\n" + new.replace("آغاز نو", "دیگر") + "\n```"]})
+    page.goto(proj.url + "/review.html")
+    at(page, "IMG001")
+    ai_open(page)
+    ai_send(page, "عنوان صحنه را عوض کن")
+    page.wait_for_selector("#aiMsgs .aidiff .aid.add")
+    assert page.locator("#aiMsgs .aidiff .aid.del").count() >= 1
+    assert open(os.path.join(proj.root, "scenario", "story.txt"), "rb").read() == old
+    page.click("#aiMsgs [data-aiapply]")
+    page.wait_for_selector("dialog.ask[open]")
+    assert "story.txt" in page.inner_text("dialog.ask .askmsg")
+    assert open(os.path.join(proj.root, "scenario", "story.txt"), "rb").read() == old
+    page.click("dialog.ask [data-ask=ok]")
+    proj.wait("scenario/story.txt", "آغاز نو")
+    page.wait_for_selector("#toast:has-text('برگردان')")
+    page.click("#toast button")
+    proj.wait("scenario/story.txt", "آغاز نو", absent=True)
+    assert open(os.path.join(proj.root, "scenario", "story.txt"), "rb").read() == old
+    ai_open(page) if not page.locator("dialog#aiDlg[open]").count() else None
+    ai_send(page, "دوباره")
+    page.wait_for_selector("#aiMsgs .aim.bot:nth-of-type(4) [data-aidiscard], #aiMsgs [data-aidiscard]:not([disabled])")
+    page.locator("#aiMsgs [data-aidiscard]:not([disabled])").last.click()
+    page.wait_for_selector("#aiMsgs .aim.bot:has-text('رد شد')")
+    assert open(os.path.join(proj.root, "scenario", "story.txt"), "rb").read() == old
+
+
+ai_chat_preview_apply_undo.ai_mock = True
+
+
+@test
+def ai_inbox_place(proj, page):
+    """«پیشنهاد جای فایل‌ها»: mp3 -> music is applied, the txt can be turned into a scenario with the AI."""
+    ib = os.path.join(proj.root, "inbox")
+    os.makedirs(ib, exist_ok=True)
+    open(os.path.join(ib, "tune.mp3"), "wb").write(b"ID3" + b"\0" * 64)
+    open(os.path.join(ib, "plan.txt"), "w", encoding="utf-8").write("متن سناریو")
+    proj.set_mock({"place": json.dumps({"moves": [{"file": "tune.mp3", "to": "music", "why_fa": "موسیقی است"}, {"file": "plan.txt", "to": "scenario", "why_fa": "سناریو است"}]}, ensure_ascii=False)})
+    page.goto(proj.url + "/review.html")
+    at(page, "IMG001")
+    drawer(page, "inbox")
+    page.wait_for_selector("[data-iplace]")
+    assert page.locator("[data-iconv]").count() == 1
+    page.click("[data-iplace]")
+    page.wait_for_selector("dialog#aiDlg[open] [data-aimv]")
+    assert page.locator("#aiMsgs [data-aimv]").count() == 2
+    page.click("#aiMsgs [data-aiapply]")
+    page.wait_for_selector("dialog.ask[open]")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_selector("#aiMsgs [data-help=aiConvertNext]")
+    assert os.path.isfile(os.path.join(proj.root, "audio", "music", "tune.mp3")) and not os.path.exists(os.path.join(ib, "tune.mp3"))
+    assert "plan.txt" in page.inner_text("#aiMsgs [data-help=aiConvertNext]")
+
+
+ai_inbox_place.ai_mock = True
 
 
 @test

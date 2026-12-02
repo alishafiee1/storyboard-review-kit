@@ -729,7 +729,7 @@
 
 body.gal #list,
 body.gal #foot,
-body.gal .be > :not(#lang):not(#bUndo):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar),
+body.gal .be > :not(#lang):not(#bUndo):not(#aiBtn):not(#moreBtn):not(.mw):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar),
 body.gal #galBtn {
   display:none;
 }
@@ -770,7 +770,7 @@ body.gal.gstat-hide #gstat {
 
 .gbar {
   display:block;
-  width:240px;
+  width:220px;
   height:3px;
   background:var(--line-soft);
 }

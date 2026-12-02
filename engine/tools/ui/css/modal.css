@@ -673,3 +673,25 @@ dialog.vdlg::backdrop {
     flex-direction:column;
   }
 }
+
+/* AI chat */
+dialog.aidlg { width:min(720px,96vw); }
+.aidlg .aibody { flex:1; display:flex; flex-direction:column; min-height:0; padding:12px 20px; gap:8px; }
+.aidlg .aimsgs { flex:1; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+.aidlg .aim { padding:8px 12px; border:1px solid var(--line-soft); border-radius:12px; background:var(--paper-bright); max-width:94%; }
+.aidlg .aim.me { align-self:flex-start; background:var(--wash-sand); }
+.aidlg .aim.bot { align-self:flex-end; }
+.aidlg .aitext { white-space:pre-wrap; }
+.aidlg .aijobs { display:flex; flex-wrap:wrap; gap:6px; }
+.aidlg .aijobs .vpill.on { background:var(--ink); color:var(--paper); }
+.aidlg .aictx { margin:0; font-size:.85em; }
+.aidlg .airow { display:flex; gap:8px; align-items:flex-end; }
+.aidlg .airow textarea { flex:1; resize:vertical; font:inherit; background:var(--paper-bright); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 8px; }
+.aidlg .airow2 { display:flex; gap:8px; align-items:center; margin-top:8px; }
+.aidlg .aidiff { margin:4px 0; padding:6px; max-height:220px; overflow:auto; border:1px solid var(--line-soft); border-radius:8px; background:var(--paper); font-size:.85em; }
+.aidlg .aid { display:block; white-space:pre-wrap; }
+.aidlg .aid.add { color:var(--approve,#2e7d32); background:rgba(46,125,50,.12); }
+.aidlg .aid.del { color:var(--stale-red,#b3261e); background:rgba(179,38,30,.12); }
+.aidlg .aid.hunk { color:var(--ink-muted); }
+.aidlg .aimoves { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.aidlg .aimoves small { display:block; }

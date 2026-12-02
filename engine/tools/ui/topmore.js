@@ -1,7 +1,7 @@
 import { ic } from './icons.js';
 /* The top bar «بیشتر» menu: when the header is too narrow, controls move (the real elements, one by one, in this order) into a popup menu
    and come back to their original place when there is room again. A comment node marks each original place. */
-const ORDER = ['bRedoEdit', 'lang', 'bookPill', 'gFilter', 'gSearch', 'galBtn'];
+const ORDER = ['aiBtn', 'bRedoEdit', 'lang', 'bookPill', 'gFilter', 'gSearch', 'galBtn'];
 export function boot_topmore() {
   const bar = document.getElementById('bar'), be = bar && bar.querySelector('.be');
   if (!be) return;
@@ -44,7 +44,7 @@ export function boot_topmore() {
   };
   // the visible header blocks (title block, progress, prev/next, each real child of .be) must not intersect each other
   function blocksOverlap() {
-    const list = [bar.querySelector('.bs'), document.getElementById('gstat'), document.getElementById('nav'), ...be.children]
+    const list = [bar.querySelector('.bs'), document.getElementById('gstat'), document.getElementById('nav'), ...[...be.children].filter(e => !e.classList.contains('mw'))]
       .filter(e => e && getComputedStyle(e).visibility !== 'hidden').map(R).filter(r => r.width > 0 && r.height > 0);
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const a = list[i], b = list[j];

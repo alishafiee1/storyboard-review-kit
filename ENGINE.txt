@@ -41,6 +41,8 @@ engine/tools/ui/gallery.js
 engine/tools/ui/gdrop.js
 engine/tools/ui/select.js
 engine/tools/ui/topmore.js
+engine/tools/ui/aichat.js
+engine/tools/ui/aipreview.js
 engine/tools/ui/voicecheck.js
 engine/tools/ui/flow_panel.js
 engine/tools/ui/help_texts.js

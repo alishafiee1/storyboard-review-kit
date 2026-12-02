@@ -122,8 +122,11 @@ function showToast(msg, label, fn) {
     t.append(b);
   }
   t.hidden = false;
+  const md = document.querySelector('dialog#aiDlg[open]'); // the AI chat is modal (the page is inert): the toast lives inside it meanwhile
+  const home = () => { if (t.parentNode !== document.body) document.body.append(t); };
+  if (md) md.append(t); else home();
   clearTimeout(TOAST_T);
-  TOAST_T = setTimeout(() => t.hidden = true, label ? 7000 : 2600);
+  TOAST_T = setTimeout(() => { t.hidden = true; home(); }, label ? 7000 : 2600);
 }
 export const voiceUrl = (v, lg, id, name) => (v && v.srcs && v.srcs[name]) || (name === 'default' ? `audio/${ lg }/${ id }.mp3` : /^[0-9a-f]{8}$/.test(name) ? `audio/${ lg }/${ id }_${ name }.mp3` : `audio/${ lg }/${ id }.${ name }.mp3`);
 export const matchFilter = (m, v = S.filter) => !m ? false : v === 'all' || (v === 'missing' ? !m.src : v === 'none' ? !m.status : v === 'note' ? !!m.note : v === 'stale' ? m.stale : v === 'ok' ? !!m.src && m.status === 'ok' && !m.off : m.status === v);

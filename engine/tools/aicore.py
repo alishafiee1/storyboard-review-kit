@@ -188,6 +188,12 @@ def _images(paths):
 def _mock(job, messages, image_paths):
     _images(image_paths)  # the same checks as a real call
     MOCK_CALLS.append(dict(job=job, messages=messages, images=list(image_paths or [])))
+    try:  # tests read what was sent
+        os.makedirs(os.path.join(kitcore.ROOT, ".kit", "ai"), exist_ok=True)
+        with open(os.path.join(kitcore.ROOT, ".kit", "ai", "mock-calls.json"), "w", encoding="utf-8") as fh:
+            json.dump(MOCK_CALLS, fh, ensure_ascii=False)
+    except OSError:
+        pass
     reply = CANNED[job]
     f = os.environ.get("STORYBOARD_AI_MOCK_FILE")
     if f:

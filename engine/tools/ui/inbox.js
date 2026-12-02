@@ -3,19 +3,21 @@ import { $, $$, api, esc, fa, fail, toast, toastAct } from './core.js';
 import { ic } from './icons.js';
 import { lightbox, reload } from './panels.js';
 import { pickFrom, pickScene } from './pictures.js';
+import { openAiChat } from './aichat.js';
 /* The inbox/ file manager inside the drawer: list (image, audio, video), preview / inline player, «بفرست به…», bulk send, undo. */
 const KINDS = ['image', 'audio', 'video'];
+const isText = f => f.kind === 'text' && /\.(txt|md)$/i.test(f.name);
 const DEST = { music: 'audio/music', sfx: 'audio/sfx', videos: 'videos/' };
 export const inboxCount = P => (P.inbox || []).filter(f => KINDS.includes(f.kind)).length + (P.triage || []).length;
 export function inboxHtml(list, sz) {
-  const ok = list.filter(f => KINDS.includes(f.kind)), hid = list.length - ok.length;
+  const ok = list.filter(f => KINDS.includes(f.kind) || isText(f)), hid = list.length - ok.length;
   if (!list.length)
     return '';
   const row = f => {
-    const th = f.kind === 'image' ? `<img class="thumb" loading="lazy" src="${ esc(f.src) }" alt="">` : `<span class="inbic">${ ic(f.kind === 'audio' ? 'speaker' : 'film') }</span>`;
-    return `<li class="inrow" data-name="${ esc(f.name) }" data-kind="${ f.kind }"><input type="checkbox" data-help="inboxpick" data-ipick="1" aria-label="انتخاب"><button type="button" class="quiet inname" data-help="inboxprev" data-iprev="1">${ th }<bdi dir="ltr">${ esc(f.name) }</bdi></button><small class="insz">${ sz(f.size) }</small><button type="button" class="outline sm" data-help="inboxsend" data-isend="1">بفرست به…</button></li>`;
+    const th = f.kind === 'image' ? `<img class="thumb" loading="lazy" src="${ esc(f.src) }" alt="">` : `<span class="inbic">${ ic(f.kind === 'audio' ? 'speaker' : f.kind === 'text' ? 'file' : 'film') }</span>`;
+    return `<li class="inrow" data-name="${ esc(f.name) }" data-kind="${ f.kind }"><input type="checkbox" data-help="inboxpick" data-ipick="1" aria-label="انتخاب"><button type="button" class="quiet inname" data-help="inboxprev" data-iprev="1">${ th }<bdi dir="ltr">${ esc(f.name) }</bdi></button><small class="insz">${ sz(f.size) }</small>${ f.kind === 'text' ? '<button type="button" class="outline sm" data-help="inboxAiConvert" data-iconv="1">تبدیل با هوش مصنوعی</button>' : '<button type="button" class="outline sm" data-help="inboxsend" data-isend="1">بفرست به…</button>' }</li>`;
   };
-  return `<h4>inbox/ (${ fa(ok.length) })</h4><div class="srow" id="inbulk" hidden><button type="button" class="outline sm" data-help="inboxbulk" data-ibulk="1">بفرست انتخاب‌ها به…</button></div><ul data-inbox="1">${ ok.map(row).join('') }</ul>${ hid ? `<p class="muted">${ fa(hid) } فایل دیگر نشان داده نشد</p>` : '' }`;
+  return `<h4>inbox/ (${ fa(ok.length) }) <button type="button" class="quiet sm" data-help="inboxAiPlace" data-iplace="1">پیشنهاد جای فایل‌ها</button></h4><div class="srow" id="inbulk" hidden><button type="button" class="outline sm" data-help="inboxbulk" data-ibulk="1">بفرست انتخاب‌ها به…</button></div><ul data-inbox="1">${ ok.map(row).join('') }</ul>${ hid ? `<p class="muted">${ fa(hid) } فایل دیگر نشان داده نشد</p>` : '' }`;
 }
 const item = (v, q, html) => ({ v, q, html: `<span>${ html }</span>` });
 async function send(names, to) {
@@ -95,7 +97,7 @@ async function bulk(files) {
 }
 export function bindInbox(root) {
   const find = li => (S.P.inbox || []).find(f => f.name === li.dataset.name);
-  const ticked = () => $$('[data-ipick]:checked', root).map(c => find(c.closest('li'))).filter(Boolean);
+  const ticked = () => $$('[data-ipick]:checked', root).map(c => find(c.closest('li'))).filter(f => f && f.kind !== 'text');
   root.onchange = e => {
     if (e.target.matches('[data-ipick]'))
       $('#inbulk', root).hidden = !ticked().length;
@@ -104,9 +106,15 @@ export function bindInbox(root) {
     const li = e.target.closest('li[data-name]');
     if (e.target.closest('[data-ibulk]'))
       return bulk(ticked());
+    if (e.target.closest('[data-iplace]'))
+      return openAiChat({ job: 'place' });
     if (!li)
       return;
     const f = find(li);
+    if (e.target.closest('[data-iconv]'))
+      return openAiChat({ job: 'convert', payload: { inbox_file: f.name } });
+    if (f.kind === 'text')
+      return;
     if (e.target.closest('[data-isend]'))
       return sendMenu(f);
     if (!e.target.closest('[data-iprev]'))
