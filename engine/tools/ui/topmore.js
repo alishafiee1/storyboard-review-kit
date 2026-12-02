@@ -1,7 +1,7 @@
 import { ic } from './icons.js';
 /* The top bar «بیشتر» menu: when the header is too narrow, controls move (the real elements, one by one, in this order) into a popup menu
    and come back to their original place when there is room again. A comment node marks each original place. */
-const ORDER = ['aiBtn', 'updBtn', 'bRedoEdit', 'lang', 'bookPill', 'gFilter', 'gSearch', 'galBtn'];
+const ORDER = ['updBtn', 'bRedoEdit', 'lang', 'aiBtn', 'bookPill', 'gFilter', 'gSearch', 'galBtn'];
 export function boot_topmore() {
   const bar = document.getElementById('bar'), be = bar && bar.querySelector('.be');
   if (!be) return;

@@ -49,6 +49,13 @@ const modeOf = h => {
 export function setMode(on) {
   document.body.classList.toggle('gal', on);
   $('#gallery').hidden = !on;
+  const gb = $('#galBtn');
+  if (gb) {
+    const l = on ? 'بازگشت به صفحهٔ بازبینی' : 'گالری تصویرها';
+    gb.setAttribute('aria-pressed', String(on));
+    gb.setAttribute('aria-label', l);
+    gb.title = l;
+  }
   if (on) {
     if (S.playing)
       $('#play').click();
@@ -129,7 +136,7 @@ const count = () => {
   });
   if (c) {
     const shown = $$('#ggrid .tile[data-id]:not([hidden])').length, total = tiles().length;
-    c.textContent = SEL.size ? `${ fa(SEL.size) } انتخاب‌شده` : shown < total ? `${ fa(shown) } از ${ fa(total) } تصویر` : `${ fa(total) } تصویر`;
+    c.textContent = shown < total ? `${ fa(shown) } از ${ fa(total) } تصویر` : `${ fa(total) } تصویر`;
   }
 };
 export function galleryFilter() {
@@ -421,7 +428,8 @@ export function boot_gallery() {
   onChange(() => $('#ggrid') && count());
   window.addEventListener('hashchange', () => setMode(modeOf(location.hash)));
   $('#galBtn').addEventListener('click', () => {
-    location.hash = S.book === 'refs' ? 'refs/gallery' : 'gallery';
+    const to = gal() ? 'review' : 'gallery';
+    location.hash = S.book === 'refs' ? 'refs/' + to : to;
   });
   const g = $('#gallery'), q = $('#gq');
   $('#gSearch').addEventListener('click', () => {

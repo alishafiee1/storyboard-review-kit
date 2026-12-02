@@ -2591,6 +2591,7 @@ def gallery_undo_redo_buttons_and_keys(proj, page):
     assert moved != orig
     page.goto(proj.url + "/review.html#gallery")
     page.reload()
+    page.set_viewport_size({"width": 1500, "height": 900})  # the gallery button now stays in the bar, so it needs a little more room
     page.wait_for_selector("#ggrid .tile[data-id]")
     page.wait_for_function("!document.querySelector('#bUndo').disabled")
     assert page.is_visible("#bUndo") and page.is_visible("#bRedoEdit")
@@ -2886,7 +2887,7 @@ def gallery_open_tiles_drag_picker_batch(proj, page):
     page.goto(proj.url + "/review.html")
     page.wait_for_selector("#ggrid .tile[data-id]")
     assert page.evaluate("location.hash") == "#gallery" and page.locator("#ggrid .tile[data-id]").count() == 4
-    assert page.locator("#list").is_hidden() and page.locator("#galBtn").is_hidden()
+    assert page.locator("#list").is_hidden() and page.locator("#galBtn").is_visible()
     assert page.locator('#ggrid .tile[data-id="IMG001"] .gvc').count() == 1 and page.locator('#ggrid .tile[data-id="IMG002"] .gvc').count() == 0  # versions count only when > 1
     assert page.locator('#ggrid .tile[data-id="IMG003"].sb').count() == 1  # first picture of scene 2 carries the boundary tick
     page.click('#ggrid .tile[data-id="IMG002"]')  # a tile opens the spread on that picture
@@ -4321,6 +4322,41 @@ def gallery_tile_badges_do_not_overlap(proj, page):
                     if A[0] < B[2] - .5 and B[0] < A[2] - .5 and A[1] < B[3] - .5 and B[1] < A[3] - .5:
                         bad.append(f"{f}{w}:{a}x{c}")
     assert not bad, (bad, o, T)
+
+
+@test
+def selbar_mobile_does_not_cover_header(proj, page):
+    """At 390px the selection bar is a bottom strip: the menu button, undo, more and the count stay inside the screen and clear of it."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    page.click("#gSel")
+    page.click('#ggrid .tile[data-id="IMG001"]')
+    page.click('#ggrid .tile[data-id="IMG002"]')
+    page.wait_for_selector("#selbar:not([hidden])")
+    box = lambda sel: page.evaluate("s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.left, r.top, r.right, r.bottom] : null }", sel)
+    assert box("#bUndo") is None or box("#bUndo")[2] <= 390
+    for sel in ("#menuBtn", "#selcount"):
+        b = box(sel)
+        assert b and b[0] >= 0 and b[1] >= 0 and b[2] <= 390 and b[3] <= 844, (sel, b)
+    mb = box("#moreBtn")
+    assert mb is None or (mb[0] >= 0 and mb[2] <= 390), mb
+    menu = box("#menuBtn")
+    for r in page.evaluate("() => [...document.querySelectorAll('#selbar button')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] })"):
+        assert r[2] <= menu[0] or r[0] >= menu[2] or r[3] <= menu[1] or r[1] >= menu[3], (r, menu)
+
+
+@test
+def gallery_button_returns_to_review(proj, page):
+    """In the gallery the gallery button stays, is pressed, and a click goes back to the review page."""
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile")
+    assert page.is_visible("#galBtn")
+    assert page.get_attribute("#galBtn", "aria-pressed") == "true"
+    page.click("#galBtn")
+    page.wait_for_function("location.hash === '#review'")
+    page.wait_for_selector("#list", state="visible")
+    assert page.get_attribute("#galBtn", "aria-pressed") == "false"
 
 
 def main():

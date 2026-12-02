@@ -459,3 +459,28 @@
     white-space:nowrap;
   }
 }
+
+/* v3.3: the selection bar on a phone is a fixed strip above the action bar, so the top bar keeps its menu, title, undo and more buttons */
+@media (max-width:600px) {
+  #selbar {
+    position:fixed;
+    inset-inline:0;
+    bottom:calc(56px + env(safe-area-inset-bottom, 0px));
+    z-index:60;
+    display:flex;
+    flex-wrap:nowrap;
+    flex-direction:row;
+    direction:rtl;
+    overflow-x:auto;
+    gap:4px;
+    padding:6px 8px;
+    background:var(--paper);
+    border-top:1px solid var(--line);
+    box-shadow:0 -2px 8px rgba(0,0,0,.12);
+  }
+  #selbar[hidden] { display:none; }
+  #selbar > * { flex:none; }
+  #selbar .selcount { order:-1; }
+  #list { padding-bottom:64px; }
+  .txt { padding-bottom:64px; }
+}

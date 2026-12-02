@@ -729,8 +729,7 @@
 
 body.gal #list,
 body.gal #foot,
-body.gal .be > :not(#lang):not(#bUndo):not(#aiBtn):not(#updBtn):not(#moreBtn):not(.mw):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar),
-body.gal #galBtn {
+body.gal .be > :not(#lang):not(#bUndo):not(#aiBtn):not(#updBtn):not(#moreBtn):not(.mw):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar):not(#galBtn) {
   display:none;
 }
 
