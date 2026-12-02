@@ -92,6 +92,7 @@ engine/tools/flow_sync.py
 engine/tools/flow_selectors.json
 engine/VERSION
 engine/skills/how-to-write-prompts-for-flow.md
+engine/tools/projects.py
 engine/tools/toolsapi.py
 engine/starter/.gitignore
 engine/starter/CLAUDE.md

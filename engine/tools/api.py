@@ -585,3 +585,4 @@ import picapi  # registers the picture routes
 import inboxapi  # registers the inbox file-manager routes
 import imagegenapi  # registers the image-generation routes
 import toolsapi  # registers the tools routes
+import projects  # registers the projects routes

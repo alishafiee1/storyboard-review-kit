@@ -85,7 +85,8 @@ def remove_server_json():
 
 
 def open_later(url):
-    threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    if os.environ.get("STORYBOARD_NO_OPEN") != "1":
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
 WATCHING = [False]  # True while the Downloads watcher thread runs (on by default; the settings panel or kit-config.json "watch_downloads": false switches it)
 
 
@@ -152,6 +153,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._json(200, imagegenapi.providers() if p.endswith("providers") else imagegenapi.status())
         if p == "/api/job":
             return self._json(200, JOB)
+        if p == "/api/projects":
+            import projects
+            return self._json(200, projects.api_projects({}))
         if p == "/api/tts/estimate":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             d = {}
@@ -232,7 +236,7 @@ if __name__ == "__main__":
         url = "http://127.0.0.1:%d/review.html" % old
         print("این پروژه همین حالا روی پورت %d باز است" % old, flush=True)
         print(url, flush=True)
-        if want_open:
+        if want_open and os.environ.get("STORYBOARD_NO_OPEN") != "1":
             webbrowser.open(url)
             time.sleep(0.5)
         sys.exit(0)
@@ -241,6 +245,11 @@ if __name__ == "__main__":
     url = "http://127.0.0.1:%d/review.html" % BOUND[0]
     write_server_json(BOUND[0])
     atexit.register(remove_server_json)
+    try:
+        import projects
+        projects.remember(ROOT)
+    except Exception:
+        pass
     if os.name == "nt":
         try:
             import ctypes
