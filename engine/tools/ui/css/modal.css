@@ -657,9 +657,17 @@ dialog.vdlg::backdrop {
   .vdlg .vtabs {
     width:auto;
     flex-direction:row;
-    flex-wrap:wrap;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:thin;
+    padding:6px 8px;
     border-left:0;
     border-bottom:1px solid var(--line);
+  }
+  .vdlg .vtabs button {
+    white-space:nowrap;
+    flex:0 0 auto;
+    padding:6px 12px;
   }
   .vdlg .vsum {
     flex-direction:column;

@@ -30,6 +30,7 @@ engine/tools/ui/inbox.js
 engine/tools/ui/prompts.js
 engine/tools/ui/dialogs.js
 engine/tools/ui/voicesdlg.js
+engine/tools/ui/aipane.js
 engine/tools/ui/tabdlg.js
 engine/tools/ui/exportpane.js
 engine/tools/ui/toolsdlg.js

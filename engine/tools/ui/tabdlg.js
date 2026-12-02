@@ -28,6 +28,8 @@ export function openTabDialog({ id, title, tabs, tab, onClick }) {
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
+      if (on && b.scrollIntoView)
+        b.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     });
     el.querySelectorAll('.vpane').forEach(p => p.hidden = p.dataset.pane !== k);
     if (!rendered.has(k)) {

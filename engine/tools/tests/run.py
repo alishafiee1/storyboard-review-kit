@@ -2362,7 +2362,7 @@ def tools_dialog_tabs_and_actions(proj, page):
     tools_dlg(page, "flow")
     assert page.locator("dialog.vdlg").count() == 1
     tabs = page.locator("#toolsDlg [role=tab]")
-    assert tabs.count() == 6 and page.locator("#toolsDlg [role=tablist]").count() == 1
+    assert tabs.count() == 7 and page.locator("#toolsDlg [role=tablist]").count() == 1
     assert page.get_attribute("#toolsDlg [data-vtab=flow]", "aria-selected") == "true"
     page.focus("#toolsDlg [data-vtab=flow]")
     page.keyboard.press("ArrowLeft")  # RTL: left = next tab
@@ -2408,6 +2408,73 @@ def tools_dialog_tabs_and_actions(proj, page):
             assert page.evaluate("(() => { const d = document.querySelector('#toolsDlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (theme, tb)
     page.keyboard.press("Escape")
     page.wait_for_selector("#toolsDlg", state="detached")
+
+
+@test
+def tools_dialog_ai_tab(proj, page):
+    """AI tab: 7 job cards, a model change is kept in kit-config.json, an own key goes to .env (never in the page), off removes it."""
+    tools_dlg(page, "ai")
+    page.wait_for_selector("#toolsDlg [data-job=translate]")
+    assert page.locator("#toolsDlg [data-job]").count() == 7
+    page.fill("#toolsDlg [data-job=translate] [data-ai-model]", "google/gemini-3.1-flash-lite")
+    page.press("#toolsDlg [data-job=translate] [data-ai-model]", "Tab")
+    page.wait_for_function("document.querySelector('[data-aistat]').innerText.includes('ذخیره شد')")
+    proj.wait("kit-config.json", "google/gemini-3.1-flash-lite")
+    page.reload()
+    tools_dlg(page, "ai")
+    page.wait_for_selector("#toolsDlg [data-job=translate]")
+    assert page.input_value("#toolsDlg [data-job=translate] [data-ai-model]") == "google/gemini-3.1-flash-lite"
+    page.check("#toolsDlg [data-job=translate] [data-ai-own]")
+    page.fill("#toolsDlg [data-job=translate] [data-ai-key]", "sk-or-v1-ownkeytest9999")
+    page.click("#toolsDlg [data-job=translate] [data-ai=save]")
+    proj.wait(".env", "OPENROUTER_API_KEY_TRANSLATE=")
+    assert "sk-or-v1-ownkeytest9999" not in page.content()
+    page.wait_for_function("document.querySelector('[data-job=translate] [data-ai-key]').value === ''")
+    page.uncheck("#toolsDlg [data-job=translate] [data-ai-own]")
+    page.wait_for_function("!document.querySelector('[data-job=translate] [data-ai-own]').checked")
+    page.wait_for_timeout(500)
+    assert "OPENROUTER_API_KEY_TRANSLATE" not in open(os.path.join(proj.root, ".env"), encoding="utf-8").read()
+
+
+@test
+def tools_dialog_ai_keeps_other_key(proj, page):
+    """AI tab: saving one card keeps a key typed in another card and the focus; the key box clears only after success."""
+    tools_dlg(page, "ai")
+    page.wait_for_selector("#toolsDlg [data-job=translate]")
+    page.check("#toolsDlg [data-job=image] [data-ai-own]")
+    page.fill("#toolsDlg [data-job=image] [data-ai-key]", "typed-not-saved")
+    page.fill("#toolsDlg [data-job=translate] [data-ai-model]", "openai/gpt-4o-mini")
+    page.press("#toolsDlg [data-job=translate] [data-ai-model]", "Tab")
+    page.wait_for_function("document.querySelector('[data-aistat]').innerText.includes('ذخیره شد')")
+    assert page.input_value("#toolsDlg [data-job=image] [data-ai-key]") == "typed-not-saved"
+    assert page.is_checked("#toolsDlg [data-job=image] [data-ai-own]")
+
+
+@test
+def tools_dialog_ai_bad_model(proj, page):
+    """AI tab: an empty or invalid model is not sent; the field goes back and a Persian message shows."""
+    tools_dlg(page, "ai")
+    page.wait_for_selector("#toolsDlg [data-job=translate]")
+    old = page.input_value("#toolsDlg [data-job=translate] [data-ai-model]")
+    for bad in ("", "a b"):
+        page.fill("#toolsDlg [data-job=translate] [data-ai-model]", bad)
+        page.press("#toolsDlg [data-job=translate] [data-ai-model]", "Tab")
+        page.wait_for_function("document.querySelector('[data-aistat]').innerText.includes('نام مدل درست نیست')")
+        assert page.input_value("#toolsDlg [data-job=translate] [data-ai-model]") == old
+
+
+@test
+def tools_tabs_phone_one_row(proj, page):
+    """At 390px the tools tab strip is one scrolling row; the last tab still opens its pane."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    try:
+        tools_dlg(page)
+        r = page.evaluate("(() => { const n = document.querySelector('#toolsDlg .vtabs'); return [n.getBoundingClientRect().height, n.scrollWidth, n.clientWidth]; })()")
+        assert r[0] < 60 and r[1] > r[2], r
+        page.click("#toolsDlg [data-vtab=update]")
+        assert page.is_visible("#toolsDlg .vpane[data-pane=update]")
+    finally:
+        page.set_viewport_size({"width": 1280, "height": 800})
 
 
 @test
@@ -3704,8 +3771,10 @@ def every_tool_has_help_text(proj, page):
             if pn == "tools":
                 sib = os.path.join(proj.tmp, "sib"); os.makedirs(sib)
                 urllib.request.urlopen(urllib.request.Request(proj.url + "/api/projects/new", json.dumps({"parent": sib, "name": "other"}).encode(), {"Content-Type": "application/json"}), timeout=60)
-                for tb in ("projects", "flow", "export", "services", "folders", "update"):
-                    tools_dlg(page, tb); page.wait_for_timeout(200); grab("panel tools " + tb)
+                for tb in ("projects", "flow", "export", "services", "ai", "folders", "update"):
+                    tools_dlg(page, tb); page.wait_for_timeout(400)
+                    if tb == "ai": page.check("#toolsDlg [data-ai-own] >> nth=0")
+                    grab("panel tools " + tb)
                 tools_dlg(page, "flow"); page.click("#toolsDlg [data-t=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
                 grab("panel flow"); page.keyboard.press("Escape"); page.wait_for_timeout(200)
                 drawer(page)
