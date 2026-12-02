@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Unit tests of tools/toolsapi.py in a throw-away folder (nothing is really opened)."""
+from unittest import mock
 import os, shutil, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,13 +63,14 @@ class ToolsApi(unittest.TestCase):
         os.environ["STORYBOARD_UPDATE_SCRIPT"] = p
 
     def test_update_check(self):
-        self.stub("installed: 2.8.0 | latest: 2.9.0  (update available: python tools/update.py)")
-        self.assertEqual(toolsapi.api_update({"check": True}), {"installed": "2.8.0", "latest": "2.9.0", "up_to_date": False})
-        self.stub("installed: 2.8.0 | latest: 2.8.0  (up to date)")
-        self.assertTrue(toolsapi.api_update({"check": True})["up_to_date"])
-        self.stub("boom")
-        with self.assertRaises(ValueError):
-            toolsapi.api_update({"check": True})
+        rel = {"version": "2.9.0", "tag": "v2.9.0", "zip_url": "x", "source": "release"}
+        with mock.patch.dict(os.environ, {"STORYBOARD_UPDATE_CHECK": "force"}), mock.patch("settings.version", return_value="2.8.0"):
+            with mock.patch.object(toolsapi.update, "latest_release", return_value=rel):
+                self.assertEqual(toolsapi.api_update({"check": True}), {"installed": "2.8.0", "latest": "2.9.0", "up_to_date": False})
+            toolsapi.CACHE.update(at=0.0, latest=None, source=None)
+            with mock.patch.object(toolsapi.update, "latest_release", return_value=None):
+                with self.assertRaises(ValueError):
+                    toolsapi.api_update({"check": True})
 
     def test_update_apply(self):
         eng = os.path.join(self.tmp, "engine")
@@ -82,10 +84,10 @@ class ToolsApi(unittest.TestCase):
             with open(p, "w") as f:
                 f.write("open(%r, 'w').write('b')\nprint('Updated 2.8.0 -> 2.9.0: a, b')\n" % mark)
             os.environ["STORYBOARD_UPDATE_SCRIPT"] = p
-            r = toolsapi.api_update({"check": False})
+            r = toolsapi.api_update({"apply": True})
             self.assertTrue(r["ok"] and r["restart"] and r["changed"])
             self.stub("Das ist schon aktuell (2.8.0).")  # other language, nothing changes
-            r = toolsapi.api_update({"check": False})
+            r = toolsapi.api_update({"apply": True})
             self.assertTrue(r["ok"])
             self.assertFalse(r["restart"] or r["changed"])
         finally:

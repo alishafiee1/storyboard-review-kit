@@ -7,7 +7,7 @@ Port: env PORT if set (exact; error if busy), else the first free one of 8765..8
 Writes .kit/server.json {pid, port, root, name, started}; if this project already has a live server (/api/whoami), it only prints/opens its URL.
 Listens on 127.0.0.1 only and stops by itself ~90 s after the page is closed (then frees the port and removes server.json).
 This file is only the HTTP layer; the logic lives in kitcore / story / media / edits / jobs / project (see rodo/storyboard-review-kit/project/architecture.md)."""
-import atexit, functools, http.server, json, os, sys, threading, time, urllib.parse, urllib.request, webbrowser
+import atexit, functools, http.server, json, os, subprocess, sys, threading, time, urllib.parse, urllib.request, webbrowser
 from kitcore import Conflict, ENGINE, HIDDEN, IDLE, LOCK, PORT, PORT_BASE, ROOT
 from api import handle
 from jobs import JOB, SLOW
@@ -55,12 +55,25 @@ class Server(http.server.ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"
 
 
+RESTART = [False]
+
+
+def request_restart():
+    RESTART[0] = True
+    threading.Thread(target=lambda: srv.shutdown(), daemon=True).start()
+
+
 def bind(handler):
     if PORT:
-        try:
-            return Server(("127.0.0.1", PORT), handler)
-        except OSError as e:
-            sys.exit("port %d is busy (%s); free it or unset PORT" % (PORT, e))
+        end = time.time() + (15 if os.environ.get("STORYBOARD_RESTARTED") == "1" else 0)
+        while True:
+            try:
+                return Server(("127.0.0.1", PORT), handler)
+            except OSError as e:
+                if time.time() < end:
+                    time.sleep(0.3)
+                    continue
+                sys.exit("port %d is busy (%s); free it or unset PORT" % (PORT, e))
     for port in range(PORT_BASE, PORT_BASE + 35):
         try:
             return Server(("127.0.0.1", port), handler)
@@ -151,6 +164,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p in ("/api/imagegen/providers", "/api/imagegen/status"):
             import imagegenapi
             return self._json(200, imagegenapi.providers() if p.endswith("providers") else imagegenapi.status((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("provider") or [None])[0]))
+        if p == "/api/update/status":
+            import toolsapi
+            return self._json(200, toolsapi.update_status(force="fresh=1" in self.path.partition("?")[2].split("&")))
         if p == "/api/job":
             return self._json(200, JOB)
         if p == "/api/projects":
@@ -242,6 +258,9 @@ if __name__ == "__main__":
         sys.exit(0)
     srv = bind(functools.partial(H, directory=ROOT))
     BOUND[0] = srv.server_address[1]
+    import toolsapi
+    toolsapi.RESTART[0] = request_restart
+    threading.Thread(target=toolsapi.update_status, daemon=True).start()
     url = "http://127.0.0.1:%d/review.html" % BOUND[0]
     write_server_json(BOUND[0])
     atexit.register(remove_server_json)
@@ -285,4 +304,10 @@ if __name__ == "__main__":
     finally:
         srv.server_close()
         remove_server_json()
+    if RESTART[0]:
+        kw = dict(creationflags=0x00000008 | 0x00000200) if os.name == "nt" else dict(start_new_session=True)
+        subprocess.Popen([sys.executable, os.path.abspath(__file__)] + [a for a in sys.argv[1:] if a != "--open"], cwd=ROOT,
+                         env=dict(os.environ, PORT=str(BOUND[0]), STORYBOARD_NO_OPEN="1", STORYBOARD_RESTARTED="1"),
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+        sys.exit(0)
     print("stopped (page closed)", flush=True)

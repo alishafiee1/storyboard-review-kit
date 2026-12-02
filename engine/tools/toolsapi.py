@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Tools-dialog endpoints (registered by api.py importing this module):
 POST /api/open {target} (fixed whitelist, opens on the server machine) · POST /api/update {check} (SLOW, runs tools/update.py)"""
-import hashlib, os, re, shutil, subprocess, sys
+import hashlib, os, re, shutil, subprocess, sys, threading, time
+import update
 from api import route
 from jobs import SLOW
 from kitcore import ENGINE, ROOT
@@ -45,9 +46,9 @@ def open_route(d):
     return {"ok": True, "path": os.path.relpath(path, ROOT).replace(os.sep, "/") if rel else "."}
 
 
-def run_update(check):
+def run_update(check, extra=()):
     script = os.environ.get("STORYBOARD_UPDATE_SCRIPT") or os.path.join(ENGINE, "tools", "update.py")
-    cmd = [sys.executable, script] + (["--check"] if check else [])
+    cmd = [sys.executable, script] + (["--check"] if check else []) + list(extra)
     try:
         p = subprocess.run(cmd, cwd=ROOT, capture_output=True, timeout=180, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8"))
     except subprocess.TimeoutExpired:
@@ -80,17 +81,58 @@ def fingerprint():
     return h.hexdigest()
 
 
+CACHE = {"at": 0.0, "latest": None, "source": None}
+RESTART = [None]  # serve.py puts its request_restart here (tests replace it)
+
+
+def _disabled():
+    if os.environ.get("STORYBOARD_NO_UPDATE_CHECK") == "1":
+        return True
+    dev = os.path.isdir(os.path.join(ENGINE, "tools", "tests"))
+    return dev and os.environ.get("STORYBOARD_UPDATE_CHECK") != "force"
+
+
+def update_status(force=False):
+    """Cached (6 h) look at the newest release; never raises, never touches the network when disabled."""
+    import settings
+    installed = settings.version()
+    out = {"installed": installed, "latest": None, "newer": False, "checked": None, "source": None, "disabled": False}
+    if _disabled():
+        out["disabled"] = True
+        return out
+    now = time.time()
+    if force or ((not CACHE["at"] or now - CACHE["at"] > 6 * 3600) and now - CACHE.get("failed", 0) > 600):  # a failed look (offline) is not repeated for 10 min
+        try:
+            r = update.latest_release(timeout=4)
+        except Exception:
+            r = None
+        if r:
+            CACHE.update(at=time.time(), latest=r.get("version"), source=r.get("source"))
+        else:
+            CACHE["failed"] = time.time()
+    if CACHE["latest"]:
+        out.update(latest=CACHE["latest"], source=CACHE["source"], checked=CACHE["at"], newer=bool(update.is_newer(CACHE["latest"], installed)))
+    return out
+
+
 def api_update(d):
-    check = bool((d or {}).get("check"))
-    before = None if check else fingerprint()
-    rc, text = run_update(check)
-    if check:
-        m = re.search(r"installed:\s*(\S+)\s*\|\s*latest:\s*(\S+)", text)
-        if not m:
-            raise ValueError((text.strip().splitlines() or ["خطا"])[-1])
-        return {"installed": m.group(1), "latest": m.group(2), "up_to_date": m.group(1) == m.group(2)}
+    d = d or {}
+    if d.get("check"):
+        st = update_status(force=True)
+        if st["disabled"] or not st["latest"]:
+            raise ValueError("به‌روزرسانی انجام نشد: بررسی نسخهٔ جدید ممکن نیست")
+        return {"installed": st["installed"], "latest": st["latest"], "up_to_date": not st["newer"]}
+    if not d.get("apply"):
+        raise ValueError("به‌روزرسانی انجام نشد")
+    before = fingerprint()
+    rc, text = run_update(False, ["--from-panel"])
     changed = fingerprint() != before
-    return {"ok": rc == 0, "output": text[-4000:], "restart": rc == 0 and changed, "changed": changed}
+    restart = rc == 0 and (changed or os.environ.get("STORYBOARD_UPDATE_FORCE_RESTART") == "1")
+    if rc == 0:
+        CACHE.update(at=0.0, latest=None, source=None)
+    if restart:
+        threading.Timer(0.8, lambda: RESTART[0] and RESTART[0]()).start()
+    return {"ok": rc == 0, "output": text[-4000:], "restart": restart, "changed": changed}
 
 
 SLOW["/api/update"] = api_update
