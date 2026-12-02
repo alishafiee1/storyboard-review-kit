@@ -46,6 +46,7 @@ engine/tools/ui/helptip.js
 click-for-review.bat
 engine/tools/serve.py
 engine/tools/kitcore.py
+engine/tools/layout.py
 engine/tools/api.py
 engine/tools/picapi.py
 engine/tools/inboxapi.py
