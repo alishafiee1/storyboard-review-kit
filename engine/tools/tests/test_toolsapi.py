@@ -71,13 +71,25 @@ class ToolsApi(unittest.TestCase):
             toolsapi.api_update({"check": True})
 
     def test_update_apply(self):
-        self.stub("Updated 2.8.0 -> 2.9.0: a, b")
-        r = toolsapi.api_update({"check": False})
-        self.assertTrue(r["ok"] and r["restart"])
-        self.stub("Already up to date (version 2.8.0).")
-        r = toolsapi.api_update({"check": False})
-        self.assertTrue(r["ok"])
-        self.assertFalse(r["restart"])
+        eng = os.path.join(self.tmp, "engine")
+        os.makedirs(eng)
+        self._eng = toolsapi.ENGINE
+        toolsapi.ENGINE = eng
+        try:
+            mark = os.path.join(eng, "mark.txt")
+            open(mark, "w").write("a")
+            p = os.path.join(self.tmp, "stub.py")
+            with open(p, "w") as f:
+                f.write("open(%r, 'w').write('b')\nprint('Updated 2.8.0 -> 2.9.0: a, b')\n" % mark)
+            os.environ["STORYBOARD_UPDATE_SCRIPT"] = p
+            r = toolsapi.api_update({"check": False})
+            self.assertTrue(r["ok"] and r["restart"] and r["changed"])
+            self.stub("Das ist schon aktuell (2.8.0).")  # other language, nothing changes
+            r = toolsapi.api_update({"check": False})
+            self.assertTrue(r["ok"])
+            self.assertFalse(r["restart"] or r["changed"])
+        finally:
+            toolsapi.ENGINE = self._eng
 
 
 if __name__ == "__main__":

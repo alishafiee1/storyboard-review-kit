@@ -3,6 +3,11 @@ import { S } from './state.js';
 /* ---- export for the editor: Premiere XML, subtitles, and one zip with the chosen pictures and voices. Works inside any root element. */
 /* busy flag and last messages live at module level so closing/reopening the dialog keeps them */
 let busy = false;
+let CLIPS = false;
+try {
+  CLIPS = localStorage.getItem('srk.export.clips') === '1';
+} catch (e) {
+}
 const MSG = { px: '', sub: '', zip: '' };
 export function buildExport(root) {
   const isRefs = S.book === 'refs';
@@ -20,6 +25,15 @@ export function buildExport(root) {
     <div class="srow"><button type="button" class="outline" data-ex="go">ساخت زیپ</button></div>
     <p data-r="zip" class="muted" role="status"></p>`;
   CUR = root;
+  const cb = root.querySelector('[data-r="clips"]');
+  cb.checked = CLIPS;
+  cb.addEventListener('change', () => {
+    CLIPS = cb.checked;
+    try {
+      localStorage.setItem('srk.export.clips', CLIPS ? '1' : '0');
+    } catch (e) {
+    }
+  });
   paint();
   root.addEventListener('click', e => {
     const b = e.target.closest('button[data-ex]');

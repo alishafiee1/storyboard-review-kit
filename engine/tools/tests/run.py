@@ -68,7 +68,7 @@ class Proj:
         self.url = "http://127.0.0.1:%d" % self.port
         stub = os.path.join(self.tmp, "update_stub.py")
         with open(stub, "w", encoding="utf-8") as f:
-            f.write("import sys\nprint('installed: 1.0.0 | latest: 1.1.0') if '--check' in sys.argv else print('Updated 3 files')\n")
+            f.write("import sys, os\nif '--check' in sys.argv:\n    print('installed: 1.0.0 | latest: 1.1.0')\nelse:\n    open(os.path.join('engine', 'stub-mark.txt'), 'a').write('x')\n    print('Updated 3 files')\n")
         env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
                    STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub,
                    STORYBOARD_HOME=os.path.join(self.tmp, "home"))
@@ -2407,6 +2407,32 @@ def tools_dialog_tabs_and_actions(proj, page):
             assert page.evaluate("(() => { const d = document.querySelector('#toolsDlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (theme, tb)
     page.keyboard.press("Escape")
     page.wait_for_selector("#toolsDlg", state="detached")
+
+
+@test
+def tools_dialog_export_busy(proj, page):
+    """Export tab: a held /api/pack keeps the zip button disabled + busy text after close/reopen; result shows after; clips checkbox persists."""
+    held = []
+    page.route("**/api/pack", lambda route: held.append(route))
+    try:
+        tools_dlg(page, "export")
+        page.check("#toolsDlg [data-r=clips]")
+        page.click("#toolsDlg [data-ex=go]")
+        close_vdlg(page)
+        tools_dlg(page, "export")
+        assert page.is_disabled("#toolsDlg [data-ex=go]")
+        assert "در حال ساخت زیپ" in page.inner_text("#toolsDlg [data-r=zip]")
+        assert page.is_checked("#toolsDlg [data-r=clips]")
+        page.wait_for_timeout(1500)
+        assert len(held) == 1
+        held[0].continue_()
+        page.wait_for_function("document.querySelector('#toolsDlg [data-r=zip]').innerText.includes('آماده شد')", timeout=60000)
+        assert page.is_enabled("#toolsDlg [data-ex=go]")
+        assert page.is_checked("#toolsDlg [data-r=clips]")
+        assert page.evaluate("localStorage.getItem('srk.export.clips')") == "1"
+    finally:
+        page.unroute("**/api/pack")
+        page.evaluate("localStorage.removeItem('srk.export.clips')")
 
 
 @test

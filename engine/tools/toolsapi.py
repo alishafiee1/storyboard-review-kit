@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tools-dialog endpoints (registered by api.py importing this module):
 POST /api/open {target} (fixed whitelist, opens on the server machine) · POST /api/update {check} (SLOW, runs tools/update.py)"""
-import os, re, shutil, subprocess, sys
+import hashlib, os, re, shutil, subprocess, sys
 from api import route
 from jobs import SLOW
 from kitcore import ENGINE, ROOT
@@ -56,15 +56,41 @@ def run_update(check):
     return p.returncode, text
 
 
+def fingerprint():
+    """sha1 over relative path + bytes of every engine file (no caches/tests/tmp) and click-for-review.bat."""
+    h = hashlib.sha1()
+    files = []
+    # old layout (engine files in the project root): only the engine parts, never the pictures and voices of the whole project
+    tops = [ENGINE] if os.path.normcase(ENGINE) != os.path.normcase(ROOT) else [os.path.join(ROOT, "tools"), os.path.join(ROOT, "review.html")]
+    for top in tops:
+        if os.path.isfile(top):
+            files.append(top)
+            continue
+        for dp, dn, fn in os.walk(top):
+            dn[:] = sorted(x for x in dn if x not in ("__pycache__", "tests"))
+            files += [os.path.join(dp, f) for f in sorted(fn) if not f.endswith(".tmp")]
+    files.append(os.path.join(ROOT, "click-for-review.bat"))
+    for f in files:
+        try:
+            with open(f, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            continue
+        h.update(os.path.relpath(f, os.path.dirname(ENGINE) if f.startswith(ENGINE) else ROOT).replace(os.sep, "/").encode("utf-8") + b"\0" + data + b"\0")
+    return h.hexdigest()
+
+
 def api_update(d):
     check = bool((d or {}).get("check"))
+    before = None if check else fingerprint()
     rc, text = run_update(check)
     if check:
         m = re.search(r"installed:\s*(\S+)\s*\|\s*latest:\s*(\S+)", text)
         if not m:
             raise ValueError((text.strip().splitlines() or ["خطا"])[-1])
         return {"installed": m.group(1), "latest": m.group(2), "up_to_date": m.group(1) == m.group(2)}
-    return {"ok": rc == 0, "output": text[-4000:], "restart": rc == 0 and "Already up to date" not in text}
+    changed = fingerprint() != before
+    return {"ok": rc == 0, "output": text[-4000:], "restart": rc == 0 and changed, "changed": changed}
 
 
 SLOW["/api/update"] = api_update
