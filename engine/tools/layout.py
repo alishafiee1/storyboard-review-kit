@@ -49,6 +49,7 @@ def legacy_files(root):
             top = rel.split("/")[0]
             if top in ("tools", "skills", "review.html", "VERSION") and (top != "skills" or rel.endswith(".md")):
                 out.add(rel)
+    out.discard("tools/update.py")  # the root shim stays; the real updater lives in engine/
     return sorted(out)
 
 
@@ -127,19 +128,19 @@ def _import_ok(root):
 LIVE_MSG = "سرور این پروژه باز است؛ اول ببندیدش. / A server is running for this project; close it first."
 
 
-def refusal(root, pl=None):
+def refusal(root, pl=None, ignore_live=False):
     """The error result apply would refuse with, or None."""
     pl = pl or plan(root)
-    if live_server(root):
+    if not ignore_live and live_server(root):
         return {"ok": False, "code": 3, "msg": LIVE_MSG}
     if not pl["engine_ok"]:
         return {"ok": False, "code": 3, "msg": "engine/tools/serve.py نیست. / engine/tools/serve.py is missing."}
     return None
 
 
-def apply(root):
+def apply(root, ignore_live=False):
     pl = plan(root)
-    bad = refusal(root, pl)
+    bad = refusal(root, pl, ignore_live)
     if bad:
         return bad
     files = pl["files"]

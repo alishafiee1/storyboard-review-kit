@@ -84,6 +84,7 @@ engine/tools/premiere_export.py
 engine/tools/watch.py
 engine/tools/batch.py
 engine/tools/update.py
+tools/update.py
 engine/tools/settings.py
 engine/tools/aiguard.py
 engine/tools/aicore.py
