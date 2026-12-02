@@ -156,6 +156,10 @@ def _log(job, model, cost):
     kitcore.replace_file(tmp, p)
 
 
+def log_spend(job, model, cost):
+    _log(job, model, cost)
+
+
 def spend_total():
     return round(sum(r.get("cost_usd") or 0 for r in _spend_list() if isinstance(r, dict)), 6)
 

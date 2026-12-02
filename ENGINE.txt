@@ -56,6 +56,7 @@ engine/tools/imagegen/__init__.py
 engine/tools/imagegen/base.py
 engine/tools/imagegen/flow.py
 engine/tools/imagegen/mock.py
+engine/tools/imagegen/openrouter.py
 engine/tools/picstore.py
 engine/tools/backups.py
 engine/tools/story.py

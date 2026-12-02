@@ -12,7 +12,13 @@ from story import parse_prompts
 
 
 def providers():
-    return {"providers": imagegen.list(), "default": default_name()}
+    out = imagegen.list()
+    for o in out:
+        p = imagegen.PROVIDERS[o["name"]]
+        o["cost_per_image"] = p.cost_per_image() if hasattr(p, "cost_per_image") else 0.0
+        if o["name"] == "flow":
+            o["cost_note"] = "با حساب Flow"
+    return {"providers": out, "default": default_name()}
 
 
 def default_name():
@@ -49,7 +55,9 @@ def build_items(ids):
 def start(d):
     items, missing = build_items(d.get("ids"))
     if d.get("count_only"):
-        return dict(count=len(items), missing_prompt=missing)
+        p = imagegen.get(d.get("provider") or default_name())
+        c = p.cost_per_image() if hasattr(p, "cost_per_image") else 0.0
+        return dict(count=len(items), missing_prompt=missing, est_usd=round(len(items) * c, 4), provider=p.name, label=p.label)
     if not items:
         raise ValueError("هیچ‌کدام از تصویرهای انتخاب‌شده پرامپت ندارد")
     p = imagegen.get(d.get("provider") or default_name())

@@ -7,8 +7,9 @@ import os
 from .base import Provider, env_key
 from .flow import FlowProvider
 from .mock import MockProvider
+from .openrouter import OpenRouterProvider
 
-PROVIDERS = {p.name: p() for p in (FlowProvider,)}
+PROVIDERS = {p.name: p() for p in (FlowProvider, OpenRouterProvider)}
 if os.environ.get("STORYBOARD_IMAGEGEN_MOCK") == "1":
     PROVIDERS["mock"] = MockProvider()
 

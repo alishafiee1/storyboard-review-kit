@@ -7,6 +7,9 @@ class FlowProvider(Provider):
     name = "flow"
     label = "Flow"
 
+    def cost_per_image(self):
+        return 0.0
+
     def ready(self, root):
         import flow_launch
         if flow_launch.is_port_open():

@@ -57,7 +57,7 @@ def build_project(root):
 class Proj:
     """A temp project + its server. .root, .url; helpers to read what the page wrote to disk."""
 
-    def __init__(self, name="proj"):
+    def __init__(self, name="proj", ai_mock=False):
         self.tmp = tempfile.mkdtemp(prefix="srk-test-")
         self.root = os.path.join(self.tmp, name)
         os.makedirs(self.root)
@@ -70,6 +70,7 @@ class Proj:
         with open(stub, "w", encoding="utf-8") as f:
             f.write("import sys, os\nif '--check' in sys.argv:\n    print('installed: 1.0.0 | latest: 1.1.0')\nelse:\n    open(os.path.join('engine', 'stub-mark.txt'), 'a').write('x')\n    print('Updated 3 files')\n")
         env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
+                   **({"STORYBOARD_AI_MOCK": "1"} if ai_mock else {}),
                    STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub,
                    STORYBOARD_HOME=os.path.join(self.tmp, "home"))
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "engine", "tools", "serve.py")], cwd=self.root, env=env,
@@ -3911,6 +3912,33 @@ def select_voice_confirms_line_count(proj, page):
 
 
 @test
+def redo_button_cost_confirm(proj, page):
+    """«دوباره بساز»: the confirm shows the estimated cost (or Flow), OpenRouter (mock) makes files in inbox/ and a toast says so."""
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click('#ggrid .tile[data-id="IMG001"] .pcheck')
+    page.click('#ggrid .tile[data-id="IMG002"] .pcheck')
+    page.click("#selbar [data-sel=img]")
+    page.wait_for_selector("dialog.ask[open]")
+    if page.locator("dialog.ask [data-pv]").count():
+        page.select_option("dialog.ask [data-pv]", "openrouter")
+        page.click("dialog.ask [data-pvok]")
+    page.wait_for_selector("dialog.ask .askmsg:has-text('دوباره ساختن')")
+    txt = page.inner_text("dialog.ask .askmsg")
+    assert "هزینهٔ تقریبی" in txt or "Flow" in txt, txt
+    assert "OpenRouter" in txt, txt
+    page.click("dialog.ask [data-ask=ok]")
+    try:
+        page.wait_for_selector("#toast:has-text('در inbox است')", timeout=15000)
+    except Exception:
+        raise AssertionError("toast: " + page.inner_text("#toast") + " | " + json.dumps(proj.api("/api/imagegen/status")[1] if False else urllib.request.urlopen(proj.url + "/api/imagegen/status").read().decode()))
+    assert glob.glob(os.path.join(proj.root, "inbox", "*.png")), "no png in inbox/"
+
+
+redo_button_cost_confirm.ai_mock = True
+
+
+@test
 def voices_dialog_tabs_esc_focus_rtl(proj, page):
     """The voices dialog: four tabs (speakers first), Esc / close button / backdrop close it, focus stays inside, RTL with tabs on the right."""
     voices_dlg(page)
@@ -4141,7 +4169,7 @@ def main():
         if not browser:
             sys.exit("no browser found: install Edge/Chrome or run: playwright install chromium")
         for t in todo:
-            proj, errors, t0, page = Proj(), [], time.time(), None
+            proj, errors, t0, page = Proj(ai_mock=getattr(t, "ai_mock", False)), [], time.time(), None
             try:
                 page = open_page(browser, proj, errors)
                 t(proj, page)

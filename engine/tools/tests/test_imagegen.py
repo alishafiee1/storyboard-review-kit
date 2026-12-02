@@ -62,10 +62,37 @@ class ImageGen(unittest.TestCase):
 
     def test_count_only_and_validation(self):
         r = api.ROUTES["/api/imagegen/start"]({"ids": ["IMG001", "IMG003"], "count_only": True})
-        self.assertEqual(r, {"count": 1, "missing_prompt": ["IMG003"]})
+        self.assertEqual((r["count"], r["missing_prompt"]), (1, ["IMG003"]))
+        self.assertIn("est_usd", r)
+        r = api.ROUTES["/api/imagegen/start"]({"ids": ["IMG001", "IMG002"], "count_only": True, "provider": "openrouter"})
+        self.assertEqual((r["est_usd"], r["label"]), (0.01, "OpenRouter"))
         for bad in (["IMG000"], ["IMG099"], ["x"], []):
             with self.assertRaises(ValueError):
                 api.ROUTES["/api/imagegen/start"]({"ids": bad, "count_only": True})
+
+    def test_openrouter_provider(self):
+        import time
+        os.environ["STORYBOARD_AI_MOCK"] = "1"
+        self.addCleanup(os.environ.pop, "STORYBOARD_AI_MOCK", None)
+        os.environ.pop("OPENROUTER_API_KEY", None)
+        p = imagegen.get("openrouter")
+        self.assertEqual(p.ready(self.tmp)[0], False)
+        open(os.path.join(self.tmp, ".env"), "w").write("OPENROUTER_API_KEY=abc\n")
+        self.assertEqual(p.ready(self.tmp)[0], True)
+        items = [dict(id="IMG001", output_name="IMG001_cave", prompt="a cave", refs=[])]
+        for n in (1, 2):
+            p.start(self.tmp, items)
+            for _ in range(100):
+                st = p.status()
+                if st["state"] != "running":
+                    break
+                time.sleep(0.05)
+            self.assertEqual((st["state"], st["done"], len(st["files"])), ("done", 1, 1))
+        names = os.listdir(os.path.join(self.tmp, "inbox"))
+        self.assertEqual(len(names), 2)  # never overwritten
+        self.assertTrue(all(n.startswith("IMG001_cave_") and n.endswith(".png") for n in names))
+        self.assertEqual(open(os.path.join(self.tmp, "inbox", names[0]), "rb").read()[:4], b"\x89PNG")
+        self.assertEqual(imagegenapi.providers()["providers"][-1].get("cost_per_image") is not None, True)
 
     def test_start_mock_records_items(self):
         r = api.ROUTES["/api/imagegen/start"]({"ids": ["IMG001", "IMG002"], "provider": "mock"})
