@@ -41,6 +41,8 @@ def upload(d):
     text = text.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
     lines = text.split("\n")
     if is_kit_story(lines):
+        if d.get("replace") is not True:  # replacing story.txt needs the page to confirm first
+            return dict(ok=True, kind="confirm", scenes=len(story.story_scenes(lines)))
         bid = backups.save("پیش از آپلود سناریو")
         before = history.read_bytes()
         write_bytes_atomic(kitcore.book_path("story"), (text.rstrip("\n") + "\n").encode("utf-8"))

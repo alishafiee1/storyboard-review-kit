@@ -395,6 +395,26 @@ def inline_edit_same_look(proj, page):
 
 
 @test
+def inline_edit_undo(proj, page):
+    atb(page, 1)
+    orig = proj.story()
+    sel = "#b1 .it.sp .fa .v >> nth=0"
+    page.click(sel)
+    typein(page, "متن برگشتنی")
+    page.locator("h1, body").first.click(position={"x": 2, "y": 2})
+    proj.wait("scenario/story.txt", "| متن برگشتنی")
+    settle(page)
+    page.wait_for_function("!document.querySelector('#bUndo').disabled")
+    page.keyboard.press("Control+z")
+    page.wait_for_function("document.querySelector('#bUndo').disabled || true")
+    for _ in range(50):
+        if proj.story() == orig:
+            break
+        page.wait_for_timeout(100)
+    assert proj.story() == orig
+
+
+@test
 def inline_paste_plain(proj, page):
     atb(page, 1)
     page.click("#b1 .it.sp .fa .v >> nth=0")

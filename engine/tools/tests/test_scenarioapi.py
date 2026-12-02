@@ -52,6 +52,9 @@ class ScenarioUpload(unittest.TestCase):
     def test_valid_replaces_and_undo(self):
         old = open(self.story, "rb").read()
         c, r = self.call("/api/scenario/upload", {"name": "../my story.txt", "text": self.valid()})
+        self.assertEqual((c, r["kind"]), (200, "confirm"))
+        self.assertEqual(open(self.story, "rb").read(), old)
+        c, r = self.call("/api/scenario/upload", {"name": "../my story.txt", "text": self.valid(), "replace": True})
         self.assertEqual((c, r["kind"]), (200, "story"))
         self.assertGreaterEqual(r["scenes"], 1)
         self.assertIn("آغاز تازه", open(self.story, encoding="utf-8").read())
@@ -74,7 +77,7 @@ class ScenarioUpload(unittest.TestCase):
         self.assertIn("خالی", r["error"])
 
     def test_size_limits(self):
-        c, r = self.call("/api/scenario/upload", {"name": "big.txt", "text": self.valid(300000)})
+        c, r = self.call("/api/scenario/upload", {"name": "big.txt", "text": self.valid(300000), "replace": True})
         self.assertEqual((c, r.get("kind")), (200, "story"))
         c, _ = self.call("/api/settings", {"pad": "x" * 300000})
         self.assertEqual(c, 400)

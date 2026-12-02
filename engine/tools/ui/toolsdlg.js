@@ -47,11 +47,16 @@ async function uploadScenario(p, inp) {
       msg.textContent = 'این فایل UTF-8 نیست؛ آن را با کدگذاری UTF-8 ذخیره کن و دوباره بفرست';
       return;
     }
-    // a kit story (scene headers) replaces story.txt, so ask first; any other text only goes to inbox/
-    if (/^=== scene-\d{2,3} \|/m.test(text) && !(await askConfirm('سناریوی فعلی با این فایل جایگزین شود؟ (یک پشتیبان ساخته می‌شود و با «برگرد» برمی‌گردد)')))
-      return;
+    // a kit story (scene headers) replaces story.txt only after the server asks and the user confirms; any other text goes to inbox/
     msg.textContent = '…';
-    const r = await api('/api/scenario/upload', { name: f.name, text });
+    let r = await api('/api/scenario/upload', { name: f.name, text });
+    if (r.kind === 'confirm') {
+      if (!(await askConfirm('سناریوی فعلی با این فایل جایگزین شود؟ (یک پشتیبان ساخته می‌شود و با «برگرد» برمی‌گردد)'))) {
+        msg.textContent = '';
+        return;
+      }
+      r = await api('/api/scenario/upload', { name: f.name, text, replace: true });
+    }
     if (r.kind === 'story') {
       msg.textContent = `سناریو جایگزین شد (${ r.scenes } صحنه)`;
       await reload();

@@ -392,7 +392,7 @@ def flag(d):
     write_lines(bpath, lines)
 
 
-@route("/api/line")
+@route("/api/line", snapshot=True)
 def line(d):
     """change the text, speaker or tone of one line: {image, index} (index counted from the [IMG] line), or the old {scene, index}"""
     book = req_book(d)

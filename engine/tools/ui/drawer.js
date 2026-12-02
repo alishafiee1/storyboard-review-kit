@@ -137,7 +137,10 @@ const HLABEL = {
   picarchive: 'آرشیو کامل تصویر',
   picrestore: 'بیرون آوردن از آرشیو',
   image: 'کنار گذاشتن یا برگرداندن تصویر',
-  imagebulk: 'تغییر گروهی تصویرها'
+  imagebulk: 'تغییر گروهی تصویرها',
+  line: 'ویرایش متن خط',
+  upload: 'آپلود سناریو',
+  ai: 'تغییر هوش مصنوعی'
 };
 let PANEL = null;
 export const drawerOpen = () => document.body.classList.contains('dopen');
