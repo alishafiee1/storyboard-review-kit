@@ -205,7 +205,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             return self._json(400, {"error": "bad size"})
-        if n <= 0 or n > 200000:
+        if n <= 0 or n > (4_000_000 if self.path == "/api/scenario/upload" else 200000):
             return self._json(400, {"error": "bad size"})
         try:
             d = json.loads(self.rfile.read(n).decode("utf-8"))

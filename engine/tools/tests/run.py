@@ -2407,6 +2407,28 @@ def tools_dialog_tabs_and_actions(proj, page):
 
 
 @test
+def tools_dialog_upload_scenario(proj, page):
+    """Tools > folders: upload a valid story (asks first, replaces story.txt, new title shows), then a plain text goes to inbox/."""
+    sp = os.path.join(proj.root, "scenario", "story.txt")
+    old = open(sp, encoding="utf-8").read()
+    new = old.replace("| شروع |", "| آغازِ آپلودی |", 1)
+    assert new != old
+    tools_dlg(page, "folders")
+    assert page.locator("#tdUpload").count() == 1
+    page.set_input_files("#tdUpFile", files=[{"name": "story.txt", "mimeType": "text/plain", "buffer": new.encode("utf-8")}])
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_function("document.querySelector('[data-upl]').innerText.includes('جایگزین شد')")
+    assert "آغازِ آپلودی" in open(sp, encoding="utf-8").read()
+    page.wait_for_function("document.body.innerText.includes('آغازِ آپلودی')")
+    before = open(sp, "rb").read()
+    page.set_input_files("#tdUpFile", files=[{"name": "plain.txt", "mimeType": "text/plain", "buffer": b"hello world"}])  # not a kit story: no question, straight to inbox/
+    page.wait_for_function("document.querySelector('[data-upl]').innerText.includes('inbox')")
+    assert open(sp, "rb").read() == before
+    assert any(f.endswith("_plain.txt") for f in os.listdir(os.path.join(proj.root, "inbox")))
+    page.keyboard.press("Escape")
+
+
+@test
 def drawer_has_tools_group(proj, page):
     """The drawer menu has a «ابزارها» group with Flow and export; settings no longer holds the key."""
     page.click("#menuBtn")

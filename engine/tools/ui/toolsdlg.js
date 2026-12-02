@@ -3,6 +3,7 @@ import { openTabDialog } from './tabdlg.js';
 import { buildExport } from './exportpane.js';
 import { openFlowPanel } from './flow_panel.js';
 import { openVoicesDialog } from './voicesdlg.js';
+import { reload } from './panels.js';
 /* «ابزارها»: one dialog, one tab per tool. To add a tool, add one entry to TABS. */
 const D = 'toolsDlg';
 let DLG = null;
@@ -25,8 +26,39 @@ const servicesPane = p => {
     <div class="pkrow vr"><button type="button" class="vpill" data-help="tdServices" data-t="services">باز کردن سرویس‌ها</button></div>`;
 };
 const foldersPane = p => {
-  p.innerHTML = `<h3>پوشه‌ها و فایل‌ها</h3>` + FOLDERS.map(([k, l, rel]) => `<div class="vcard"><div class="pkrow vr"><b class="grow">${ l }<br><bdi dir="ltr" class="muted">${ esc(rel) }</bdi></b><button type="button" class="vpill o" data-help="tdOpen" data-open="${ k }">باز کردن</button></div></div>`).join('');
+  p.innerHTML = `<h3>پوشه‌ها و فایل‌ها</h3>` + FOLDERS.map(([k, l, rel]) => `<div class="vcard"><div class="pkrow vr"><b class="grow">${ l }<br><bdi dir="ltr" class="muted">${ esc(rel) }</bdi></b><button type="button" class="vpill o" data-help="tdOpen" data-open="${ k }">باز کردن</button></div></div>`).join('') + `<div class="vcard"><div class="pkrow vr"><b class="grow">آپلود سناریو<br><span class="muted">فایل متنی سناریو را انتخاب کن</span></b><button type="button" class="vpill" id="tdUpload" data-help="tdUpload" data-t="upload">آپلود سناریو</button><input type="file" id="tdUpFile" accept=".txt,.md,text/plain" hidden></div><p class="muted" data-upl role="status"></p></div>`;
+  p.querySelector('#tdUpFile').addEventListener('change', e => uploadScenario(p, e.target));
 };
+async function uploadScenario(p, inp) {
+  const f = inp.files && inp.files[0], msg = p.querySelector('[data-upl]');
+  inp.value = '';
+  if (!f)
+    return;
+  try {
+    const text = await f.text();
+    if (!text.trim()) {
+      msg.textContent = 'فایل خالی است';
+      return;
+    }
+    if (text.includes('\ufffd')) {
+      msg.textContent = 'این فایل UTF-8 نیست؛ آن را با کدگذاری UTF-8 ذخیره کن و دوباره بفرست';
+      return;
+    }
+    // a kit story (scene headers) replaces story.txt, so ask first; any other text only goes to inbox/
+    if (/^=== scene-\d{2,3} \|/m.test(text) && !(await askConfirm('سناریوی فعلی با این فایل جایگزین شود؟ (یک پشتیبان ساخته می‌شود و با «برگرد» برمی‌گردد)')))
+      return;
+    msg.textContent = '…';
+    const r = await api('/api/scenario/upload', { name: f.name, text });
+    if (r.kind === 'story') {
+      msg.textContent = `سناریو جایگزین شد (${ r.scenes } صحنه)`;
+      await reload();
+    } else
+      msg.textContent = 'فایل در inbox ذخیره شد؛ تبدیل خودکار با هوش مصنوعی در مرحلهٔ بعد اضافه می‌شود';
+  } catch (er) {
+    msg.textContent = '';
+    fail(er);
+  }
+}
 const updatePane = async p => {
   let ver = '';
   try {
@@ -72,7 +104,9 @@ async function update(root, btn, check) {
 }
 async function onClick(e, b, d) {
   const root = b.closest('.vpane');
-  if (b.dataset.open) {
+  if (b.dataset.t === 'upload')
+    root.querySelector('#tdUpFile').click();
+  else if (b.dataset.open) {
     try {
       await api('/api/open', { target: b.dataset.open });
       toast('باز شد');
