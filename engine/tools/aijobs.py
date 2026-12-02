@@ -11,6 +11,8 @@ MAX_CTX = 120_000
 NO_CHANGE = "تغییری پیشنهاد نشد"
 TOO_BIG = "پروژه بزرگ‌تر از آن است که کامل فرستاده شود؛ تغییر پیشنهادی پذیرفته نشد"
 NO_REFS = "فایل رفرنس همراه فرستاده نشد؛ تغییر پیشنهادی پذیرفته نشد"
+CONVERT_MSG = "توجه: کل سناریوی فعلی (story.txt) با متن تبدیل‌شده جایگزین می‌شود، نه اضافه. پیش‌نمایش را ببین؛ بعد از تأیید با «برگرد» برمی‌گردد."
+WHY = {"music": "آهنگ است", "sfx": "افکت صوتی است", "videos": "ویدیو است", "scenario": "متن سناریو است", "keep": "مطمئن نیستم؛ همان‌جا بماند"}
 BAD_JSON = "پاسخ هوش مصنوعی خوانا نبود"
 FENCE = re.compile(r"```(story|refs)[ \t]*\r?\n(.*?)\r?\n```", re.S)
 SAY = re.compile(r"^say:\s*(.*?)\s*\|\s*(.+)$")
@@ -53,8 +55,9 @@ def _change(book, after):
     """a change entry for the whole file `book`, or None when `after` equals the current text"""
     cur = history.read_bytes(book) or b""
     before = cur.decode("utf-8", errors="replace").replace("\r\n", "\n")
-    after = after.replace("\r\n", "\n").replace("\r", "\n").lstrip("﻿").rstrip("\n") + "\n"
-    if after == before.rstrip("\n") + "\n" and cur:
+    tail = before[len(before.rstrip("\n")):] or "\n"  # keep the file's own ending (one newline, or a blank last line)
+    after = after.replace("\r\n", "\n").replace("\r", "\n").lstrip("﻿").rstrip("\n") + tail
+    if after == before and cur:
         return None
     diff = list(difflib.unified_diff(before.split("\n"), after.split("\n"), "before", "after", n=2, lineterm=""))[:400]
     return dict(path=PATHS[book], book=book, before_sha1=hashlib.sha1(cur).hexdigest(), after=after, diff="\n".join(diff))
@@ -62,9 +65,9 @@ def _change(book, after):
 
 def _json(text):
     t = FENCE.sub("", text)
-    a, b = t.find("{"), t.rfind("}")
-    try:
-        v = json.loads(t[a:b + 1]) if a >= 0 <= b else None
+    a = t.find("{")
+    try:  # the first JSON object; cheap models sometimes add junk after it
+        v = json.JSONDecoder().raw_decode(t[a:])[0] if a >= 0 else None
     except ValueError:
         v = None
     if not isinstance(v, dict):
@@ -162,7 +165,20 @@ def convert(d):
         raise ValueError("خروجی هوش مصنوعی قالب سناریو ندارد")
     _check_story(body)
     ch = _change("story", body)
-    return _proposal("convert", r, "سناریو تبدیل شد؛ پیش‌نمایش را ببین." if ch else NO_CHANGE, [ch] if ch else [])
+    return _proposal("convert", r, CONVERT_MSG if ch else NO_CHANGE, [ch] if ch else [])
+
+
+def _scene_index():
+    """one line per scene with its picture ids, so a cheap model does not have to count them itself"""
+    out, cur = [], None
+    for l in _book_text("story").split("\n"):
+        m = re.match(r"\s*===\s*(scene-\d+)\s*\|\s*([^|=]*)", l)
+        if m:
+            cur = [m.group(1), m.group(2).strip(), []]
+            out.append(cur)
+        elif cur:
+            cur[2] += re.findall(r"^\s*\[(IMG\d{3,4})\]", l)
+    return "\n".join("%s | %s | %d: %s" % (i, t, len(p), " ".join(p)) for i, t, p in out)[:8000]
 
 
 def _ask_build(d):
@@ -170,7 +186,7 @@ def _ask_build(d):
     q = d.get("question")
     if not isinstance(q, str) or not q.strip():
         raise ValueError("سؤال خالی است")
-    parts = ["Question:\n" + q.strip()[:4000], "Context:\n" + json.dumps(ctx, ensure_ascii=False), "story.txt:\n" + _book_text("story")]
+    parts = ["Question:\n" + q.strip()[:4000], "Context:\n" + json.dumps(ctx, ensure_ascii=False), "Scenes (id | title | pictures), counted by the kit:\n" + _scene_index(), "story.txt:\n" + _book_text("story")]
     if ctx.get("book") == "refs":
         parts.append("reference.txt:\n" + _book_text("refs"))
     full = "\n\n".join(parts)
@@ -238,9 +254,11 @@ def translate(d):
     if not sent:
         return _proposal("translate", {}, "خط بدون ترجمه‌ای پیدا نشد")
     new, r, ns = {}, {}, list(sent)
+    rt = _book_text("refs").strip()
+    refs_note = ("Characters and references (reference.txt; use it for each character's gender, name and role, e.g. he/she):\n" + _cut(rt, 12000) + "\n\n") if rt else ""
     for a in range(0, len(ns), 60):
         part = ns[a:a + 60]
-        user = "Translate these lines:\n" + "\n".join("%d: %s" % (n, sent[n]) for n in part)
+        user = refs_note + "Translate these lines:\n" + "\n".join("%d: %s" % (n, sent[n]) for n in part)
         r1 = aicore.chat("translate", _msgs("translate", user), json_mode=True)
         costs = [x for x in (r.get("cost_usd"), r1.get("cost_usd")) if x is not None]
         r = dict(r1, cost_usd=sum(costs) if costs else None)
@@ -323,10 +341,13 @@ def place(d):
         if not (to in ("music", "sfx", "videos", "scenario", "keep") or (isinstance(to, str) and to.startswith("image:") and to[6:] in ids)):
             continue
         seen.add(m["file"])
+        why = " ".join(str(m.get("why_fa") or "").split())[:200]
         if not move_fits(m["file"], to):
-            to = "keep"
-        out.append(dict(file=m["file"], to=to, why_fa=str(m.get("why_fa") or "")[:200]))
-    return _proposal("place", r, "%d فایل برای جابه‌جایی پیشنهاد شد." % len(out) if out else NO_CHANGE, [], out)
+            to, why = "keep", "نوع فایل با این مقصد نمی‌خواند؛ در inbox ماند"
+        out.append(dict(file=m["file"], to=to, why_fa=why or (WHY["keep"] if to == "keep" else ("نسخهٔ تازهٔ %s است" % to[6:] if to.startswith("image:") else WHY[to]))))
+    out += [dict(file=f["name"], to="keep", why_fa="هوش مصنوعی برای این فایل پیشنهادی نداد؛ در inbox ماند") for f in inbox if f["name"] not in seen]
+    n_move = sum(1 for m in out if m["to"] != "keep")
+    return _proposal("place", r, "%d فایل برای جابه‌جایی پیشنهاد شد." % n_move if n_move else NO_CHANGE, [], out)
 
 
 HANDLERS = {"convert": convert, "ask": ask, "translate": translate, "review": review, "place": place}

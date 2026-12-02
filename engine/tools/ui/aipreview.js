@@ -16,7 +16,7 @@ export function proposalEl(p, run) {
   box.className = 'aim bot';
   box.innerHTML = `<div class="aitext" dir="auto">${ esc(p.answer_fa || '') }</div><small class="muted aicost">هزینه: حدود $${ cost.toFixed(4) }</small>`
     + (ch.length ? `<div class="aiprev"><b>پیش‌نمایش تغییر</b>${ ch.map(c => `<div class="aifile"><bdi dir="ltr">${ esc(c.path) }</bdi><pre dir="ltr" class="aidiff">${ diffHtml(c.diff || '') }</pre></div>`).join('') }</div>` : '')
-    + (mv.length ? `<ul class="aimoves" data-help="aiMoves">${ mv.map((m, i) => `<li><label><input type="checkbox" data-aimv="${ i }" checked> <bdi dir="ltr">${ esc(m.file) }</bdi> ← ${ esc(destFa(m.to)) }</label><small class="muted">${ esc(m.why_fa || '') }</small></li>`).join('') }</ul>` : '')
+    + (mv.length ? `<ul class="aimoves" data-help="aiMoves">${ mv.map((m, i) => `<li><label><input type="checkbox" data-aimv="${ i }"${ m.to === 'keep' ? '' : ' checked' }> <bdi dir="ltr">${ esc(m.file) }</bdi> ← ${ esc(destFa(m.to)) }</label><small class="muted">${ esc(m.why_fa || '') }</small></li>`).join('') }</ul>` : '')
     + (ch.length || mv.length ? `<div class="airow2"><button type="button" class="vpill" data-aiapply="1" data-help="aiApply">${ mv.length && !ch.length ? 'اعمال انتخاب‌شده‌ها' : 'اعمال' }</button><button type="button" class="vpill o" data-aidiscard="1" data-help="aiDiscard">رد</button></div>` : '');
   const done = msg => {
     box.querySelectorAll('button').forEach(b => b.disabled = true);

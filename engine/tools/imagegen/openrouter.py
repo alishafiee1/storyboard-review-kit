@@ -4,7 +4,7 @@ STORYBOARD_AI_MOCK=1: no network, a tiny valid PNG per item."""
 import base64, json, os, re, struct, threading, time, urllib.error, urllib.request, zlib
 from .base import Provider
 
-COSTS = {"google/gemini-3.1-flash-lite-image": 0.005, "google/gemini-2.5-flash-image": 0.04, "google/gemini-3.1-flash-image": 0.04}
+COSTS = {"google/gemini-3.1-flash-lite-image": 0.035, "google/gemini-2.5-flash-image": 0.04, "google/gemini-3.1-flash-image": 0.04}
 _ST = {"state": "idle", "done": 0, "total": 0, "files": [], "cost_usd": 0.0}
 _LOCK = threading.Lock()
 

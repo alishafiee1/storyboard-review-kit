@@ -320,3 +320,29 @@ class AiJobUnits(unittest.TestCase):
         with self.mockfile({"translate": json.dumps({"lines": [{"n": i + 1, "en": "Hi"}]})}):
             p = aijobs.translate({"only_missing": True})
         self.assertIn("+en: Hi", p["changes"][0]["diff"])
+
+    def test_translate_sends_reference_and_convert_says_replace(self):
+        sp = os.path.join(self.tmp, "scenario", "story.txt")
+        lines = [l for l in open(sp, encoding="utf-8").read().split("\n") if not l.startswith("en:")]
+        open(sp, "w", encoding="utf-8").write("\n".join(lines))
+        open(os.path.join(self.tmp, "scenario", "reference.txt"), "w", encoding="utf-8").write("=== ref-01 | شخصیت‌ها | - ===\n[CH_MIMO]\nprompt: Mimo, a young MALE robot boy\n")
+        n = next(i + 1 for i, l in enumerate(lines) if l.startswith("say:"))
+        with self.mockfile({"translate": json.dumps({"lines": [{"n": n, "en": "Hi"}]})}):
+            aijobs.translate({})
+        sent = "\n".join(m["content"] for m in aicore.MOCK_CALLS[0]["messages"])
+        self.assertIn("CH_MIMO", sent)
+        self.assertIn("gender", sent)  # the skill says to respect it
+        self.assertIn("جایگزین", aijobs.CONVERT_MSG)
+
+    def test_place_always_has_reason(self):
+        os.makedirs(os.path.join(self.tmp, "inbox"), exist_ok=True)
+        for n in ("a.mp3", "b.mp3", "c.mp3", "pic.png"):
+            open(os.path.join(self.tmp, "inbox", n), "wb").write(b"x")
+        mv = [dict(file="a.mp3", to="music"), dict(file="b.mp3", to="sfx", why_fa="  افکت \n کوتاه  "), dict(file="pic.png", to="music", why_fa="x")]
+        with self.mockfile({"place": json.dumps({"moves": mv})}):
+            p = aijobs.place({})
+        by = {m["file"]: m for m in p["moves"]}
+        self.assertEqual(set(by), {"a.mp3", "b.mp3", "c.mp3", "pic.png"})
+        self.assertTrue(all(m["why_fa"].strip() for m in p["moves"]))
+        self.assertEqual((by["b.mp3"]["why_fa"], by["pic.png"]["to"], by["c.mp3"]["to"]), ("افکت کوتاه", "keep", "keep"))
+        self.assertIn("2 فایل", p["answer_fa"])

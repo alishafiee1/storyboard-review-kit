@@ -2,7 +2,7 @@
 Translate Persian dialogue lines into natural, speakable English for the `en:` lines.
 
 ## Input
-- A numbered list of Persian lines: line number n and the Persian text (speaker and tone are given as context).
+- The project's `reference.txt` first (characters and their gender, names, roles), then a numbered list of Persian lines: line number n and the Persian text.
 
 ## Output (exact)
 JSON only, no fence, no extra text:
@@ -20,3 +20,4 @@ One item per given line, same `n` values, nothing else. Keep audio tags like [wh
 - Never invent picture ids, ids of lines, or files that you were not shown. Never rename or renumber existing ids.
 - Write Persian for people, English only for `en:` lines and image prompts. Use simple words.
 - Do not translate `act:`, `env:`, `note:`. Keep names as given. Example: «این علیه.» → "This is Ali."
+- Respect each character's gender from `reference.txt` (he/him for a male character, she/her for a female one). Never guess a gender that the reference does not give; use the name or "they" instead.

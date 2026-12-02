@@ -20,3 +20,5 @@ JSON only, no fence:
 - Never invent picture ids, ids of lines, or files that you were not shown. Never rename or renumber existing ids.
 - Write Persian for people, English only for `en:` lines and image prompts. Use simple words.
 - `image:IMGnnn` only with an id from the given list. Unsure = `keep`. Nothing is moved until the user confirms.
+- `why_fa` is required for every file: one short Persian sentence (under 15 words) saying why. Include `keep` items too.
+- Return one item for every file in the inbox, none left out.
