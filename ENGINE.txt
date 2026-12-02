@@ -81,6 +81,17 @@ engine/tools/watch.py
 engine/tools/batch.py
 engine/tools/update.py
 engine/tools/settings.py
+engine/tools/aiguard.py
+engine/tools/aicore.py
+engine/tools/aiapi.py
+engine/tools/aijobs.py
+engine/skills/ai/convert.md
+engine/skills/ai/ask.md
+engine/skills/ai/translate.md
+engine/skills/ai/voice.md
+engine/skills/ai/review.md
+engine/skills/ai/image.md
+engine/skills/ai/place.md
 engine/tools/flow_api.py
 engine/tools/flow_download.py
 engine/tools/flow_heal.py

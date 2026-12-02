@@ -587,3 +587,4 @@ import imagegenapi  # registers the image-generation routes
 import toolsapi  # registers the tools routes
 import scenarioapi  # registers the scenario upload route
 import projects  # registers the projects routes
+import aiapi  # registers the AI services routes

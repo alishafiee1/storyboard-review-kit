@@ -46,14 +46,19 @@ def get():
                 image_provider=config().get("image_provider") or "flow")
 
 
-def _set_key(key, env="OPENROUTER_API_KEY"):
+def _set_key(key, env="OPENROUTER_API_KEY", path=None):
     key = (key or "").strip().strip("\"'")
     if not re.fullmatch(r"[\x21-\x7e]{8,400}", key):
         raise ValueError("کلید درست به نظر نمی‌رسه (فقط حروف و عدد انگلیسی، بدون فاصله)")
-    lines = open(ENV, encoding="utf-8").read().splitlines() if os.path.exists(ENV) else []
+    _env_lines(env, key, path or ENV)
+
+
+def _env_lines(env, key, path):
+    """Rewrite .env: drop the old `env=` line, add the new one (key None = only drop)."""
+    lines = open(path, encoding="utf-8").read().splitlines() if os.path.exists(path) else []
     kl = re.compile(r"\s*%s\s*=" % re.escape(env))
-    lines = [l for l in lines if not kl.match(l)] + [env + "=" + key]
-    write_lines(ENV, lines)
+    lines = [l for l in lines if not kl.match(l)] + ([env + "=" + key] if key else [])
+    write_lines(path, lines)
 
 
 def _set_config(patch):

@@ -1,0 +1,104 @@
+# قسمت ۱: «کی انتخابش کرد؟» | واقعاً خودت انتخابش کردی؟ ۳.۵ میلیارد سال تصمیمِ پنهان
+# English title: Did You Really Choose Them? 3.5 Billion Years of Hidden Decisions
+# لحن راوی: بازیگوش و شوخ‌طبع، با لبخند توی صدا؛ هیچ‌جا حماسی یا جدی نمی‌شه. مدت تقریبی: ۱۱ دقیقه
+#
+# قالب فایل: هر صحنه با «=== scene-NN | عنوان | زمان ===» شروع می‌شه و هر خط «کلید: متن» است.
+# کلیدها: env (محیط) | act (توضیح صحنه؛ با برچسب اختیاری مثل «act: گگ | شوخی بی‌صدا») | say (دیالوگ: «گوینده | متن» یا «گوینده (لحن) | متن»؛ هر اسمی می‌تونه گوینده باشه)
+#         en (ترجمهٔ انگلیسی خط قبلی؛ زیر همان خط فارسی بیاید) | status و note و image-stale (بازبینی تصویر) | format-issue (مشکل فرمت)
+#         voice-stale: fa, en (صدای این صحنه کهنه است)
+# [IMG001] جای تصویر است؛ خط‌های بعدش تا نشانهٔ بعدی مال همین تصویرن. خط‌های # توضیح‌اند و خوانده نمی‌شن.
+# برچسب‌های 〔واقعیت | منبع〕 و 〔فرضیه | منبع〕 توی متن راوی می‌مونن ولی خونده نمی‌شن.
+# قانون ادیت (fx): همهٔ افکت‌ها سبک و ظریف‌اند و هر افکت یه کلیپ شفاف جدا روی لایه‌های V3 به بالاست؛ هر صدا هم روی ترک جدا،
+#   تا ادیتور بتونه محو، کم و زیاد یا حذفشون کنه. صداهای پس‌زمینه خیلی ملایم و ضعیف. جرقه‌ها باید از خود آتش بلند بشن.
+#   ستارهٔ چشمک‌زن فقط توی آسمون شب. «ایدهٔ من» یعنی پیشنهاد من، نه خواستهٔ تو.
+
+# گوینده‌ها: «speaker: نام | رنگ | صدا | لحن پیش‌فرض»؛ رنگ، صدا و لحن پیش‌فرض هر گوینده همین‌جاست (گوینده جدید از صفحه ساخته می‌شه)
+speaker: راوی | #1565c0 | george
+speaker: میمو | #ef6c00 | Erinome
+speaker: میمو 2 | #2e7d32 | Kore
+
+# مدل پیش‌فرض تولید صدا؛ هر صحنه با یک خط «model:» می‌تواند مدل خودش را داشته باشد
+tts-model: elevenlabs/eleven-v4-turbo
+
+=== scene-00 | تامبنیل | - ===
+[IMG000]
+status: ok
+act: میمو و دوست‌دخترش روی یه نیمکت، دست در دست. پشت سرشون سایه‌های بزرگی از یه سلول، یه انسان غارنشین و یه رشته DNA هست که نخ‌های عروسک‌گردانی به دست میمو وصل کردن. کله‌ی میمو زرده، یعنی تعجب. متن درشت: **WHO CHOSE HER?**
+
+=== scene-01 | هوک | 0:00-0:15 ===
+env: پارک، عصر؛ میمو و دوست‌دخترش روی نیمکت.
+fx: فید از سیاه؛ نور/درخشش؛ پرتو نور؛ موسیقی: بازیگوش و ملایم
+[IMG001]
+fx: حس باد: چند برگ سبک از جلوی تصویر رد می‌شن (لایهٔ جدا)؛ زوم آهسته؛ صدا: باد خیلی ملایم
+status: ok
+act: در حالی که میمو محو چشم‌های دوست‌دخترشه، چند تا زن خیلی جذاب یکی‌یکی از جلوی نیمکت رد می‌شن، یکی‌شون حتی نگاهی به میمو می‌ندازه. میمو حتی یه نیم‌نگاه هم نمی‌کنه؛ فقط پلک می‌زنه و لبخند می‌زنه.
+say: راوی | این میموئه، و این هم کسیه که میمو مطمئنه عشق زندگیشه. روی کره‌ی زمین حداقل نصف آدم‌ها می‌تونستن انتخاب میمو باشن، و میمو از بین همه‌شون اونو انتخاب کرد.
+id: IMG001_1
+en: This is Mimo. And this is the person Mimo is sure is the love of his life. At least half the people on this planet could have been Mimo's choice, and out of all of them, he picked her.
+voice-stale: fa, en
+[IMG002]
+fx: ادیت خاصی نمی‌خواد؛ فقط زوم آهسته
+status: ok
+say: راوی | یا شاید... خیلی قبل از اینکه همدیگه رو ببینن، یه نفر دیگه این انتخاب رو براش کرده بود؟
+id: IMG002_1
+en: Or maybe... long before they ever met, someone else had already made that choice for him?
+voice-stale: fa, en
+[IMG121]
+status: redo
+[IMG122]
+
+=== scene-02 | «میشه بری کنار؟» و کشوهای ذهن | 0:15-0:55 ===
+env: همون نیمکت؛ میمو غرق چشم‌های دوست‌دخترشه، کله‌ش صورتی. بعد زوم به سر میمو و یه کمد بلند پر از کشو که روی هر کدوم یه تاریخ نوشته شده.
+voice-stale: en
+fx: دیپ به سفید در پایان (ورود به ذهن)؛ موسیقی: مرموز و آرام
+[IMG003]
+fx: زوم آهسته؛ ذرات: چند برگ آروم که از درخت می‌افتن
+status: ok
+say: راوی | برای جواب دادن به این سؤال، باید یه سفر کوچولو به عقب بریم. فقط یه سه و نیم میلیارد سال! روی سیاره‌ای که هنوز چشمای قشنگ دوست‌دخترش وجود نداشت...
+id: IMG003_1
+en: To answer that, we need to take a tiny trip back in time. Just three and a half billion years! To a planet where his girlfriend's beautiful eyes didn't even exist yet...
+voice-stale: fa
+act: میمو هنوز خیره به چشم‌های دوست‌دخترشه. یه قلب کوچیک بالای سرش می‌ترکه.
+say: راوی | ...اولین موجودات زنده توی اقیانوس...
+id: IMG003_2
+en: ...the first living things in the ocean...
+voice-stale: fa
+[IMG004]
+fx: ذرات: چند برگ آروم که از درخت می‌افتن؛ زوم آهسته
+status: ok
+act: آروم سرش رو به سمت دوربین می‌چرخونه، یه ابروش بالا، لبخند شیطون
+say: میمو | ببخشید... خودت دوست داری یکی وسط بهترین لحظات زندگیت بیاد داستان علمی بگه؟
+id: IMG004_1
+en: Excuse me... would you like someone barging into the best moment of your life to tell you a science story?
+voice: fa=default, en=default
+voice-stale: fa
+act: مکث
+say: راوی | شرمنده میمو. ولی ماجرا به همین‌جا ختم نمی‌شه. برای تجربهٔ دقیق‌تر باید بریم تو سرت.
+id: IMG004_2
+en: Sorry, Mimo. But the story doesn't end there. For a closer look, we have to go inside your head.
+voice-stale: fa
+[IMG005]
+fx: زوم سریع به داخل تصویر کشوهای داخل مغز میمو؛ صدا: ووش؛ لرزش
+status: ok
+say: میمو (شوکه) | بری کجااا—؟
+id: IMG005_1
+en: Go where?
+voice-stale: fa
+act: زوم سریع به داخل سر میمو.
+[IMG006]
+fx: سوسو زدن و روشن و خاموش شدن لامپ (روی چراغ)؛ زوم آهسته
+status: ok
+say: راوی | خب، اینجا پر از کشوئه.
+id: IMG006_1
+en: Right. This place is full of drawers. Each drawer is something that has shaped Mimo's choices, from the oldest to the newest.
+voice-stale: fa
+act: صداش از بیرون، با اخم نمایشی
+say: میمو (آهسته) | هی! تو سرم چیزی رو به هم نریزی‌ها، اینجا حریم خصوصیِ منه.\nحافظم رو نری بخونی ...
+id: IMG006_2
+en: Hey! Don't mess anything up in my head, this is private property.\nAnd don't you dare read my memories...
+voice-stale: fa
+say: راوی (شوخ) | از اونی که روش خاک نشسته. پایین‌ترین کشو. تاریخش؟ همون سه و نیم میلیارد سال پیش؛ یعنی یه ذره قدیمی‌تر از مادربزرگ میمو.
+id: IMG006_3
+en: Let's start with the dusty one. The very bottom drawer. Its date? Three and a half billion years ago. So, just slightly older than Mimo's grandma.
+voice-stale: fa
+

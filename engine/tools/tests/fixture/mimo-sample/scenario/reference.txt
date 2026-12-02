@@ -1,0 +1,81 @@
+# کتابچهٔ رفرنس‌ها: هر بخش یک دسته است و هر [نام] یک صفحه.
+# قالب بخش:  === ref-01 | عنوان | - ===
+# زیر هر [نام] خط  act: توضیح  کنار تصویر نمایش داده می‌شود.
+
+=== ref-01 | کاراکترها (CH) | - ===
+[CH_ANCESTOR_A]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_ANCESTOR_B]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_BABY_MIMO]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_CELL]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_FRIEND]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_GIRLFRIEND]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_HABIT_ROBOT]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_MIMO]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[CH_MOTHER]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+=== ref-02 | مکان‌ها (LOC) | - ===
+[LOC_BEDROOM]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_CAFE]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_CAMPFIRE_NIGHT]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_DNA_SHELF]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_MEETING_ROOM]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_MIND_CABIN]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_MIND_DRAWERS]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_OFFICE_DESK]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_PARK_BENCH]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_PRIMORDIAL_OCEAN]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_RESTAURANT]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_RIVERBANK]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_SAVANNA]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+[LOC_WARM_GLOW]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+=== ref-03 | وسیله‌ها (PROP) | - ===
+[PROP_ALARM_CLOCK]
+act: [REFS TO ATTACH: STYLE_ANCHOR] Hand-drawn editorial cartoon illustration, 16:9, in the style of a loose ink-and-watercolor sketchbook.
+
+=== ref-04 | سبک (STYLE) | - ===
+[STYLE_ANCHOR]
