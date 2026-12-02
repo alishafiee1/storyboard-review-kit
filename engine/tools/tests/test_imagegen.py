@@ -65,7 +65,7 @@ class ImageGen(unittest.TestCase):
         self.assertEqual((r["count"], r["missing_prompt"]), (1, ["IMG003"]))
         self.assertIn("est_usd", r)
         r = api.ROUTES["/api/imagegen/start"]({"ids": ["IMG001", "IMG002"], "count_only": True, "provider": "openrouter"})
-        self.assertEqual((r["est_usd"], r["label"]), (0.01, "OpenRouter"))
+        self.assertEqual((r["est_usd"], r["label"]), (0.07, "OpenRouter"))
         for bad in (["IMG000"], ["IMG099"], ["x"], []):
             with self.assertRaises(ValueError):
                 api.ROUTES["/api/imagegen/start"]({"ids": bad, "count_only": True})

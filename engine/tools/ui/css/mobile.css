@@ -439,3 +439,14 @@
 @media (max-width:480px) {
   #toolsDlg .pkrow > input[type=text] { flex:1 1 100%; min-width:0; max-width:100%; box-sizing:border-box; }
 }
+
+/* the AI chat on a phone: the job chips are one scrolling row and the box is short, so the reply and its preview get the room */
+@media (max-width:480px) {
+  .aidlg .aibody { padding:8px 12px; gap:6px; }
+  .aidlg .aijobs { flex:none; flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .aidlg .airow, .aidlg .aictx { flex:none; }
+  .aidlg .aijobs .vpill { flex:none; white-space:nowrap; }
+  .aidlg .aictx { font-size:.78em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .aidlg .airow textarea { height:3.4em; }
+  .aidlg .aidiff { max-height:160px; }
+}

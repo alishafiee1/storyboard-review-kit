@@ -3893,11 +3893,12 @@ def select_make_images_confirms_count(proj, page):
     assert "۲" in page.inner_text("dialog[open] .askmsg") and "آزمایشی" in page.inner_text("dialog[open] .askmsg")
     page.click("dialog[open] [data-ask=ok]")
     page.wait_for_timeout(500)
-    assert len(reqs) == 2, reqs
+    assert len(reqs) == 3, reqs  # count, cost estimate for the chosen service, then the real start
     for r in reqs:
         b = json.loads(r)
         assert b["ids"] == ["IMG001", "IMG002"], b
-    assert json.loads(reqs[0])["count_only"] is True
+    assert json.loads(reqs[0])["count_only"] is True and json.loads(reqs[1])["count_only"] is True
+    assert "count_only" not in json.loads(reqs[2])
 
 
 @test
