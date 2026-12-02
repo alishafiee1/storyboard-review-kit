@@ -3,6 +3,7 @@ import { openTabDialog } from './tabdlg.js';
 import { buildExport } from './exportpane.js';
 import { openFlowPanel } from './flow_panel.js';
 import { openVoicesDialog } from './voicesdlg.js';
+import { projectsPane } from './projectspane.js';
 import { reload } from './panels.js';
 /* «ابزارها»: one dialog, one tab per tool. To add a tool, add one entry to TABS. */
 const D = 'toolsDlg';
@@ -74,6 +75,7 @@ const updatePane = async p => {
     <p class="muted" data-upmsg role="status"></p><pre data-upout hidden style="max-height:240px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap"></pre>`;
 };
 const TABS = [
+  { id: 'projects', label: 'پروژه‌ها', help: 'tdTabProjects', render: projectsPane },
   { id: 'flow', label: 'ساخت با Flow', help: 'tdTabFlow', render: flowPane },
   { id: 'export', label: 'خروجی برای ادیتور', help: 'tdTabExport', render: buildExport },
   { id: 'services', label: 'سرویس‌ها و کلیدها', help: 'tdTabServices', render: servicesPane },

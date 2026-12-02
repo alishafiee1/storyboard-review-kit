@@ -70,7 +70,8 @@ class Proj:
         with open(stub, "w", encoding="utf-8") as f:
             f.write("import sys\nprint('installed: 1.0.0 | latest: 1.1.0') if '--check' in sys.argv else print('Updated 3 files')\n")
         env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
-                   STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub)
+                   STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub,
+                   STORYBOARD_HOME=os.path.join(self.tmp, "home"))
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "engine", "tools", "serve.py")], cwd=self.root, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(50):
@@ -2356,9 +2357,11 @@ def look_high_contrast_text_contrast(proj, page):
 def tools_dialog_tabs_and_actions(proj, page):
     """«ابزارها» dialog: five tabs, folder buttons call /api/open with the right paths, update check/apply, Esc, singleton, both themes fit 390px."""
     tools_dlg(page)
+    assert page.get_attribute("#toolsDlg [data-vtab=projects]", "aria-selected") == "true"
+    tools_dlg(page, "flow")
     assert page.locator("dialog.vdlg").count() == 1
     tabs = page.locator("#toolsDlg [role=tab]")
-    assert tabs.count() == 5 and page.locator("#toolsDlg [role=tablist]").count() == 1
+    assert tabs.count() == 6 and page.locator("#toolsDlg [role=tablist]").count() == 1
     assert page.get_attribute("#toolsDlg [data-vtab=flow]", "aria-selected") == "true"
     page.focus("#toolsDlg [data-vtab=flow]")
     page.keyboard.press("ArrowLeft")  # RTL: left = next tab
@@ -2369,7 +2372,7 @@ def tools_dialog_tabs_and_actions(proj, page):
     page.keyboard.press("End")
     assert page.evaluate("document.activeElement.dataset.vtab") == "update"
     page.keyboard.press("Home")
-    assert page.get_attribute("#toolsDlg [data-vtab=flow]", "aria-selected") == "true"
+    assert page.get_attribute("#toolsDlg [data-vtab=projects]", "aria-selected") == "true"
     tools_dlg(page, "folders")
     want = {"project": ".", "images": "images", "audio": "audio", "voices": "voices", "inbox": "inbox", "docs": "docs",
             "scenario": "scenario/story.txt", "reference": "scenario/reference.txt", "prompts": "prompts/prompts.txt"}
@@ -2399,11 +2402,46 @@ def tools_dialog_tabs_and_actions(proj, page):
     page.set_viewport_size({"width": 390, "height": 800})
     for theme in ("light", "dark"):
         page.emulate_media(color_scheme=theme)
-        for tb in ("flow", "export", "folders", "update"):
+        for tb in ("projects", "flow", "export", "folders", "update"):
             page.click("#toolsDlg [data-vtab=%s]" % tb)
             assert page.evaluate("(() => { const d = document.querySelector('#toolsDlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (theme, tb)
     page.keyboard.press("Escape")
     page.wait_for_selector("#toolsDlg", state="detached")
+
+
+@test
+def tools_dialog_projects(proj, page):
+    """Tools > پروژه‌ها: current project listed; create «فیلم تازه», accept confirm, window.open gets another port whose /api/whoami is the new root."""
+    tools_dlg(page, "projects")
+    page.wait_for_selector("#tdProjList .vcard")
+    assert os.path.basename(proj.root) in page.inner_text("#tdProjList") and "همین" in page.inner_text("#tdProjList")
+    assert proj.root in page.inner_text("#toolsDlg [data-cur]")
+    page.evaluate("window.__opened = []; window.open = (u, t) => { if (t === '_blank') window.__opened.push(u); return null; }")
+    parent = os.path.join(proj.tmp, "parents")
+    os.makedirs(parent)
+    page.fill("#tdProjParent", parent)
+    page.fill("#tdProjName", "فیلم تازه")
+    page.click("#tdProjNewBtn")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_function("window.__opened.length === 1", timeout=30000)
+    url = page.evaluate("window.__opened[0]")
+    assert url, page.inner_text("#tdProjMsg")
+    root = os.path.join(parent, "فیلم تازه")
+    try:
+        origin = "http://" + url.split("//", 1)[1].split("/")[0]
+        assert origin != proj.url, url
+        who = json.load(urllib.request.urlopen(origin + "/api/whoami", timeout=5))
+        assert who["root"].endswith("فیلم تازه"), who
+    finally:
+        try:
+            pid = json.load(open(os.path.join(root, ".kit", "server.json"), encoding="utf-8"))["pid"]
+            os.kill(pid, 15)
+        except Exception:
+            pass
+    page.click("#tdProjOpenBtn")  # empty path: a local hint, no request
+    assert "مسیر" in page.inner_text("#tdProjMsg")
+    page.set_viewport_size({"width": 390, "height": 800})
+    assert page.evaluate("(() => { const d = document.querySelector('#toolsDlg'); return d.scrollWidth <= d.clientWidth + 1; })()")
 
 
 @test
@@ -3636,7 +3674,9 @@ def every_tool_has_help_text(proj, page):
     for pn in page.evaluate("[...document.querySelectorAll('#dmenu [data-panel]')].map(b=>b.dataset.panel)"):
         try:
             if pn == "tools":
-                for tb in ("flow", "export", "services", "folders", "update"):
+                sib = os.path.join(proj.tmp, "sib"); os.makedirs(sib)
+                urllib.request.urlopen(urllib.request.Request(proj.url + "/api/projects/new", json.dumps({"parent": sib, "name": "other"}).encode(), {"Content-Type": "application/json"}), timeout=60)
+                for tb in ("projects", "flow", "export", "services", "folders", "update"):
                     tools_dlg(page, tb); page.wait_for_timeout(200); grab("panel tools " + tb)
                 tools_dlg(page, "flow"); page.click("#toolsDlg [data-t=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
                 grab("panel flow"); page.keyboard.press("Escape"); page.wait_for_timeout(200)

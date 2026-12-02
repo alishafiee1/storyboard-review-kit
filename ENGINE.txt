@@ -33,6 +33,7 @@ engine/tools/ui/voicesdlg.js
 engine/tools/ui/tabdlg.js
 engine/tools/ui/exportpane.js
 engine/tools/ui/toolsdlg.js
+engine/tools/ui/projectspane.js
 engine/tools/ui/panels.js
 engine/tools/ui/player.js
 engine/tools/ui/gallery.js
