@@ -125,7 +125,10 @@ export function openAiChat({ job, payload } = {}) {
       const tt = el.querySelector('#toast');
       if (tt) document.body.append(tt);
       el.remove();
-      if (prev && prev.isConnected && prev.focus && !document.querySelector('dialog[open]')) prev.focus();
+      if (document.querySelector('dialog[open]')) return;
+      const vis = n => n && n.isConnected && n.getClientRects().length > 0;
+      const back = vis(prev) ? prev : vis($('#moreBtn')) ? $('#moreBtn') : $('#aiBtn');
+      if (back && back.focus) back.focus();
     });
     document.querySelectorAll('dialog.dlg:not(.ask)[open]').forEach(d => d.close());
     document.body.appendChild(el);

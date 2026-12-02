@@ -39,8 +39,8 @@ export function proposalEl(p, run) {
       const idx = [...box.querySelectorAll('[data-aimv]')].filter(c => c.checked).map(c => +c.dataset.aimv);
       if (!ch.length && !idx.length) return toast('چیزی انتخاب نشده');
       lock(true);
-      const mvTxt = `${ fa(idx.length) } فایل‌ها جابه‌جا شوند؟ (از inbox با «برگردان ارسال» برمی‌گردد)`;
-      const what = ch.length ? 'این تغییر روی ' + ch.map(c => c.path).join('، ') + ' نوشته شود؟ با «برگرد» برمی‌گردد.' + (idx.length ? ' ' + mvTxt + ' (جابه‌جایی‌ها با «برگرد» برنمی‌گردند)' : '') : mvTxt;
+      const mvTxt = `${ idx.length === 1 ? '۱ فایل جابه‌جا شود؟' : fa(idx.length) + ' فایل جابه‌جا شوند؟' } (از inbox با «برگردان ارسال» برمی‌گردد)`;
+      const what = ch.length ? 'این تغییر روی ' + ch.map(c => c.path).join('، ') + ' نوشته شود؟ با «برگردان» برمی‌گردد.' + (idx.length ? ' ' + mvTxt + ' (جابه‌جایی‌ها با «برگردان» برنمی‌گردند)' : '') : mvTxt;
       if (!await askConfirm(what, 'اعمال')) return lock(false);
       try {
         const r = await api('/api/ai/apply', mv.length ? { id: p.id, moves: idx } : { id: p.id });

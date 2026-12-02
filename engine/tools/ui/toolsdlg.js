@@ -32,6 +32,11 @@ const servicesPane = p => {
 const foldersPane = p => {
   p.innerHTML = `<h3>پوشه‌ها و فایل‌ها</h3>` + FOLDERS.map(([k, l, rel]) => `<div class="vcard"><div class="pkrow vr"><b class="grow">${ l }<br><bdi dir="ltr" class="muted">${ esc(rel) }</bdi></b><button type="button" class="vpill o" data-help="tdOpen" data-open="${ k }">باز کردن</button></div></div>`).join('') + `<div class="vcard"><div class="pkrow vr"><b class="grow">آپلود سناریو<br><span class="muted">فایل متنی سناریو را انتخاب کن</span></b><button type="button" class="vpill" id="tdUpload" data-help="tdUpload" data-t="upload">آپلود سناریو</button><input type="file" id="tdUpFile" accept=".txt,.md,text/plain" hidden></div><p class="muted" data-upl role="status"></p></div>`;
   p.querySelector('#tdUpFile').addEventListener('change', e => uploadScenario(p, e.target));
+  fetch('/api/projects').then(r => r.json()).then(r => {
+    const b = p.querySelector('.vcard bdi');
+    if (r && r.current && b && b.textContent === '.' && b.isConnected)
+      b.textContent = r.current;
+  }).catch(() => {});
 };
 async function uploadScenario(p, inp) {
   const f = inp.files && inp.files[0], msg = p.querySelector('[data-upl]');
@@ -52,7 +57,7 @@ async function uploadScenario(p, inp) {
     msg.textContent = '…';
     let r = await api('/api/scenario/upload', { name: f.name, text });
     if (r.kind === 'confirm') {
-      if (!(await askConfirm('سناریوی فعلی با این فایل جایگزین شود؟ (یک پشتیبان ساخته می‌شود و با «برگرد» برمی‌گردد)'))) {
+      if (!(await askConfirm('سناریوی فعلی با این فایل جایگزین شود؟ (یک پشتیبان ساخته می‌شود و با «برگردان» برمی‌گردد)'))) {
         msg.textContent = '';
         return;
       }
