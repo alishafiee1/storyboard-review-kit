@@ -6,7 +6,7 @@
   python tools/update.py --new FOLDER    create a new project in FOLDER (tool files + a small starter project)
   python tools/update.py --check         only say whether a newer version exists
 Set STORYBOARD_KIT_REPO=owner/name to use a fork."""
-import io, os, re, shutil, sys, time, urllib.request, zipfile
+import io, os, re, shutil, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request, zipfile
 
 REPO = os.environ.get("STORYBOARD_KIT_REPO", "alishafiee1/storyboard-review-kit")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(globals().get("__file__") or "tools/update.py")))  # (no __file__ when started with python -c)
@@ -16,11 +16,64 @@ IGNORE = [".env", ".engine-backup/", "__pycache__/", "*.tmp", "graphify-out/",
           "archive/", "audio/_samples/", "audio/_tests/", ".kit/history/", ".kit/undone/", ".kit/migrate-report-*.md"]  # pictures (images/) and voices (audio/) are NOT ignored: they belong in git
 
 
+UA = {"User-Agent": "storyboard-review-kit-updater"}
+
+
+def _ssl_trouble(e):
+    return isinstance(e, ssl.SSLError) or isinstance(getattr(e, "reason", None), ssl.SSLError)
+
+
+def _ps_quote(s):
+    return "'" + s.replace("'", "''") + "'"
+
+
+def download(url):
+    """The bytes of an https address. On a fresh Windows (or behind a filtering proxy) Python can fail with CERTIFICATE_VERIFY_FAILED because a
+    root certificate is missing from the store Python reads. Then, in this order: the `certifi` bundle if it is installed, curl.exe and PowerShell
+    (both use the Windows certificate store and fetch missing roots by themselves). Certificate checking is never switched off."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            return r.read()
+    except (urllib.error.URLError, ssl.SSLError, OSError) as e:
+        if not _ssl_trouble(e):
+            raise
+        first = e
+    try:
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60, context=ctx) as r:
+            return r.read()
+    except Exception:
+        pass
+    fd, tmp = tempfile.mkstemp(suffix=".download")
+    os.close(fd)
+    tries = [[("curl.exe" if os.name == "nt" else "curl"), "-L", "-f", "-sS", "--retry", "2", "-A", UA["User-Agent"], "-o", tmp, url]]
+    if os.name == "nt":
+        tries.append(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                      "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; "
+                      "Invoke-WebRequest -UseBasicParsing -Uri %s -OutFile %s" % (_ps_quote(url), _ps_quote(tmp))])
+    try:
+        for cmd in tries:
+            try:
+                if subprocess.run(cmd, capture_output=True, timeout=180).returncode == 0 and os.path.getsize(tmp) > 0:
+                    print("(Python could not verify the certificate; downloaded with %s instead)" % cmd[0])
+                    return open(tmp, "rb").read()
+            except (OSError, subprocess.SubprocessError):
+                continue
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+    sys.exit("Could not download %s\n%s\nThe certificate of this computer does not know the site. Try one of:\n"
+             "  1) open the address in your browser, save the zip, unzip it and run python tools/update.py --new there; or\n"
+             "  2) pip install certifi   (then run the command again); or\n"
+             "  3) update Windows (Settings > Windows Update) so it learns the new root certificates." % (url, first))
+
+
 def fetch():
     """Download the latest main branch as a zip -> (zipfile, top folder prefix)."""
-    req = urllib.request.Request(f"https://github.com/{REPO}/archive/refs/heads/main.zip", headers={"User-Agent": "storyboard-review-kit-updater"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        z = zipfile.ZipFile(io.BytesIO(r.read()))
+    z = zipfile.ZipFile(io.BytesIO(download(f"https://github.com/{REPO}/archive/refs/heads/main.zip")))
     return z, z.namelist()[0].split("/")[0] + "/"
 
 

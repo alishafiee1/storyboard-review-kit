@@ -138,6 +138,44 @@ class StarterFolders(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(starter, "premiere")))
 
 
+class DownloadWithBrokenCertificates(unittest.TestCase):
+    """update.download: a CERTIFICATE_VERIFY_FAILED of Python falls back to curl / PowerShell; other errors are not hidden; checking is never switched off."""
+
+    def ssl_error(self):
+        import ssl, urllib.error
+        return urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed: unable to get local issuer certificate"))
+
+    def test_a_certificate_error_falls_back_to_curl(self):
+        import update, subprocess
+        calls = []
+
+        def fake_run(cmd, **kw):
+            calls.append(cmd[0])
+            open(cmd[cmd.index("-o") + 1], "wb").write(b"PAYLOAD")
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with mock.patch.object(update.urllib.request, "urlopen", side_effect=self.ssl_error()), mock.patch.object(update.subprocess, "run", fake_run), \
+                mock.patch.dict(sys.modules, {"certifi": None}):
+            self.assertEqual(update.download("https://example.invalid/x.zip"), b"PAYLOAD")
+        self.assertEqual(len(calls), 1)  # curl worked, PowerShell was not needed
+
+    def test_other_network_errors_are_not_swallowed(self):
+        import update, urllib.error
+        with mock.patch.object(update.urllib.request, "urlopen", side_effect=urllib.error.URLError(OSError("no route"))), mock.patch.object(update.subprocess, "run") as run:
+            with self.assertRaises(urllib.error.URLError):
+                update.download("https://example.invalid/x.zip")
+            run.assert_not_called()
+
+    def test_when_every_fallback_fails_it_explains_what_to_do(self):
+        import update, subprocess
+        with mock.patch.object(update.urllib.request, "urlopen", side_effect=self.ssl_error()), \
+                mock.patch.object(update.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)), mock.patch.dict(sys.modules, {"certifi": None}):
+            with self.assertRaises(SystemExit) as cm:
+                update.download("https://example.invalid/x.zip")
+        self.assertIn("certifi", str(cm.exception))
+        self.assertIn("Windows Update", str(cm.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
 
