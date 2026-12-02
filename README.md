@@ -27,44 +27,44 @@ The full guide, with a ready-made prompt for the AI, is in [WORKFLOW.md](WORKFLO
 - **Automatic downloads**: when the review server runs it watches your `Downloads` folder and moves Flow files that belong to this project into `images/scenes/bNN/` or `images/refs/` by itself (turn off with `"watch_downloads": false` in `kit-config.json`). Odd files go to `inbox/`.
 - **Archive**: the archive icon under a picture sends the shown version to `images/archive/` (nothing is deleted); the archive icon next to it opens a popup of the archived versions to browse and bring back.
 - **Undo**: structural changes (add, delete, move) are snapshotted in `.kit/history`; press **Ctrl+Z** or the undo icon in the top bar.
-- **Video prompts and clips**, **edit advice** (`fx:`), **subtitles** (`fa.srt` / `en.srt`, timed by the voice files), **batch prompts** for Flow (`python tools/batch.py b05`).
-- **Premiere hand-over**: `python tools/premiere_export.py` writes a timeline. Menu → **Export for the editor** (or `python tools/pack.py`) zips the review page, the scenario and only the chosen pictures and voices, plus the Premiere package and a README; the editor installs Python and opens the page.
-- **Safe updates**: `python tools/update.py` replaces only the tool files (and the AI guide); your scenario, prompts, images and audio are never touched.
+- **Video prompts and clips**, **edit advice** (`fx:`), **subtitles** (`fa.srt` / `en.srt`, timed by the voice files), **batch prompts** for Flow (`python engine/tools/batch.py b05`).
+- **Premiere hand-over**: `python engine/tools/premiere_export.py` writes a timeline. Menu → **Export for the editor** (or `python engine/tools/pack.py`) zips the review page, the scenario and only the chosen pictures and voices, plus the Premiere package and a README; the editor installs Python and opens the page.
+- **Safe updates**: `python engine/tools/update.py` replaces only the tool files (and the AI guide); your scenario, prompts, images and audio are never touched.
 
 ## Quick start (Windows, macOS, Linux)
 Needs Python 3.9+ (no packages to install). `ffmpeg` is needed only for a few voice models that answer raw audio.
 
 ```bash
 # 1) create a project folder from the latest version
-python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alishafiee1/storyboard-review-kit/main/tools/update.py').read())" --new my-video
+python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alishafiee1/storyboard-review-kit/main/engine/tools/update.py').read())" --new my-video
 
 # 2) open the review page
 cd my-video
-python tools/serve.py        # Windows: double-click click-for-review.bat
+python engine/tools/serve.py        # Windows: double-click click-for-review.bat
 ```
 Then open the URL it prints (usually http://127.0.0.1:8765/review.html; several projects get 8766, 8767...). The server stops by itself about 90 seconds after you close the page.
 
-**`CERTIFICATE_VERIFY_FAILED` on a fresh Windows?** Python could not find a root certificate. Since 2.6 the updater retries by itself with `curl.exe` / PowerShell (they use the Windows store). If that still fails: update Windows, or `pip install certifi`, or download the zip of this repository in your browser, unzip it and run `python tools/update.py --new my-video` from the unzipped folder.
+**`CERTIFICATE_VERIFY_FAILED` on a fresh Windows?** Python could not find a root certificate. Since 2.6 the updater retries by itself with `curl.exe` / PowerShell (they use the Windows store). If that still fails: update Windows, or `pip install certifi`, or download the zip of this repository in your browser, unzip it and run `python engine/tools/update.py --new my-video` from the unzipped folder.
 
 ## Add it to an existing project
-Copy `tools/update.py` from this repository into the project's `tools/` folder once, then run it there:
+Copy `engine/tools/update.py` from this repository into the project's `engine/tools/` folder (create it) once, then run it from the project root:
 ```bash
 cd my-video
-python tools/update.py          # replaces review.html, click-for-review.bat, tools/ and the AI guide in skills/
-python tools/update.py --check  # only tells you if a newer version exists
+python engine/tools/update.py          # replaces everything in engine/ (page, tools, AI guide) and click-for-review.bat
+python engine/tools/update.py --check  # only tells you if a newer version exists
 ```
-Replaced files are copied to `.engine-backup/` first. If the project is in the old format, the updater says so: run `python tools/migrate.py` (a dry run, nothing changes), then `python tools/migrate.py --apply` if the report looks right (it makes a backup and can be undone with `--undo`).
+Replaced files are copied to `.engine-backup/` first. If the project is in the old format, the updater says so: run `python engine/tools/migrate.py` (a dry run, nothing changes), then `python engine/tools/migrate.py --apply` if the report looks right (it makes a backup and can be undone with `--undo`).
 
 ## Working with an AI assistant
 Every project carries a short guide for AI coding assistants: `skills/how-to-write-prompts-for-flow.md` (the rules, the `story.txt` format, file naming, the review loop) plus a `CLAUDE.md` that points to it and holds your project's own rules (style, narrator tone, characters). The guide is an engine file, so `update.py` keeps it current. Tell your assistant to read `CLAUDE.md` first.
 
 ## Settings and voice-over (optional)
-Open the menu (top right) → **Settings** and paste your OpenRouter key (it is saved to `.env` next to the project, git-ignored and never shown again; a "test key" button checks it). The same panel switches the Downloads watcher on or off and changes its folder. Then open **Voices & speakers**, pick a voice per speaker, and build the voices of a line or scene. The last menu row, **Help**, shows short cards of how the kit works with a "more" button each. Nothing is generated (and nothing is charged) until you press a button. Tones (the Persian word after a speaker's name, e.g. `علی (مرموز)`) map to English audio tags in `voices/voice-config.json`; `python tools/voice_test.py` shows which models, voices and tones work (it shows the cost first; add `--yes` to generate).
+Open the menu (top right) → **Settings** and paste your OpenRouter key (it is saved to `.env` next to the project, git-ignored and never shown again; a "test key" button checks it). The same panel switches the Downloads watcher on or off and changes its folder. Then open **Voices & speakers**, pick a voice per speaker, and build the voices of a line or scene. The last menu row, **Help**, shows short cards of how the kit works with a "more" button each. Nothing is generated (and nothing is charged) until you press a button. Tones (the Persian word after a speaker's name, e.g. `علی (مرموز)`) map to English audio tags in `voices/voice-config.json`; `python engine/tools/voice_test.py` shows which models, voices and tones work (it shows the cost first; add `--yes` to generate).
 
 ## Folder layout
 | Path | What |
 |---|---|
-| `review.html`, `click-for-review.bat`, `tools/`, `skills/how-to-write-prompts-for-flow.md` | the tool (updated by `update.py`) |
+| `engine/` (page, tools, AI guide), `click-for-review.bat` | the tool (updated by `update.py`) |
 | `scenario/story.txt` | scenes, dialogue, speakers, notes, flags |
 | `prompts/prompts.txt`, `prompts/video-prompts.txt` | one complete image / image-to-video prompt per picture |
 | `images/scenes/bNN/`, `images/refs/<KIND>/` | pictures (10 per batch folder) and references |
@@ -74,7 +74,7 @@ Open the menu (top right) → **Settings** and paste your OpenRouter key (it is 
 | `.kit/` | undo history and import logs (do not edit) |
 
 ## Development
-The code map, the file format, the API and a checklist for new features are in [rodo/storyboard-review-kit/project/architecture.md](rodo/storyboard-review-kit/project/architecture.md). The page is `review.html` (shell) + `tools/ui/` (style and scripts) + `tools/*.py` (server, voices, subtitles). Unit tests: `python -m unittest discover -s tools/tests -p "test_*.py"`. Browser tests: `pip install playwright`, then `python tools/tests/run.py` (they run on a temporary copy of a small project; nothing is generated or charged). After changing the page on purpose, refresh the recorded page with `python tools/tests/run.py --update-baseline` and read the diff in `tools/tests/baseline/`.
+The code map, the file format, the API and a checklist for new features are in [rodo/storyboard-review-kit/project/architecture.md](rodo/storyboard-review-kit/project/architecture.md). The page is `review.html` (shell) + `tools/ui/` (style and scripts) + `tools/*.py` (server, voices, subtitles). Unit tests: `python -m unittest discover -s engine/tools/tests -p "test_*.py"`. Browser tests: `pip install playwright`, then `python engine/tools/tests/run.py` (they run on a temporary copy of a small project; nothing is generated or charged). After changing the page on purpose, refresh the recorded page with `python engine/tools/tests/run.py --update-baseline` and read the diff in `tools/tests/baseline/`.
 
 ## Keywords
 storyboard tool, AI video production, text-to-speech voice-over, scenario editor, image prompt manager, animation pipeline, Persian / Farsi RTL, OpenRouter, ElevenLabs, Google Flow, review page, YouTube video planning.

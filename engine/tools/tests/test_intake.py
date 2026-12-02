@@ -245,7 +245,7 @@ class Folders(Base):
 class Batch(Folders):
     def cli(self, *a):
         self.sub("pass")
-        return subprocess.run([sys.executable, "tools/batch.py", *a], cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        return subprocess.run([sys.executable, "engine/tools/batch.py", *a], cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
 
     def test_text_of_a_batch(self):
         r = self.cli("b05")

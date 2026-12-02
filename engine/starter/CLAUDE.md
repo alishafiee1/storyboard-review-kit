@@ -12,7 +12,7 @@
 | `images/scenes/bNN/`، `images/refs/<KIND>/` | تصویرها و رفرنس‌ها (نگهبان `Downloads` خودکار پر می‌کند) |
 | `inbox/` | منابع متفرقه؛ وقتی کاربر خواست، طبق بخش ۵ راهنما مرتب کن (جابه‌جایی، هرگز حذف) |
 | `audio/`، `videos/`، `premiere/` | صدا، کلیپ و خروجی ادیتور |
-| `review.html`، `click-for-review.bat`، `tools/` | موتور؛ دستی ویرایش نکن (`python tools/update.py`) |
+| `engine/`، `click-for-review.bat` | موتور؛ دستی ویرایش نکن (`python engine/tools/update.py`) |
 | `.kit/` | تاریخچه و لاگ‌ها؛ دست نزن |
 
 ## قانون‌های این پروژه

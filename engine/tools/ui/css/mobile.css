@@ -434,3 +434,8 @@
 }
 
 @media (max-width:699px) { .mount > .mw { left:16px; bottom:16px; } }
+
+/* the «پروژه‌ها» inputs: one per line on a phone, never wider than the dialog */
+@media (max-width:480px) {
+  #toolsDlg .pkrow > input[type=text] { flex:1 1 100%; min-width:0; max-width:100%; box-sizing:border-box; }
+}

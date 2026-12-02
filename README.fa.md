@@ -27,31 +27,31 @@
 - **دانلود خودکار:** وقتی سرور بازبینی بازه، پوشهٔ `Downloads` رو زیر نظر داره و فایل‌های Flow که مال همین پروژه‌ان رو خودش به `images/scenes/bNN/` یا `images/refs/` می‌بره (برای خاموش‌کردن: `"watch_downloads": false` توی `kit-config.json`). فایل‌های متفرقه می‌رن `inbox/`.
 - **آرشیو:** آیکون آرشیو زیر هر تصویر، نسخهٔ جاری رو می‌بره توی `images/archive/` (چیزی پاک نمی‌شه)؛ آیکون کنارش پنجرهٔ آرشیوشده‌ها رو باز می‌کنه تا ببینی و برگردونی.
 - **برگردان (Undo):** تغییرهای ساختاری (افزودن، حذف، جابه‌جایی) توی `.kit/history` عکس می‌گیرن؛ با **Ctrl+Z** یا آیکون برگردان نوار بالا پس می‌گیری.
-- **پرامپت ویدیو**، **توصیهٔ ادیت** (`fx:`)، **زیرنویس** (`fa.srt` و `en.srt` با زمان‌بندی از روی صداها) و **پرامپت دسته** برای Flow (`python tools/batch.py b05`).
-- **تحویل به ادیتور:** `python tools/premiere_export.py` تایم‌لاین پریمیر می‌سازه و `python tools/pack.py` پروژه رو برای ادیتور زیپ می‌کنه.
-- **آپدیت امن:** `python tools/update.py` فقط فایل‌های ابزار (و راهنمای هوش مصنوعی) رو عوض می‌کنه؛ سناریو، پرامپت، عکس و صدای تو دست نمی‌خوره.
+- **پرامپت ویدیو**، **توصیهٔ ادیت** (`fx:`)، **زیرنویس** (`fa.srt` و `en.srt` با زمان‌بندی از روی صداها) و **پرامپت دسته** برای Flow (`python engine/tools/batch.py b05`).
+- **تحویل به ادیتور:** `python engine/tools/premiere_export.py` تایم‌لاین پریمیر می‌سازه و `python engine/tools/pack.py` پروژه رو برای ادیتور زیپ می‌کنه.
+- **آپدیت امن:** `python engine/tools/update.py` فقط فایل‌های ابزار (و راهنمای هوش مصنوعی) رو عوض می‌کنه؛ سناریو، پرامپت، عکس و صدای تو دست نمی‌خوره.
 
 ## شروع سریع
 پیش‌نیاز: Python نسخهٔ ۳٫۹ به بالا (بدون نصب بستهٔ اضافه).
 
 ```bash
 # ساخت پروژهٔ جدید از آخرین نسخه
-python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alishafiee1/storyboard-review-kit/main/tools/update.py').read())" --new my-video
+python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alishafiee1/storyboard-review-kit/main/engine/tools/update.py').read())" --new my-video
 cd my-video
-python tools/serve.py        # ویندوز: دابل‌کلیک روی click-for-review.bat
+python engine/tools/serve.py        # ویندوز: دابل‌کلیک روی click-for-review.bat
 ```
 بعد آدرسی که سرور چاپ می‌کنه رو باز کن (معمولاً http://127.0.0.1:8765/review.html؛ پروژهٔ بعدی ۸۷۶۶ و...)
 
-**خطای `CERTIFICATE_VERIFY_FAILED` روی ویندوز تازه؟** یعنی Python یکی از گواهی‌های ریشه رو پیدا نکرده. آپدیت‌کننده از نسخهٔ ۲٫۶ خودش دوباره با `curl.exe` یا PowerShell (که از گواهی‌های خود ویندوز استفاده می‌کنن) تلاش می‌کنه. اگه باز هم نشد: ویندوز رو آپدیت کن، یا `pip install certifi` بزن، یا زیپ همین مخزن رو با مرورگر دانلود و باز کن و از همون پوشه `python tools/update.py --new my-video` رو بزن.
+**خطای `CERTIFICATE_VERIFY_FAILED` روی ویندوز تازه؟** یعنی Python یکی از گواهی‌های ریشه رو پیدا نکرده. آپدیت‌کننده از نسخهٔ ۲٫۶ خودش دوباره با `curl.exe` یا PowerShell (که از گواهی‌های خود ویندوز استفاده می‌کنن) تلاش می‌کنه. اگه باز هم نشد: ویندوز رو آپدیت کن، یا `pip install certifi` بزن، یا زیپ همین مخزن رو با مرورگر دانلود و باز کن و از همون پوشه `python engine/tools/update.py --new my-video` رو بزن.
 
 ## اضافه‌کردن به پروژهٔ موجود
-یه بار فایل `tools/update.py` این مخزن رو توی پوشهٔ `tools/` پروژه کپی کن و همون‌جا اجراش کن:
+یه بار فایل `engine/tools/update.py` این مخزن رو توی پوشهٔ `engine/tools/` پروژه (خودت بساز) کپی کن و از ریشهٔ پروژه اجراش کن:
 ```bash
 cd my-video
-python tools/update.py          # review.html، tools/ و راهنمای هوش مصنوعی توی skills/ عوض می‌شن
-python tools/update.py --check  # فقط می‌گه نسخهٔ جدیدتری هست یا نه
+python engine/tools/update.py          # همهٔ پوشهٔ engine/ (صفحه، ابزارها، راهنمای هوش مصنوعی) و click-for-review.bat عوض می‌شن
+python engine/tools/update.py --check  # فقط می‌گه نسخهٔ جدیدتری هست یا نه
 ```
-فایل‌های قدیمی قبل از جایگزینی توی `.engine-backup/` کپی می‌شن. اگه پروژه‌ت قدیمی باشه، آپدیت‌کننده بهت می‌گه: اول `python tools/migrate.py` (فقط گزارش، چیزی عوض نمی‌شه) و اگه گزارش خوب بود `python tools/migrate.py --apply` (پشتیبان می‌گیره و با `--undo` برمی‌گرده).
+فایل‌های قدیمی قبل از جایگزینی توی `.engine-backup/` کپی می‌شن. اگه پروژه‌ت قدیمی باشه، آپدیت‌کننده بهت می‌گه: اول `python engine/tools/migrate.py` (فقط گزارش، چیزی عوض نمی‌شه) و اگه گزارش خوب بود `python engine/tools/migrate.py --apply` (پشتیبان می‌گیره و با `--undo` برمی‌گرده).
 
 ## کار با دستیار هوش مصنوعی
 هر پروژه یه راهنمای کوتاه برای دستیارهای برنامه‌نویسی داره: `skills/how-to-write-prompts-for-flow.md` (قانون‌ها، قالب `story.txt`، اسم‌گذاری فایل‌ها و حلقهٔ بازبینی) و یه `CLAUDE.md` که به اون اشاره می‌کنه و قانون‌های مخصوص پروژهٔ خودت رو نگه می‌داره (سبک، لحن راوی، شخصیت‌ها). راهنما جزو موتوره و با `update.py` همیشه به‌روز می‌مونه. به دستیارت بگو اول `CLAUDE.md` رو بخونه.
@@ -62,7 +62,7 @@ python tools/update.py --check  # فقط می‌گه نسخهٔ جدیدتری �
 ## ساختار پوشه‌ها
 | مسیر | چیه |
 |---|---|
-| `review.html`، `click-for-review.bat`، `tools/`، `skills/how-to-write-prompts-for-flow.md` | خود ابزار (با `update.py` به‌روز می‌شه) |
+| `engine/` (صفحه، ابزارها، راهنمای هوش مصنوعی)، `click-for-review.bat` | خود ابزار (با `update.py` به‌روز می‌شه) |
 | `scenario/story.txt` | صحنه‌ها، دیالوگ‌ها، گوینده‌ها، یادداشت‌ها و پرچم‌ها |
 | `prompts/prompts.txt` و `prompts/video-prompts.txt` | یه پرامپت کامل تصویر و ویدیو برای هر تصویر |
 | `images/scenes/bNN/` و `images/refs/<KIND>/` | تصویرها (۱۰ تا توی هر پوشهٔ دسته) و رفرنس‌ها |
@@ -72,7 +72,7 @@ python tools/update.py --check  # فقط می‌گه نسخهٔ جدیدتری �
 | `.kit/` | تاریخچهٔ برگردان و لاگ ورود فایل‌ها (دست نزن) |
 
 ## توسعه
-نقشهٔ کد، قالب فایل‌ها، API و چک‌لیست قابلیت جدید توی [rodo/storyboard-review-kit/project/architecture.md](rodo/storyboard-review-kit/project/architecture.md) هست. تست واحد: `python -m unittest discover -s tools/tests -p "test_*.py"`. تست مرورگر: `pip install playwright` و بعد `python tools/tests/run.py`.
+نقشهٔ کد، قالب فایل‌ها، API و چک‌لیست قابلیت جدید توی [rodo/storyboard-review-kit/project/architecture.md](rodo/storyboard-review-kit/project/architecture.md) هست. تست واحد: `python -m unittest discover -s engine/tools/tests -p "test_*.py"`. تست مرورگر: `pip install playwright` و بعد `python engine/tools/tests/run.py`.
 
 ## لایسنس
 [MIT](LICENSE): استفادهٔ شخصی و تجاری رایگان.

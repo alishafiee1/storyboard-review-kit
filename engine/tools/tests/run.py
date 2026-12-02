@@ -3248,6 +3248,7 @@ def flow_panel_menu_and_controls(proj, page):
 
     # 2. Tools dialog -> «باز کردن پنل Flow»
     page.click("#dmenu [data-panel=tools]")
+    page.click("#toolsDlg [data-vtab=flow]")  # the first tab is «پروژه‌ها»
     page.click("#toolsDlg [data-t=flow]")
     page.wait_for_selector("#flowModal[open]")
 
