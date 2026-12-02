@@ -65,7 +65,11 @@ class Proj:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
         self.url = "http://127.0.0.1:%d" % self.port
-        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1")
+        stub = os.path.join(self.tmp, "update_stub.py")
+        with open(stub, "w", encoding="utf-8") as f:
+            f.write("import sys\nprint('installed: 1.0.0 | latest: 1.1.0') if '--check' in sys.argv else print('Updated 3 files')\n")
+        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
+                   STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub)
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "tools", "serve.py")], cwd=self.root, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(50):
@@ -182,6 +186,20 @@ def voices_dlg(page, tab=None):
     if tab:
         page.click("[data-vtab=%s]" % tab)
         page.wait_for_selector('.vpane[data-pane=%s]:not([hidden])' % tab)
+
+
+def tools_dlg(page, tab=None):
+    """Open the tools dialog (through the menu if needed) and optionally one of its tabs."""
+    if not page.is_visible("#toolsDlg[open]"):
+        if not page.evaluate("document.body.classList.contains('dopen')"):
+            page.click("#menuBtn")
+        if page.is_visible("#dback"):
+            page.click("#dback")
+        page.click("#dmenu [data-panel=tools]")
+        page.wait_for_selector("#toolsDlg[open]")
+    if tab:
+        page.click("#toolsDlg [data-vtab=%s]" % tab)
+        page.wait_for_selector('#toolsDlg .vpane[data-pane=%s]:not([hidden])' % tab)
 
 
 def close_vdlg(page):
@@ -646,7 +664,7 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 9 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 8 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
     assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" not in labels
     drawer(page, "filter")
@@ -739,8 +757,8 @@ def line_audio_buttons(proj, page):
 
 @test
 def subtitles_button(proj, page):
-    drawer(page, "export")
-    page.click("#pExport [data-ex=subs]")
+    tools_dlg(page, "export")
+    page.click("#toolsDlg [data-ex=subs]")
     for lg in ("fa", "en"):
         proj.wait("subtitles/%s.srt" % lg, "-->")
 
@@ -2162,10 +2180,10 @@ def export_for_the_editor_holds_only_the_chosen_files(proj, page):
     import zipfile
     on_disk = [n for n in os.listdir(os.path.join(proj.root, "images", "scenes")) if n.startswith("IMG001")]
     assert len(on_disk) == 2  # two versions of IMG001 on disk
-    drawer(page, "export")
+    tools_dlg(page, "export")
     page.wait_for_selector("[data-ex=go]")
     page.click("[data-ex=go]")
-    page.wait_for_function("document.querySelector('#exres') && document.querySelector('#exres').innerText.includes('آماده شد')", timeout=90000)
+    page.wait_for_function("document.querySelector('[data-r=zip]') && document.querySelector('[data-r=zip]').innerText.includes('آماده شد')", timeout=90000)
     z = os.path.join(os.path.dirname(proj.root), os.path.basename(proj.root) + "-for-editor.zip")
     names = zipfile.ZipFile(z).namelist()
     base = os.path.basename(proj.root) + "/"
@@ -2334,6 +2352,60 @@ def look_high_contrast_text_contrast(proj, page):
 
 
 @test
+def tools_dialog_tabs_and_actions(proj, page):
+    """«ابزارها» dialog: five tabs, folder buttons call /api/open with the right paths, update check/apply, Esc, singleton, both themes fit 390px."""
+    tools_dlg(page)
+    assert page.locator("dialog.vdlg").count() == 1
+    tabs = page.locator("#toolsDlg [role=tab]")
+    assert tabs.count() == 5 and page.locator("#toolsDlg [role=tablist]").count() == 1
+    assert page.get_attribute("#toolsDlg [data-vtab=flow]", "aria-selected") == "true"
+    page.focus("#toolsDlg [data-vtab=flow]")
+    page.keyboard.press("ArrowLeft")  # RTL: left = next tab
+    assert page.get_attribute("#toolsDlg [data-vtab=export]", "aria-selected") == "true"
+    assert page.evaluate("document.activeElement.dataset.vtab") == "export"
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("document.activeElement.dataset.vtab") == "flow"
+    page.keyboard.press("End")
+    assert page.evaluate("document.activeElement.dataset.vtab") == "update"
+    page.keyboard.press("Home")
+    assert page.get_attribute("#toolsDlg [data-vtab=flow]", "aria-selected") == "true"
+    tools_dlg(page, "folders")
+    want = {"project": ".", "images": "images", "audio": "audio", "voices": "voices", "inbox": "inbox", "docs": "docs",
+            "scenario": "scenario/story.txt", "reference": "scenario/reference.txt", "prompts": "prompts/prompts.txt"}
+    assert page.locator("#toolsDlg [data-open]").count() == 9
+    rf = os.path.join(proj.root, "scenario", "reference.txt")
+    if not os.path.exists(rf):
+        open(rf, "w", encoding="utf-8").write("REF\n")
+    for k, rel in want.items():
+        with page.expect_response(lambda r: r.url.endswith("/api/open")) as ri:
+            page.click("#toolsDlg [data-open=%s]" % k)
+        j = ri.value.json()
+        assert j["ok"] and j["path"] == rel, (k, j)
+        page.wait_for_function("document.querySelector('#toast') && document.querySelector('#toast').innerText.includes('باز شد')")
+    tools_dlg(page, "update")
+    assert page.inner_text("#toolsDlg [data-ver]").strip()
+    page.click("#toolsDlg [data-t=check]")
+    page.wait_for_function("document.querySelector('[data-upmsg]').innerText.includes('1.1.0')")
+    page.click("#toolsDlg [data-t=update]")
+    page.click("dialog.ask [data-ask=ok]")
+    page.wait_for_function("document.querySelector('[data-upout]').innerText.includes('Updated 3 files')")
+    assert "پنجرهٔ سرور" in page.inner_text("[data-upmsg]")
+    assert page.is_enabled("#toolsDlg [data-t=update]")
+    page.evaluate("document.querySelector('#menuBtn').click()")  # modal: a second open must not duplicate
+    page.evaluate("import('/tools/ui/toolsdlg.js').then(m => m.openToolsDialog('export'))")
+    assert page.locator("dialog.vdlg").count() == 1
+    assert page.locator("#toolsDlg [data-ex]").count() >= 4
+    page.set_viewport_size({"width": 390, "height": 800})
+    for theme in ("light", "dark"):
+        page.emulate_media(color_scheme=theme)
+        for tb in ("flow", "export", "folders", "update"):
+            page.click("#toolsDlg [data-vtab=%s]" % tb)
+            assert page.evaluate("(() => { const d = document.querySelector('#toolsDlg'); return d.scrollWidth <= d.clientWidth + 1; })()"), (theme, tb)
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#toolsDlg", state="detached")
+
+
+@test
 def drawer_has_tools_group(proj, page):
     """The drawer menu has a «ابزارها» group with Flow and export; settings no longer holds the key."""
     page.click("#menuBtn")
@@ -2341,7 +2413,7 @@ def drawer_has_tools_group(proj, page):
     groups = page.eval_on_selector_all("#dmenu .dgrp", "e => e.map(x => x.textContent)")
     assert "ابزارها" in groups
     nxt = page.evaluate("""() => { const g = [...document.querySelectorAll('#dmenu .dgrp')].find(x => x.textContent === 'ابزارها'); const r = []; for (let e = g.nextElementSibling; e && !e.classList.contains('dgrp'); e = e.nextElementSibling) r.push(e.dataset.panel); return r; }""")
-    assert nxt == ["flow", "export"], nxt
+    assert nxt == ["tools"], nxt
     page.click('[data-panel="settings"]')
     page.wait_for_selector("#swatch")
     assert page.locator("#pSettings #skey").count() == 0
@@ -2814,7 +2886,7 @@ def redo_gallery_filter_inbox_preview_and_regen_all(proj, page):
 
 @test
 def workspace_speed_premiere_export_and_bulk_gallery(proj, page):
-    """Footer speed control [−] label [+]; #pExport builds & checks Premiere XML; #morePop has section headers; gallery bulk redo works."""
+    """Footer speed control [−] label [+]; the tools dialog builds & checks Premiere XML; #morePop has section headers; gallery bulk redo works."""
     at(page, "IMG001")
     assert page.inner_text(".ftp .spdl").strip() == "۱×"
     page.click(".ftp [data-spd='inc']")
@@ -2829,13 +2901,14 @@ def workspace_speed_premiere_export_and_bulk_gallery(proj, page):
     smore(page)
     assert page.locator(".blk.on .pghead .pop.menu .mhead").count() == 1
     page.keyboard.press("Escape")
-    drawer(page, "export")
+    tools_dlg(page, "export")
     page.click("[data-ex=px-fa]")
-    page.wait_for_function("document.querySelector('#pxres') && document.querySelector('#pxres').innerText.includes('premiere_fa.xml')")
+    page.wait_for_function("document.querySelector('[data-r=px]') && document.querySelector('[data-r=px]').innerText.includes('premiere_fa.xml')")
     assert os.path.exists(os.path.join(proj.root, "premiere", "premiere_fa.xml"))
     page.click("[data-ex=pchk]")
-    page.wait_for_function("document.querySelector('#pxres') && document.querySelector('#pxres').innerText.includes('سالم')")
-    undrawer(page)
+    page.wait_for_function("document.querySelector('[data-r=px]') && document.querySelector('[data-r=px]').innerText.includes('سالم')")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#toolsDlg", state="detached")
     page.click("#galBtn")
     page.wait_for_selector("#ggrid .tile[data-id]")
     page.click("#gSel")
@@ -3084,10 +3157,11 @@ def flow_panel_menu_and_controls(proj, page):
 
     # 1. Open drawer via top menu button
     drawer(page)
-    page.wait_for_selector("#dmenu [data-panel=flow]")
+    page.wait_for_selector("#dmenu [data-panel=tools]")
 
-    # 2. Click «ساخت با Flow»
-    page.click("#dmenu [data-panel=flow]")
+    # 2. Tools dialog -> «باز کردن پنل Flow»
+    page.click("#dmenu [data-panel=tools]")
+    page.click("#toolsDlg [data-t=flow]")
     page.wait_for_selector("#flowModal[open]")
 
     # 3. Assert Chrome controls & click Launch Chrome
@@ -3538,11 +3612,12 @@ def every_tool_has_help_text(proj, page):
     drawer(page); grab("drawer")
     for pn in page.evaluate("[...document.querySelectorAll('#dmenu [data-panel]')].map(b=>b.dataset.panel)"):
         try:
-            if pn == "flow":
-                drawer(page)
-                if page.is_visible("#dback"): page.click("#dback")
-                page.click("#dmenu [data-panel=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
+            if pn == "tools":
+                for tb in ("flow", "export", "services", "folders", "update"):
+                    tools_dlg(page, tb); page.wait_for_timeout(200); grab("panel tools " + tb)
+                tools_dlg(page, "flow"); page.click("#toolsDlg [data-t=flow]"); page.wait_for_selector("#flowModal[open]"); page.wait_for_timeout(300)
                 grab("panel flow"); page.keyboard.press("Escape"); page.wait_for_timeout(200)
+                drawer(page)
                 continue
             if pn == "spk":
                 voices_dlg(page)

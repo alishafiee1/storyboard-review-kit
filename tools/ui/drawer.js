@@ -26,7 +26,7 @@ import {
   buildKeys,
   keysClick
 } from './keys.js';
-import { openFlowPanel } from './flow_panel.js';
+import { openToolsDialog } from './toolsdlg.js';
 import { openVoicesDialog } from './voicesdlg.js';
 import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
@@ -41,7 +41,6 @@ const PANELS = {
   inbox: '#pInbox',
   keys: '#pKeys',
   settings: '#pSettings',
-  export: '#pExport',
   help: '#pHelp'
 };
 const ROWS = [
@@ -66,14 +65,9 @@ const ROWS = [
     'ورودی‌ها و inbox'
   ],
   [
-    'flow',
-    'image',
-    'ساخت با Flow'
-  ],
-  [
-    'export',
-    'batch',
-    'خروجی برای ادیتور'
+    'tools',
+    'gear',
+    'ابزارها'
   ],
   [
     'settings',
@@ -94,7 +88,7 @@ const ROWS = [
 const GROUPS = [
   ['ناوبری و مرور', ['filter', 'archive']],
   ['تولید و رسانه', ['spk', 'inbox']],
-  ['ابزارها', ['flow', 'export']],
+  ['ابزارها', ['tools']],
   ['سیستم و راهنما', ['settings', 'keys', 'help']]
 ];
 const FILTERS = [
@@ -343,68 +337,6 @@ async function settingsClick(act, on) {
     fail(e);
   }
 }
-/* ---- export for the editor: Premiere XML, subtitles, and one zip with the chosen pictures and voices */
-function buildExport() {
-  const P = $('#pExport');
-  if (P.querySelector('#exres') && P.querySelector('#exres').dataset.busy === '1')
-    return;
-  const isRefs = S.book === 'refs';
-  const notice = isRefs ? `<p class="muted" style="color:var(--accent,#b55a42);margin-bottom:12px">توجه: ابزارهای خروجی فقط از روی داستان اصلی (story.txt) ساخته می‌شوند.</p>` : '';
-  P.innerHTML = notice + `<h4>تایم‌لاین پریمیر (XML)</h4>
-    <p class="muted">خروجی ساده با مسیر نسبی در پوشهٔ <bdi dir="ltr">premiere/</bdi> از روی ترتیب داستان و نسخه‌های تأییدشده.</p>
-    <div class="srow act"><button type="button" class="outline" data-ex="px-fa">ساخت XML فارسی</button><button type="button" class="outline" data-ex="px-en">ساخت XML انگلیسی</button><button type="button" class="quiet" data-ex="pchk">بررسی فایل‌های XML</button></div>
-    <p id="pxres" class="muted" role="status"></p>
-    <h4>زیرنویس (SRT)</h4>
-    <div class="srow"><span class="st"><small class="muted">فایل‌های <bdi dir="ltr">subtitles/fa.srt</bdi> و <bdi dir="ltr">en.srt</bdi></small></span><button type="button" class="outline" data-ex="subs">ساخت زیرنویس</button></div>
-    <p id="subres" class="muted" role="status"></p>
-    <h4>زیپ برای ادیتور</h4>
-    <p class="muted">یه زیپ کنار پوشهٔ پروژه ساخته می‌شه شامل صفحهٔ بازبینی، سناریو، فقط عکس و صدای <b>انتخاب‌شده</b> و بستهٔ پریمیر.</p>
-    <label class="srow"><input type="checkbox" id="exclips"> <span>کلیپ‌های ویدیویی (<bdi dir="ltr">videos/clips</bdi>) هم باشه</span></label>
-    <div class="srow"><button type="button" class="outline" data-ex="go">ساخت زیپ</button></div>
-    <p id="exres" class="muted" role="status"></p>`;
-}
-async function exportAct(act, btn) {
-  if (act === 'go')
-    return exportGo(btn);
-  const px = $('#pxres'), sb = $('#subres');
-  btn.disabled = true;
-  try {
-    if (act === 'subs') {
-      sb.textContent = 'در حال ساخت زیرنویس…';
-      const r = await api('/api/subtitles', {});
-      sb.textContent = r.message || 'ساخته شد';
-    } else if (act === 'px-fa' || act === 'px-en') {
-      const lang = act.slice(3);
-      px.textContent = 'در حال ساخت XML…';
-      const r = await api('/api/premiere/export', { lang });
-      px.innerHTML = `ساخته شد: <bdi dir="ltr">${ esc(r.path) }</bdi>${ r.warnings.length ? '<br>هشدار: ' + r.warnings.slice(0, 5).map(esc).join('، ') : '' }`;
-    } else if (act === 'pchk') {
-      px.textContent = 'در حال بررسی…';
-      const r = await api('/api/premiere/check', {});
-      px.innerHTML = r.xmls.length ? r.xmls.map(x => `<bdi dir="ltr">${ esc(x.name) }</bdi>: ${ fa(x.total) } فایل${ x.missing ? ` · <b style="color:var(--accent)">${ fa(x.missing) } گمشده</b>` : ' · سالم' }${ x.absolute ? ` · ${ fa(x.absolute) } مسیر مطلق` : '' }`).join('<br>') : 'فایل XML پریمیر پیدا نشد.';
-    }
-  } catch (e) {
-    fail(e);
-  } finally {
-    btn.disabled = false;
-  }
-}
-async function exportGo(btn) {
-  const res = $('#exres');
-  btn.disabled = true;
-  res.dataset.busy = '1';
-  res.textContent = 'در حال ساخت زیپ… ممکنه چند دقیقه طول بکشه؛ صفحه رو نبند.';
-  try {
-    const r = await api('/api/pack', { clips: $('#exclips').checked });
-    res.innerHTML = `آماده شد: <bdi dir="ltr">${ esc(r.path) }</bdi><br>${ fa(r.files) } فایل · ${ fa(r.mb) } مگابایت${ r.package ? ' · بستهٔ پریمیر: <bdi dir="ltr">' + esc(r.package) + '</bdi>' : ' · بستهٔ پریمیر پیدا نشد' }${ r.missing.length ? '<br>هشدار: ' + r.missing.map(esc).join('، ') : '' }`;
-  } catch (e) {
-    res.textContent = '';
-    fail(e);
-  } finally {
-    btn.disabled = false;
-    delete res.dataset.busy;
-  }
-}
 /* ---- help: the cards of skills/how-to-write-prompts-for-flow.md (the same guide the AI reads), short, with «more» under each; the project's own scripts; the version */
 const HELP = { cards: null };
 const plain = t => t.replace(/^```.*$/gm, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -469,7 +401,6 @@ function build(name) {
     inbox: buildInbox,
     keys: buildKeys,
     settings: buildSettings,
-    export: buildExport,
     help: buildHelp
   })[name]?.();
 }
@@ -513,9 +444,9 @@ export function boot_drawer() {
       return;
     const d = t.dataset;
     if (d.panel) {
-      if (d.panel === 'flow') {
+      if (d.panel === 'tools') {
         closeDrawer();
-        openFlowPanel();
+        openToolsDialog();
         return;
       }
       if (d.panel === 'spk') {
@@ -551,9 +482,7 @@ export function boot_drawer() {
           id: c.m.id,
           name: d.irestore
         }).then(reload).then(() => showRestored(c.m.id, d.irestore)).catch(fail);
-    } else if (d.ex)
-      exportAct(d.ex, t);
-    else if (d.sset)
+    } else if (d.sset)
       settingsClick(d.sset);
     else if (d.hmore != null) {
       const body = t.closest('.hcard').querySelector('.hbody'), open = body.hidden;

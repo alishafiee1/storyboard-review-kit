@@ -29,6 +29,9 @@ tools/ui/inbox.js
 tools/ui/prompts.js
 tools/ui/dialogs.js
 tools/ui/voicesdlg.js
+tools/ui/tabdlg.js
+tools/ui/exportpane.js
+tools/ui/toolsdlg.js
 tools/ui/panels.js
 tools/ui/player.js
 tools/ui/gallery.js
@@ -87,3 +90,4 @@ tools/flow_sync.py
 tools/flow_selectors.json
 VERSION
 skills/how-to-write-prompts-for-flow.md
+tools/toolsapi.py
