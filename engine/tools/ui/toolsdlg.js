@@ -6,6 +6,7 @@ import { openVoicesDialog } from './voicesdlg.js';
 import { projectsPane } from './projectspane.js';
 import { aiPane } from './aipane.js';
 import { reload } from './panels.js';
+import { updatePane, onUpdateClick } from './updater.js';
 /* «ابزارها»: one dialog, one tab per tool. To add a tool, add one entry to TABS. */
 const D = 'toolsDlg';
 let DLG = null;
@@ -61,20 +62,6 @@ async function uploadScenario(p, inp) {
     fail(er);
   }
 }
-const updatePane = async p => {
-  let ver = '';
-  try {
-    const r = await fetch('/api/settings');
-    if (!r.ok)
-      throw new Error('settings');
-    ver = (await r.json()).version || '';
-  } catch (e) {
-    ver = '';
-  }
-  p.innerHTML = `<h3>به‌روزرسانی</h3>${ ver ? `<p>نسخهٔ نصب‌شده: <bdi dir="ltr" data-ver>${ esc(ver) }</bdi></p>` : '<p class="muted">نسخهٔ نصب‌شده خوانده نشد</p>' }
-    <div class="pkrow vr"><button type="button" class="vpill o" data-help="tdCheck" data-t="check">بررسی نسخهٔ تازه</button><button type="button" class="vpill" data-help="tdUpdate" data-t="update">به‌روزرسانی</button></div>
-    <p class="muted" data-upmsg role="status"></p><pre data-upout hidden style="max-height:240px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap"></pre>`;
-};
 const TABS = [
   { id: 'projects', label: 'پروژه‌ها', help: 'tdTabProjects', render: projectsPane },
   { id: 'flow', label: 'ساخت با Flow', help: 'tdTabFlow', render: flowPane },
@@ -84,28 +71,6 @@ const TABS = [
   { id: 'folders', label: 'پوشه‌ها و فایل‌ها', help: 'tdTabFolders', render: foldersPane },
   { id: 'update', label: 'به‌روزرسانی', help: 'tdTabUpdate', render: updatePane }
 ];
-async function update(root, btn, check) {
-  const msg = root.querySelector('[data-upmsg]'), out = root.querySelector('[data-upout]'), bs = [...root.querySelectorAll('[data-t=check],[data-t=update]')];
-  if (!check && !(await askConfirm('کیت به‌روز بشود؟ فایل‌های ابزار جایگزین می‌شوند.', 'به‌روزرسانی')))
-    return;
-  bs.forEach(b => b.disabled = true);
-  msg.textContent = '…';
-  try {
-    const r = await api('/api/update', { check });
-    if (check) {
-      msg.textContent = r.up_to_date ? 'به‌روز است' : `نسخهٔ ${ r.latest } آماده است`;
-    } else {
-      out.hidden = false;
-      out.textContent = r.output || '';
-      msg.textContent = r.ok ? (r.restart ? 'برای اعمال، پنجرهٔ سرور را ببند و دوباره اجرا کن' : 'به‌روز است') : 'به‌روزرسانی انجام نشد';
-    }
-  } catch (e) {
-    msg.textContent = '';
-    fail(e);
-  } finally {
-    bs.forEach(b => b.disabled = false);
-  }
-}
 async function onClick(e, b, d) {
   const root = b.closest('.vpane');
   if (b.dataset.t === 'upload')
@@ -123,7 +88,7 @@ async function onClick(e, b, d) {
   } else if (b.dataset.t === 'services')
     openServices();
   else if (b.dataset.t === 'check' || b.dataset.t === 'update')
-    update(root, b, b.dataset.t === 'check');
+    onUpdateClick(b);
 }
 export function openToolsDialog(tab) {
   DLG = openTabDialog({ id: D, title: 'ابزارها', tabs: TABS, tab, onClick });

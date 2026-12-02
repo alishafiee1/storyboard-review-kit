@@ -729,7 +729,7 @@
 
 body.gal #list,
 body.gal #foot,
-body.gal .be > :not(#lang):not(#bUndo):not(#aiBtn):not(#moreBtn):not(.mw):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar),
+body.gal .be > :not(#lang):not(#bUndo):not(#aiBtn):not(#updBtn):not(#moreBtn):not(.mw):not(#bRedoEdit):not(#bookPill):not(.gonly):not(#gq):not(#fltChip):not(#jobPill):not(#selbar),
 body.gal #galBtn {
   display:none;
 }
@@ -946,8 +946,6 @@ body.gal.gstat-hide #gstat {
   border-radius:50%;
   background:var(--wash-sand);
   box-shadow:0 0 0 1.5px var(--paper-bright);
-}
-
 }
 
 .tile.ok .dot, .glegend .dot.ok {
@@ -1361,6 +1359,8 @@ dialog.gpick .btns {
   .tile .gstl { bottom:3px; left:14px; font-size:9px; line-height:11px; padding:0 3px; }
   .tile .gvc { bottom:3px; right:28px; font-size:9px; padding:0 3px; }
   .tile .pcheck { bottom:3px; right:3px; width:20px; height:20px; min-width:0; min-height:0; }
+}
+
 figure.shot.psel .frame,
 .tile.psel,
 .tile.sel {
@@ -1393,4 +1393,70 @@ figure.shot.psel .frame,
   flex:1;
   font-size:14px;
   cursor:pointer;
+}
+
+/* «نیاز به به‌روزرسانی»: top bar badge, the tab's state badge, the progress dialog */
+#bar #updBtn.upd, .updbadge {
+  border:1px solid var(--accent);
+  color:var(--ink);
+  font-weight:600;
+}
+
+#bar #updBtn.upd {
+  align-items:center;
+  gap:6px;
+}
+
+#moreBtn { position:relative; }
+body:has(#moreMenu #updBtn:not([hidden])) #moreBtn::after {   /* the badge sits in the «بیشتر» menu: show a dot on the menu button */
+  content:"";
+  position:absolute;
+  top:4px;
+  inset-inline-end:4px;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--accent);
+}
+
+#updBtn.upd::before {
+  content:"";
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--accent);
+  flex:none;
+}
+
+#bar #updBtn[hidden], #updBtn[hidden] {
+  display:none;
+}
+
+.updbadge {
+  display:inline-block;
+  border:1px solid var(--accent);
+  border-radius:999px;
+  padding:2px 12px;
+  background:var(--paper-shade);
+}
+
+#updProg .upbar {
+  height:4px;
+  margin-top:10px;
+  border-radius:2px;
+  background:var(--line-soft);
+  overflow:hidden;
+}
+
+#updProg .upbar i {
+  display:block;
+  width:40%;
+  height:100%;
+  background:var(--accent);
+  animation:updslide 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes updslide {
+  from { margin-inline-start:0; }
+  to { margin-inline-start:60%; }
 }

@@ -57,7 +57,7 @@ def build_project(root):
 class Proj:
     """A temp project + its server. .root, .url; helpers to read what the page wrote to disk."""
 
-    def __init__(self, name="proj", ai_mock=False):
+    def __init__(self, name="proj", ai_mock=False, env=None):
         self.tmp = tempfile.mkdtemp(prefix="srk-test-")
         self.root = os.path.join(self.tmp, name)
         os.makedirs(self.root)
@@ -71,10 +71,12 @@ class Proj:
             f.write("import sys, os\nif '--check' in sys.argv:\n    print('installed: 1.0.0 | latest: 1.1.0')\nelse:\n    open(os.path.join('engine', 'stub-mark.txt'), 'a').write('x')\n    print('Updated 3 files')\n")
         self.mock_file = os.path.join(self.tmp, "ai-mock.json")
         self.set_mock({})
-        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_IMAGEGEN_MOCK="1",
+        extra_env = env
+        env = dict(os.environ, PORT=str(self.port), IDLE_SECONDS="3600", PYTHONIOENCODING="utf-8", STORYBOARD_NO_WATCH="1", STORYBOARD_NO_UPDATE_CHECK="1", STORYBOARD_IMAGEGEN_MOCK="1",
                    **({"STORYBOARD_AI_MOCK": "1", "STORYBOARD_AI_MOCK_FILE": self.mock_file} if ai_mock else {}),
                    STORYBOARD_NO_OPEN="1", STORYBOARD_UPDATE_SCRIPT=stub,
                    STORYBOARD_HOME=os.path.join(self.tmp, "home"))
+        env.update(extra_env or {})
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "engine", "tools", "serve.py")], cwd=self.root, env=env,
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         for _ in range(50):
@@ -2396,13 +2398,10 @@ def tools_dialog_tabs_and_actions(proj, page):
         page.wait_for_function("document.querySelector('#toast') && document.querySelector('#toast').innerText.includes('باز شد')")
     tools_dlg(page, "update")
     assert page.inner_text("#toolsDlg [data-ver]").strip()
-    page.click("#toolsDlg [data-t=check]")
-    page.wait_for_function("document.querySelector('[data-upmsg]').innerText.includes('1.1.0')")
-    page.click("#toolsDlg [data-t=update]")
-    page.click("dialog.ask [data-ask=ok]")
-    page.wait_for_function("document.querySelector('[data-upout]').innerText.includes('Updated 3 files')")
-    assert "پنجرهٔ سرور" in page.inner_text("[data-upmsg]")
-    assert page.is_enabled("#toolsDlg [data-t=update]")
+    page.click("#toolsDlg [data-t=check]")  # (the update tab itself is tested in run_update.py)
+    page.wait_for_selector("#toolsDlg [data-upstate]")
+    page.wait_for_function("!document.querySelector('#toolsDlg [data-t=check]').disabled")
+    assert page.is_enabled("#toolsDlg [data-t=update]") and page.is_enabled("#toolsDlg [data-t=check]")
     page.evaluate("document.querySelector('#menuBtn').click()")  # modal: a second open must not duplicate
     page.evaluate("import('/tools/ui/toolsdlg.js').then(m => m.openToolsDialog('export'))")
     assert page.locator("dialog.vdlg").count() == 1
@@ -2597,8 +2596,8 @@ def gallery_undo_redo_buttons_and_keys(proj, page):
     assert page.is_visible("#bUndo") and page.is_visible("#bRedoEdit")
     first = ids()
     page.click("#bUndo")
-    assert story_bytes(proj) == orig
     page.wait_for_function("(a) => document.querySelector('#ggrid .tile[data-id]') && [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() !== a", arg=",".join(first))
+    assert story_bytes(proj) == orig
     assert not page.is_disabled("#bRedoEdit") and page.is_disabled("#bUndo")
     page.click("#bRedoEdit")
     page.wait_for_function("(a) => [...document.querySelectorAll('#ggrid .tile[data-id]')].map(x => x.dataset.id).join() === a", arg=",".join(first))
@@ -3107,12 +3106,16 @@ def speed_control_stepper_clamp_reset_persistence_and_audio_rates(proj, page):
     assert page.inner_text(".ftp .spdl").strip() == "۱×"
     assert page.evaluate("window.__kit.S.speed") == 1.0
 
-    # Start a line audio clip so LA is active
-    page.click(".blk.on .ab[data-lg=fa] >> nth=0")
-    page.wait_for_function("window.__kit.LA !== null")
+    def hear():
+        if page.evaluate("window.__kit.LA === null"):
+            page.click(".blk.on .ab[data-lg=fa] >> nth=0")
+            page.wait_for_function("window.__kit.LA !== null")
+
+    hear()
 
     # + increment by 0.25: 1.0 -> 1.25
     page.click(".ftp [data-spd='inc']")
+    hear()
     assert page.inner_text(".ftp .spdl").strip() == "۱٫۲۵×"
     assert page.evaluate("window.__kit.S.speed") == 1.25
     assert page.evaluate("window.__kit.audio.playbackRate") == 1.25
@@ -3120,6 +3123,7 @@ def speed_control_stepper_clamp_reset_persistence_and_audio_rates(proj, page):
 
     # - decrement by 0.25: 1.25 -> 1.0
     page.click(".ftp [data-spd='dec']")
+    hear()
     assert page.inner_text(".ftp .spdl").strip() == "۱×"
     assert page.evaluate("window.__kit.S.speed") == 1.0
     assert page.evaluate("window.__kit.audio.playbackRate") == 1.0
@@ -3146,6 +3150,7 @@ def speed_control_stepper_clamp_reset_persistence_and_audio_rates(proj, page):
 
     # Clicking label resets to 1x
     page.click(".ftp .spdl")
+    hear()
     assert page.evaluate("window.__kit.S.speed") == 1.0
     assert page.inner_text(".ftp .spdl").strip() == "۱×"
     assert page.evaluate("window.__kit.audio.playbackRate") == 1.0
@@ -3809,7 +3814,7 @@ def every_tool_has_help_text(proj, page):
     # keys whose tool only exists in a state this walk does not reach (needs a job running / a filter on / a stale-key warning / a flow state)
     later = {"jobPill", "fltChip", "addtone", "inboxpick", "inboxbulk", "inboxprev", "inboxsend", "svcopen", "svckey", "svcclose", "simgdef", "gokeys",
              "vrefresh", "vdColor", "vdDefTone", "vdBuildScene", "flowPause", "flowResume", "flowStart", "flowLaunchChrome", "sset:keyopen", "sset:key", "sset:keyclose",
-             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback", "moreBtn",
+             "sset:test", "sset:dlopen", "sset:dl", "sset:dlclose", "dsearch", "dback", "spd:dec", "spd:inc", "spd:reset", "vpick", "varch", "soffback", "moreBtn", "updBtn",
              "aiSend", "aiJobAsk", "aiJobConvert", "aiJobTranslate", "aiJobTranslateAll", "aiJobReview", "aiJobPlace", "aiApply", "aiDiscard", "aiMoves", "aiConvertNext", "inboxAiConvert", "inboxAiPlace"}
     allk = page.evaluate("async () => Object.keys((await import('/tools/ui/help_texts.js')).HELP)")
     orphan = [k for k in allk if k not in seen and k not in later]
@@ -4326,6 +4331,8 @@ def main():
     ap.add_argument("--headed", action="store_true")
     a = ap.parse_args()
     UPDATE = a.update_baseline
+    import run_update
+    run_update.register(globals())
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         from playwright.sync_api import sync_playwright

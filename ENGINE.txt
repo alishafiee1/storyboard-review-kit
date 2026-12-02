@@ -47,6 +47,7 @@ engine/tools/ui/voicecheck.js
 engine/tools/ui/flow_panel.js
 engine/tools/ui/help_texts.js
 engine/tools/ui/helptip.js
+engine/tools/ui/updater.js
 click-for-review.bat
 engine/tools/serve.py
 engine/tools/kitcore.py

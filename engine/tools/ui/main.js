@@ -20,6 +20,7 @@ import { boot_aichat } from './aichat.js';
 import { boot_topmore } from './topmore.js';
 import { boot_flow_panel } from './flow_panel.js';
 import { boot_helptip } from './helptip.js';
+import { boot_updater } from './updater.js';
 /* the English lines are shown by default for a new user; a choice made with the فا / EN pill is remembered and wins */
 try {
   const v = localStorage.getItem('showEN');
@@ -45,6 +46,7 @@ boot_select();
 boot_aichat();
 boot_topmore();
 boot_helptip();
+boot_updater();
 /* a read-only handle for the browser tests (they wait for the page to finish a reload) */
 window.__kit = {
   S,

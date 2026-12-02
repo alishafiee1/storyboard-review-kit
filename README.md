@@ -29,7 +29,7 @@ The full guide, with a ready-made prompt for the AI, is in [WORKFLOW.md](WORKFLO
 - **Undo**: structural changes (add, delete, move) are snapshotted in `.kit/history`; press **Ctrl+Z** or the undo icon in the top bar.
 - **Video prompts and clips**, **edit advice** (`fx:`), **subtitles** (`fa.srt` / `en.srt`, timed by the voice files), **batch prompts** for Flow (`python engine/tools/batch.py b05`).
 - **Premiere hand-over**: `python engine/tools/premiere_export.py` writes a timeline. Menu → **Export for the editor** (or `python engine/tools/pack.py`) zips the review page, the scenario and only the chosen pictures and voices, plus the Premiere package and a README; the editor installs Python and opens the page.
-- **Safe updates**: `python engine/tools/update.py` replaces only the tool files (and the AI guide); your scenario, prompts, images and audio are never touched.
+- **Safe updates**: `python engine/tools/update.py` replaces only the tool files (and the AI guide); your scenario, prompts, images and audio are never touched. It installs the latest GitHub Release (version = the git tag `vX.Y.Z`). The page also checks for a newer release and shows a **«نیاز به به‌روزرسانی»** button; one click updates and restarts the panel. Old projects can still run `python tools/update.py` (a tiny shim forwards to the new updater and tidies the folder).
 
 ## Quick start (Windows, macOS, Linux)
 Needs Python 3.9+ (no packages to install). `ffmpeg` is needed only for a few voice models that answer raw audio.

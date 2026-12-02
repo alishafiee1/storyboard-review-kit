@@ -1,7 +1,7 @@
 import { ic } from './icons.js';
 /* The top bar «بیشتر» menu: when the header is too narrow, controls move (the real elements, one by one, in this order) into a popup menu
    and come back to their original place when there is room again. A comment node marks each original place. */
-const ORDER = ['aiBtn', 'bRedoEdit', 'lang', 'bookPill', 'gFilter', 'gSearch', 'galBtn'];
+const ORDER = ['aiBtn', 'updBtn', 'bRedoEdit', 'lang', 'bookPill', 'gFilter', 'gSearch', 'galBtn'];
 export function boot_topmore() {
   const bar = document.getElementById('bar'), be = bar && bar.querySelector('.be');
   if (!be) return;
@@ -137,7 +137,7 @@ export function boot_topmore() {
   mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
   if (title) mo.observe(title, { childList: true, characterData: true, subtree: true });
-  for (const id of ['jobPill', 'fltChip', 'gq']) {
+  for (const id of ['jobPill', 'fltChip', 'gq', 'updBtn']) {
     const el = document.getElementById(id);
     if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true });
   }

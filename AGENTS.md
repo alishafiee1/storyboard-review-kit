@@ -11,3 +11,5 @@ Never run `git pull`, `git fetch`, `git merge` or `git rebase`. If the repo is b
 - Unit tests: `python -m unittest discover -s engine/tools/tests -p "test_*.py"`
 - Browser tests: `python engine/tools/tests/run.py`
 - Known pre-existing unit failure (do not "fix" in unrelated work): `test_settings.StarterFolders.test_the_starter_has_the_working_folders_and_no_premiere_folder` (starter `audio/fa`).
+- Versions: the git tag is the single source of truth. Every cycle ends with an annotated tag `vX.Y.Z` on the cycle's last commit (bump the patch for fixes, the minor for features), pushed to `main`. `.github/workflows/release.yml` then builds the engine zip with `VERSION` generated from the tag and publishes a GitHub Release. Never edit `VERSION` / `engine/VERSION` by hand (they stay `0.0.0-dev` in the repo).
+- `engine/tools/update.py` is the ONLY updater (it downloads the latest release zip, falling back to the latest tag, then to `main.zip`). The root `tools/update.py` is a tiny shim that only forwards to it, so old projects can keep using `python tools/update.py`. Do not add other updater files.

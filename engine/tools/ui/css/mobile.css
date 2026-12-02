@@ -450,3 +450,12 @@
   .aidlg .airow textarea { height:3.4em; }
   .aidlg .aidiff { max-height:160px; }
 }
+
+@media (max-width:899px) {
+  #updBtn.upd {
+    margin:0 4px;
+    padding:0 9px;
+    font-size:13px;
+    white-space:nowrap;
+  }
+}

@@ -14,7 +14,7 @@ REL = {"version": "9.9.9", "tag": "v9.9.9", "zip_url": "x", "source": "release"}
 
 class Status(unittest.TestCase):
     def setUp(self):
-        toolsapi.CACHE.update(at=0.0, latest=None, source=None)
+        toolsapi.CACHE.clear(); toolsapi.CACHE.update(at=0.0, latest=None, source=None)
         self.env = mock.patch.dict(os.environ, {"STORYBOARD_UPDATE_CHECK": "force"})
         self.env.start()
         os.environ.pop("STORYBOARD_NO_UPDATE_CHECK", None)
@@ -28,7 +28,7 @@ class Status(unittest.TestCase):
             self.assertTrue(s["newer"]); self.assertEqual(s["latest"], "9.9.9"); self.assertEqual(s["source"], "release")
         with mock.patch("settings.version", return_value="9.9.9"), mock.patch.object(update, "latest_release", return_value=REL):
             self.assertFalse(toolsapi.update_status(force=True)["newer"])
-        toolsapi.CACHE.update(at=0.0, latest=None, source=None)
+        toolsapi.CACHE.clear(); toolsapi.CACHE.update(at=0.0, latest=None, source=None)
         with mock.patch.object(update, "latest_release", return_value=None):
             s = toolsapi.update_status(force=True)
             self.assertIsNone(s["latest"]); self.assertFalse(s["newer"])
