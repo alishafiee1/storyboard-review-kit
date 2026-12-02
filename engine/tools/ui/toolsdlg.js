@@ -5,6 +5,7 @@ import { openFlowPanel } from './flow_panel.js';
 import { openVoicesDialog } from './voicesdlg.js';
 import { projectsPane } from './projectspane.js';
 import { aiPane } from './aipane.js';
+import { openAiChat } from './aichat.js';
 import { reload } from './panels.js';
 import { updatePane, onUpdateClick } from './updater.js';
 /* «ابزارها»: one dialog, one tab per tool. To add a tool, add one entry to TABS. */
@@ -61,7 +62,15 @@ async function uploadScenario(p, inp) {
       msg.textContent = `سناریو جایگزین شد (${ r.scenes } صحنه)`;
       await reload();
     } else
-      msg.textContent = 'فایل در inbox ذخیره شد؛ تبدیل خودکار با هوش مصنوعی در مرحلهٔ بعد اضافه می‌شود';
+    {
+      msg.textContent = 'فایل در inbox ذخیره شد ';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vpill';
+      b.textContent = 'تبدیل با هوش مصنوعی';
+      b.onclick = () => openAiChat({ job: 'convert', payload: { inbox_file: String(r.path || '').split('/').pop() } });
+      msg.append(b);
+    }
   } catch (er) {
     msg.textContent = '';
     fail(er);

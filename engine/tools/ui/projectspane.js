@@ -12,7 +12,8 @@ async function openProject(p, path, btn) {
       SHOW(p, 'همین پروژه باز است');
     else {
       // the server start takes a moment, so a browser may block the new tab: then the link below opens it
-      const w = window.open(r.url, '_blank', 'noopener');
+      const w = window.open(r.url, '_blank');
+      if (w) w.opener = null;
       const m = p.querySelector('#tdProjMsg');
       m.innerHTML = `${ w ? 'پروژه در زبانهٔ تازه باز شد' : 'مرورگر زبانهٔ تازه را بست' }: <a href="${ esc(r.url) }" target="_blank" rel="noopener" dir="ltr">${ esc(r.url) }</a>`;
     }

@@ -2565,6 +2565,52 @@ def tools_dialog_projects(proj, page):
 
 
 @test
+def project_open_message_when_tab_opens(proj, page):
+    """A real window.open gives a page: the message says the tab opened (not «بست»)."""
+    tools_dlg(page, "projects")
+    page.wait_for_selector("#tdProjList .vcard")
+    parent = os.path.join(proj.tmp, "parents2")
+    os.makedirs(parent)
+    page.fill("#tdProjParent", parent)
+    page.fill("#tdProjName", "second")
+    root = os.path.join(parent, "second")
+    try:
+        with page.context.expect_page(timeout=40000) as pi:
+            page.click("#tdProjNewBtn")
+            page.click("dialog.ask [data-ask=ok]")
+        pi.value.close()
+        page.wait_for_function("document.querySelector('#tdProjMsg').innerText.includes('زبانهٔ تازه باز شد')", timeout=10000)
+    finally:
+        try:
+            pid = json.load(open(os.path.join(root, ".kit", "server.json"), encoding="utf-8"))["pid"]
+            os.kill(pid, 15)
+        except Exception:
+            pass
+
+
+@test
+def bulk_remake_confirm_names_missing_prompt(proj, page):
+    """The bulk «بساز» confirm itself names the pictures without a prompt."""
+    pp = os.path.join(proj.root, "prompts", "prompts.txt")
+    txt = open(pp, encoding="utf-8").read()
+    open(pp, "w", encoding="utf-8").write(re.sub(r"=== IMG002 ===\n.*?\n\n", "", txt, flags=re.S))
+    page.reload()
+    at(page, "IMG001")
+    page.click("figure.shot[data-id=IMG001] .pcheck")
+    at(page, "IMG002")
+    page.click("figure.shot[data-id=IMG002] .pcheck")
+    page.wait_for_timeout(400)
+    if not page.is_visible("#galBtn"):
+        page.click("#moreBtn")
+    page.click("#galBtn")
+    page.wait_for_selector("#ggrid .tile.sel")
+    page.click("#selbar [data-sel=img]")
+    page.wait_for_selector("dialog.ask[open]")
+    assert "پرامپت ندارد" in page.inner_text("dialog.ask") and "IMG002" in page.inner_text("dialog.ask")
+    page.click("dialog.ask [data-ask=cancel]")
+
+
+@test
 def tools_dialog_upload_scenario(proj, page):
     """Tools > folders: upload a valid story (asks first, replaces story.txt, new title shows), then a plain text goes to inbox/."""
     sp = os.path.join(proj.root, "scenario", "story.txt")

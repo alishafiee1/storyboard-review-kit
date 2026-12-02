@@ -6,6 +6,9 @@ import { proposalEl } from './aipreview.js';
 /* The AI chat dialog (header button #aiBtn): a message list, a box, job chips. Every reply may carry a preview (see aipreview.js). */
 const JOBS = [['ask', 'پرسش'], ['convert', 'تبدیل سناریو'], ['translate', 'ترجمهٔ صحنه'], ['translate_all', 'ترجمهٔ همه'], ['review', 'بررسی تصویر'], ['place', 'چیدن inbox']];
 const HELP_KEY = { ask: 'aiJobAsk', convert: 'aiJobConvert', translate: 'aiJobTranslate', translate_all: 'aiJobTranslateAll', review: 'aiJobReview', place: 'aiJobPlace' };
+const PH = { ask: 'سؤالت را دربارهٔ همین پروژه بنویس…', convert: 'متن سناریو را اینجا بچسبان…' };
+const PH_NONE = 'لازم نیست چیزی بنویسی؛ «بفرست» را بزن';
+const EMPTY = 'اینجا می‌شود از هوش مصنوعی سؤال پرسید، سناریو را به قالب پروژه تبدیل کرد، صحنه‌ها را ترجمه کرد، تصویر را بررسی کرد یا فایل‌های inbox را چید. یکی از دکمه‌های پایین را انتخاب کن.';
 const NEED_TEXT = { ask: 'سؤال را بنویسید', convert: 'متن سناریو را بنویسید' };
 let DLG = null;
 function sceneId() {
@@ -39,7 +42,7 @@ function build() {
   el.dir = 'rtl';
   el.setAttribute('aria-labelledby', 'aiDlgTitle');
   el.innerHTML = `<div class="vhead"><h2 id="aiDlgTitle">هوش مصنوعی</h2></div>
-    <div class="aibody"><div class="aimsgs" id="aiMsgs" aria-live="polite"></div>
+    <div class="aibody"><div class="aimsgs" id="aiMsgs" aria-live="polite"><p class="muted aiempty">${ EMPTY }</p></div>
     <div class="aijobs" role="group" aria-label="نوع کار">${ JOBS.map(([k, t]) => `<button type="button" class="vpill o" data-aijob="${ k }" aria-pressed="false" data-help="${ HELP_KEY[k] }">${ t }</button>`).join('') }</div>
     <p class="aictx muted" id="aiCtx"></p>
     <div class="airow"><textarea id="aiText" rows="3" aria-label="پیام" placeholder="بنویسید… (Ctrl+Enter برای فرستادن)"></textarea><button type="button" class="vpill" id="aiSend" data-help="aiSend">بفرست</button></div></div>
@@ -54,10 +57,14 @@ export function openAiChat({ job, payload } = {}) {
     const msgs = $('#aiMsgs', el);
     st.add = (cls, node) => {
       const d = typeof node === 'string' ? Object.assign(document.createElement('div'), { className: 'aim ' + cls, innerHTML: `<div class="aitext" dir="auto">${ esc(node) }</div>` }) : node;
-      el.querySelector('#aiMsgs').append(d);
+      const mm = el.querySelector('#aiMsgs');
+      const em = mm.querySelector('.aiempty');
+      if (em) em.remove();
+      mm.append(d);
       d.scrollIntoView && d.scrollIntoView({ block: 'nearest' });
     };
     const refresh = () => {
+      el.querySelector('#aiText').placeholder = (PH[st.mode] || PH_NONE) + ' (Ctrl+Enter)';
       el.querySelector('#aiCtx').textContent = ctxLine(context(st.line));
       el.querySelectorAll('[data-aijob]').forEach(b => {
         b.setAttribute('aria-pressed', String(b.dataset.aijob === st.mode));
@@ -83,7 +90,8 @@ export function openAiChat({ job, payload } = {}) {
     };
     st.send = () => {
       const ta = el.querySelector('#aiText'), text = ta.value.trim(), c = context(st.line), m = st.mode;
-      if (NEED_TEXT[m] && !text) return fail(NEED_TEXT[m]);
+      if (NEED_TEXT[m] && !text) { el.querySelector('#aiBusy').textContent = NEED_TEXT[m] + '؛ بعد «بفرست» را بزن'; return; }
+      el.querySelector('#aiBusy').textContent = '';
       let body, label = text;
       if (m === 'ask') body = { job: 'ask', question: text, context: c };
       else if (m === 'convert') body = { job: 'convert', text };

@@ -153,9 +153,10 @@ async function act(k) {
     } else if (k === 'img') {
       const c = await api('/api/imagegen/start', { ids: list, count_only: true });
       if (c.missing_prompt.length) {
-        toast('پرامپت ندارد: ' + c.missing_prompt.join('، '));
-        if (!c.count)
+        if (!c.count) {
+          toast('پرامپت ندارد: ' + c.missing_prompt.join('، '));
           return;
+        }
       }
       const pv = await (await fetch('/api/imagegen/providers')).json();
       const ready = pv.providers.filter(x => x.ready && x.name !== 'mock');
@@ -170,7 +171,8 @@ async function act(k) {
       const c2 = await api('/api/imagegen/start', { ids: list, count_only: true, provider: p.name });
       const usd = Number(c2.est_usd);
       const cost = p.name === 'flow' ? 'هزینه: با حساب Flow' : (c2.est_usd == null || !isFinite(usd) || p.name === 'mock') ? 'هزینه: نامعلوم' : `هزینهٔ تقریبی: حدود \u2068${ fa(usd.toFixed(2)) }\u2069 دلار`;
-      if (!(await askConfirm(`دوباره ساختن ${ fa(c.count) } تصویر با ${ p.label }؟ ${ cost }`, 'بساز')))
+      const miss = c.missing_prompt.length ? `\n${ fa(c.missing_prompt.length) } تصویر پرامپت ندارد و ساخته نمی‌شود: ${ c.missing_prompt.join('، ') }` : '';
+      if (!(await askConfirm(`دوباره ساختن ${ fa(c.count) } تصویر با ${ p.label }؟ ${ cost }${ miss }`, 'بساز')))
         return;
       const r = await api('/api/imagegen/start', { ids: list, provider: p.name });
       toast(`ساخت ${ fa(r.count) } تصویر شروع شد`);
