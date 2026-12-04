@@ -78,15 +78,19 @@ class Proj:
                    STORYBOARD_HOME=os.path.join(self.tmp, "home"))
         env.update(extra_env or {})
         self.proc = subprocess.Popen([sys.executable, os.path.join(self.root, "engine", "tools", "serve.py")], cwd=self.root, env=env,
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        for _ in range(50):
+                                     stdout=subprocess.DEVNULL, stderr=open(os.path.join(self.tmp, "server.log"), "wb"))  # a file: a pipe nobody reads can fill up and freeze the server
+        end = time.time() + 30  # a busy Windows machine needs more than a few seconds to start Python
+        while True:
             try:
                 urllib.request.urlopen(self.url + "/api/ping", timeout=1)
                 break
             except OSError:
-                time.sleep(0.1)
-        else:
-            raise RuntimeError("server did not start: " + self.proc.stderr.read().decode("utf-8", "ignore")[:400])
+                if self.proc.poll() is None and time.time() < end:
+                    time.sleep(0.1)
+                    continue
+                log = open(os.path.join(self.tmp, "server.log"), "rb").read().decode("utf-8", "ignore")[-400:]
+                self.close()
+                raise RuntimeError("server did not start: " + log)
 
     def set_mock(self, replies):
         """Canned AI replies per job ({job: text or [texts]}) for a server started with ai_mock."""
@@ -4453,8 +4457,9 @@ def main():
         if not browser:
             sys.exit("no browser found: install Edge/Chrome or run: playwright install chromium")
         for t in todo:
-            proj, errors, t0, page = Proj(ai_mock=getattr(t, "ai_mock", False)), [], time.time(), None
+            proj, errors, t0, page = None, [], time.time(), None
             try:
+                proj = Proj(ai_mock=getattr(t, "ai_mock", False))
                 page = open_page(browser, proj, errors)
                 t(proj, page)
                 page.wait_for_timeout(150)
@@ -4468,7 +4473,10 @@ def main():
                     print("   browser errors:", errors[:3])
                 print("FAIL %s\n%s" % (t.__name__, traceback.format_exc()))
             finally:
-                proj.close()
+                if page is not None:
+                    page.context.close()  # an open page keeps pinging and eats memory for the rest of the run
+                if proj is not None:
+                    proj.close()
         browser.close()
     print("\n%d passed, %d failed%s" % (len(todo) - len(failed), len(failed), (": " + ", ".join(failed)) if failed else ""))
     sys.exit(1 if failed else 0)

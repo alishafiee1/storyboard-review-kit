@@ -111,6 +111,19 @@ class H(http.server.SimpleHTTPRequestHandler):
             return os.path.join(ENGINE, *rel)
         return super().translate_path(path)
 
+    def send_head(self):  # GET and HEAD of a file: judge the file that would really be opened (Windows short names such as ENV~1, links), and never list a folder
+        full = os.path.realpath(self.translate_path(self.path))
+        root = os.path.realpath(ROOT)
+        rel = os.path.relpath(full, root) if full.startswith(root + os.sep) else os.path.basename(full)
+        if os.path.isdir(full) or HIDDEN.search(rel.replace(os.sep, "/").lower()):
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def do_HEAD(self):
+        if self._host_ok():
+            super().do_HEAD()
+
     def _json(self, code, obj):
         b = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
