@@ -1,0 +1,1121 @@
+{
+  "v": 1,
+  "categories": [
+    {
+      "id": "light_color",
+      "title_fa": "نور و رنگ"
+    },
+    {
+      "id": "motion",
+      "title_fa": "حرکت دوربین"
+    },
+    {
+      "id": "particles",
+      "title_fa": "ذرات"
+    },
+    {
+      "id": "transition",
+      "title_fa": "گذار"
+    },
+    {
+      "id": "texture",
+      "title_fa": "بافت"
+    }
+  ],
+  "effects": [
+    {
+      "id": "blur_focus",
+      "category": "light_color",
+      "type": "baked",
+      "kind": "baked",
+      "title_fa": "محو اطراف (فوکوس)",
+      "title_en": "Focus blur",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "blur": {
+          "type": "float",
+          "min": 0.0,
+          "max": 30.0,
+          "default": 6.0,
+          "label_fa": "شدت محو"
+        },
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "مرکز فوکوس (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "مرکز فوکوس (عمودی)"
+        },
+        "radius": {
+          "type": "float",
+          "min": 0.05,
+          "max": 1.0,
+          "default": 0.3,
+          "label_fa": "اندازهٔ ناحیهٔ واضح"
+        }
+      },
+      "sample": {
+        "blur": 12.0,
+        "radius": 0.15
+      }
+    },
+    {
+      "id": "bubbles_up",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "حباب‌های بالا‌رونده",
+      "title_en": "Rising bubbles",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 60,
+          "default": 14,
+          "label_fa": "تعداد"
+        },
+        "x0": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "label_fa": "از چپ"
+        },
+        "x1": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.75,
+          "label_fa": "تا راست"
+        },
+        "y_start": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.9,
+          "label_fa": "شروع پایین"
+        },
+        "y_end": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.45,
+          "label_fa": "پایان بالا"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 30,
+        "x0": 0.1,
+        "x1": 0.9
+      }
+    },
+    {
+      "id": "color_grade",
+      "category": "light_color",
+      "type": "baked",
+      "kind": "baked",
+      "title_fa": "تصحیح رنگ",
+      "title_en": "Color grade",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "brightness": {
+          "type": "float",
+          "min": -1.0,
+          "max": 1.0,
+          "default": 0.0,
+          "label_fa": "روشنایی"
+        },
+        "contrast": {
+          "type": "float",
+          "min": 0.3,
+          "max": 2.0,
+          "default": 1.0,
+          "label_fa": "کنتراست"
+        },
+        "saturation": {
+          "type": "float",
+          "min": 0.0,
+          "max": 2.0,
+          "default": 1.0,
+          "label_fa": "اشباع رنگ"
+        },
+        "warmth": {
+          "type": "float",
+          "min": -1.0,
+          "max": 1.0,
+          "default": 0.0,
+          "label_fa": "گرمی رنگ"
+        }
+      },
+      "sample": {
+        "brightness": 0.2,
+        "contrast": 1.3,
+        "saturation": 1.5,
+        "warmth": 0.5
+      }
+    },
+    {
+      "id": "dip_to_white",
+      "category": "transition",
+      "type": "live",
+      "kind": "transition",
+      "title_fa": "دیپ به سفید",
+      "title_en": "Dip to white",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "hold": {
+          "type": "float",
+          "min": 0.0,
+          "max": 0.6,
+          "default": 0.0,
+          "label_fa": "ماندن روی سفید"
+        }
+      },
+      "sample": {
+        "hold": 0.2
+      }
+    },
+    {
+      "id": "dissolve",
+      "category": "transition",
+      "type": "live",
+      "kind": "transition",
+      "title_fa": "کراس‌دیزالو",
+      "title_en": "Cross dissolve",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "curve": {
+          "type": "choice",
+          "choices": [
+            "linear",
+            "smooth"
+          ],
+          "default": "linear",
+          "label_fa": "منحنی"
+        }
+      },
+      "sample": {
+        "curve": "smooth"
+      }
+    },
+    {
+      "id": "drawer",
+      "category": "transition",
+      "type": "live",
+      "kind": "transition",
+      "title_fa": "باز شدن کشو",
+      "title_en": "Drawer slide",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "shadow": {
+          "type": "float",
+          "min": 0.0,
+          "max": 0.8,
+          "default": 0.4,
+          "label_fa": "سایه"
+        }
+      },
+      "sample": {
+        "shadow": 0.6
+      }
+    },
+    {
+      "id": "dust",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "گرد و غبار معلق",
+      "title_en": "Floating dust",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 5,
+          "max": 300,
+          "default": 90,
+          "label_fa": "تعداد"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 200
+      }
+    },
+    {
+      "id": "film_grain",
+      "category": "texture",
+      "type": "baked",
+      "kind": "baked",
+      "title_fa": "دانهٔ فیلم",
+      "title_en": "Film grain",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "strength": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.25,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "strength": 0.8
+      }
+    },
+    {
+      "id": "fire_sparks",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "جرقهٔ آتش",
+      "title_en": "Fire sparks",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 60,
+          "default": 14,
+          "label_fa": "تعداد"
+        },
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "جای شعله (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "label_fa": "جای شعله (عمودی)"
+        },
+        "rise": {
+          "type": "float",
+          "min": 0.02,
+          "max": 0.8,
+          "default": 0.22,
+          "label_fa": "ارتفاع پرواز"
+        },
+        "glow": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.22,
+          "label_fa": "درخشش"
+        },
+        "glow_r": {
+          "type": "float",
+          "min": 0.01,
+          "max": 0.4,
+          "default": 0.09,
+          "label_fa": "اندازهٔ درخشش"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 40,
+        "glow": 0.5
+      }
+    },
+    {
+      "id": "fog",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "مه ملایم",
+      "title_en": "Soft fog",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "density": {
+          "type": "float",
+          "min": 0.05,
+          "max": 0.8,
+          "default": 0.3,
+          "label_fa": "غلظت"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 3,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "density": 0.7
+      }
+    },
+    {
+      "id": "glow_pulse",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "درخشش نور یا چراغ",
+      "title_en": "Glow pulse / lamp flicker",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "جای نور (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "label_fa": "جای نور (عمودی)"
+        },
+        "r": {
+          "type": "float",
+          "min": 0.02,
+          "max": 0.6,
+          "default": 0.11,
+          "label_fa": "اندازه"
+        },
+        "alpha": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "شدت نور"
+        },
+        "mode": {
+          "type": "choice",
+          "choices": [
+            "pulse",
+            "flicker"
+          ],
+          "default": "pulse",
+          "label_fa": "حالت"
+        },
+        "cycles": {
+          "type": "int",
+          "min": 1,
+          "max": 8,
+          "default": 1,
+          "label_fa": "تعداد ضربان"
+        },
+        "power": {
+          "type": "float",
+          "min": 0.5,
+          "max": 4.0,
+          "default": 1.7,
+          "label_fa": "نرمی لبه"
+        },
+        "red": {
+          "type": "int",
+          "min": 0,
+          "max": 255,
+          "default": 255,
+          "label_fa": "قرمز"
+        },
+        "green": {
+          "type": "int",
+          "min": 0,
+          "max": 255,
+          "default": 224,
+          "label_fa": "سبز"
+        },
+        "blue": {
+          "type": "int",
+          "min": 0,
+          "max": 255,
+          "default": 150,
+          "label_fa": "آبی"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت کلی"
+        }
+      },
+      "sample": {
+        "alpha": 0.9,
+        "r": 0.3
+      }
+    },
+    {
+      "id": "heat_haze",
+      "category": "texture",
+      "type": "baked",
+      "kind": "baked",
+      "title_fa": "موج گرما",
+      "title_en": "Heat haze",
+      "backend": "opencv",
+      "fallback": true,
+      "params": {
+        "strength": {
+          "type": "float",
+          "min": 0.0,
+          "max": 30.0,
+          "default": 5.0,
+          "label_fa": "شدت (پیکسل در ۱۰۸۰)"
+        },
+        "wavelength": {
+          "type": "float",
+          "min": 0.03,
+          "max": 0.6,
+          "default": 0.12,
+          "label_fa": "طول موج"
+        },
+        "speed": {
+          "type": "float",
+          "min": 0.0,
+          "max": 4.0,
+          "default": 0.6,
+          "label_fa": "سرعت"
+        },
+        "y0": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "label_fa": "شروع از بالا"
+        },
+        "y1": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "پایان تا پایین"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "strength": 20.0
+      }
+    },
+    {
+      "id": "kenburns",
+      "category": "motion",
+      "type": "live",
+      "kind": "motion",
+      "title_fa": "زوم و حرکت آرام دوربین",
+      "title_en": "Ken Burns (zoom + pan)",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "zoom_from": {
+          "type": "float",
+          "min": 0.5,
+          "max": 2.5,
+          "default": 1.0,
+          "label_fa": "زوم اول"
+        },
+        "zoom_to": {
+          "type": "float",
+          "min": 0.5,
+          "max": 2.5,
+          "default": 1.12,
+          "label_fa": "زوم آخر"
+        },
+        "pan_x": {
+          "type": "float",
+          "min": -0.4,
+          "max": 0.4,
+          "default": 0.0,
+          "label_fa": "جابه‌جایی افقی"
+        },
+        "pan_y": {
+          "type": "float",
+          "min": -0.4,
+          "max": 0.4,
+          "default": 0.0,
+          "label_fa": "جابه‌جایی عمودی"
+        },
+        "ease": {
+          "type": "choice",
+          "choices": [
+            "linear",
+            "smooth",
+            "in"
+          ],
+          "default": "linear",
+          "label_fa": "نرمی حرکت"
+        }
+      },
+      "sample": {
+        "zoom_to": 1.4,
+        "pan_x": 0.05
+      }
+    },
+    {
+      "id": "leaves_fall",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "برگ‌های پاییزی",
+      "title_en": "Falling or blowing leaves",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 40,
+          "default": 5,
+          "label_fa": "تعداد"
+        },
+        "mode": {
+          "type": "choice",
+          "choices": [
+            "fall",
+            "blow"
+          ],
+          "default": "fall",
+          "label_fa": "حالت"
+        },
+        "direction": {
+          "type": "choice",
+          "choices": [
+            "right",
+            "left"
+          ],
+          "default": "right",
+          "label_fa": "جهت باد"
+        },
+        "x0": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.4,
+          "label_fa": "افتادن: از چپ"
+        },
+        "x1": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.95,
+          "label_fa": "افتادن: تا راست"
+        },
+        "y0": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.1,
+          "label_fa": "بالاترین جا"
+        },
+        "y1": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.25,
+          "label_fa": "پایین‌ترین جا"
+        },
+        "y_end": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.85,
+          "label_fa": "پایان افتادن"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 20,
+        "x0": 0.1,
+        "x1": 0.9
+      }
+    },
+    {
+      "id": "papers_fly",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "کاغذهای پرنده",
+      "title_en": "Flying papers",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 30,
+          "default": 7,
+          "label_fa": "تعداد"
+        },
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "مرکز (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "مرکز (عمودی)"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 16
+      }
+    },
+    {
+      "id": "rotate_drift",
+      "category": "motion",
+      "type": "live",
+      "kind": "motion",
+      "title_fa": "تاب آرام تصویر",
+      "title_en": "Rotate drift",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "angle": {
+          "type": "float",
+          "min": 0.0,
+          "max": 8.0,
+          "default": 1.2,
+          "label_fa": "زاویه (درجه)"
+        },
+        "period": {
+          "type": "float",
+          "min": 1.0,
+          "max": 30.0,
+          "default": 6.0,
+          "label_fa": "طول یک رفت‌وبرگشت (ثانیه)"
+        }
+      },
+      "sample": {
+        "angle": 5.0
+      }
+    },
+    {
+      "id": "shake",
+      "category": "motion",
+      "type": "live",
+      "kind": "motion",
+      "title_fa": "لرزش دوربین",
+      "title_en": "Camera shake",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "amount": {
+          "type": "float",
+          "min": 0.0,
+          "max": 6.0,
+          "default": 1.1,
+          "label_fa": "زاویهٔ لرزش (درجه)"
+        },
+        "position": {
+          "type": "float",
+          "min": 0.0,
+          "max": 0.08,
+          "default": 0.01,
+          "label_fa": "لرزش جا"
+        },
+        "frequency": {
+          "type": "float",
+          "min": 1.0,
+          "max": 30.0,
+          "default": 9.0,
+          "label_fa": "تعداد در ثانیه"
+        },
+        "decay": {
+          "type": "float",
+          "min": 1.0,
+          "max": 20.0,
+          "default": 6.0,
+          "label_fa": "سرعت محو شدن"
+        },
+        "delay": {
+          "type": "float",
+          "min": 0.0,
+          "max": 30.0,
+          "default": 0.0,
+          "label_fa": "شروع بعد از (ثانیه)"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "amount": 4.0,
+        "position": 0.04
+      }
+    },
+    {
+      "id": "shimmer",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "ستاره و درخشش",
+      "title_en": "Twinkling stars / shimmer",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 60,
+          "default": 12,
+          "label_fa": "تعداد"
+        },
+        "style": {
+          "type": "choice",
+          "choices": [
+            "stars",
+            "shimmer"
+          ],
+          "default": "shimmer",
+          "label_fa": "حالت"
+        },
+        "x0": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.2,
+          "label_fa": "چپ ناحیه"
+        },
+        "y0": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.18,
+          "label_fa": "بالای ناحیه"
+        },
+        "x1": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.8,
+          "label_fa": "راست ناحیه"
+        },
+        "y1": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "label_fa": "پایین ناحیه"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 40,
+        "x0": 0.05,
+        "x1": 0.95,
+        "y0": 0.05,
+        "y1": 0.9
+      }
+    },
+    {
+      "id": "smoke",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "دود و بخار",
+      "title_en": "Smoke / steam",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "style": {
+          "type": "choice",
+          "choices": [
+            "smoke",
+            "steam"
+          ],
+          "default": "smoke",
+          "label_fa": "حالت"
+        },
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "جای منبع (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.6,
+          "label_fa": "جای منبع (عمودی)"
+        },
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 20,
+          "default": 6,
+          "label_fa": "تعداد"
+        },
+        "rise": {
+          "type": "float",
+          "min": 0.02,
+          "max": 0.8,
+          "default": 0.18,
+          "label_fa": "ارتفاع"
+        },
+        "drift": {
+          "type": "float",
+          "min": -0.3,
+          "max": 0.3,
+          "default": -0.05,
+          "label_fa": "کج شدن"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 12,
+        "opacity": 1.0,
+        "rise": 0.4
+      }
+    },
+    {
+      "id": "vignette",
+      "category": "light_color",
+      "type": "baked",
+      "kind": "baked",
+      "title_fa": "وینیت (تاریکی گوشه‌ها)",
+      "title_en": "Vignette",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "strength": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.42,
+          "label_fa": "شدت"
+        },
+        "start": {
+          "type": "float",
+          "min": 0.1,
+          "max": 0.9,
+          "default": 0.45,
+          "label_fa": "شروع از مرکز"
+        }
+      },
+      "sample": {
+        "strength": 0.9
+      }
+    },
+    {
+      "id": "wind_streaks",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "خط‌های باد",
+      "title_en": "Wind streaks",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "count": {
+          "type": "int",
+          "min": 1,
+          "max": 16,
+          "default": 4,
+          "label_fa": "تعداد"
+        },
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.27,
+          "label_fa": "شروع (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.3,
+          "label_fa": "شروع (عمودی)"
+        },
+        "direction": {
+          "type": "choice",
+          "choices": [
+            "right",
+            "left"
+          ],
+          "default": "right",
+          "label_fa": "جهت"
+        },
+        "opacity": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 1.0,
+          "label_fa": "شدت"
+        },
+        "seed": {
+          "type": "int",
+          "min": 0,
+          "max": 999,
+          "default": 7,
+          "label_fa": "دانه"
+        }
+      },
+      "sample": {
+        "count": 10,
+        "y": 0.5
+      }
+    },
+    {
+      "id": "wipe",
+      "category": "transition",
+      "type": "live",
+      "kind": "transition",
+      "title_fa": "وایپ کاغذ پاره",
+      "title_en": "Torn-paper wipe",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "roughness": {
+          "type": "float",
+          "min": 0.0,
+          "max": 0.1,
+          "default": 0.035,
+          "label_fa": "ناصافی لبه"
+        }
+      },
+      "sample": {
+        "roughness": 0.08
+      }
+    }
+  ]
+}

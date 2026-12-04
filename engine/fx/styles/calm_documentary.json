@@ -1,0 +1,12 @@
+{
+  "id": "calm_documentary",
+  "title_fa": "مستند آرام",
+  "title_en": "Calm documentary",
+  "defaults": [
+    {"effect": "kenburns", "params": {"zoom_from": 1.0, "zoom_to": 1.06, "ease": "smooth"}},
+    {"effect": "color_grade", "params": {"saturation": 0.9, "contrast": 1.05}},
+    {"effect": "vignette", "params": {"strength": 0.3}}
+  ],
+  "transition_default": "dissolve",
+  "avoid": ["shake", "heat_haze", "wipe", "drawer"]
+}

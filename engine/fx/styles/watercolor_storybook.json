@@ -1,0 +1,12 @@
+{
+  "id": "watercolor_storybook",
+  "title_fa": "کتاب داستان آبرنگی (سبک میمو)",
+  "title_en": "Watercolor storybook (the mimo look)",
+  "defaults": [
+    {"effect": "kenburns", "params": {"zoom_from": 1.0, "zoom_to": 1.06, "ease": "linear"}},
+    {"effect": "dust", "params": {"count": 60, "opacity": 0.8}},
+    {"effect": "vignette", "params": {"strength": 0.42}}
+  ],
+  "transition_default": "dissolve",
+  "avoid": ["film_grain", "heat_haze", "shake"]
+}
