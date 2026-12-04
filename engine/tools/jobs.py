@@ -7,6 +7,27 @@ from edits import pick_made, stale_lines
 
 
 JOB = dict(state="idle", scene="", done=0, total=0, errors=[], warnings=[])
+FXJOBS = {}  # shot id -> {state: running|done|failed, done, total, error, result}: the per-shot effects compile (fxapi.py)
+
+
+def start_fx_job(shot, fn):
+    """Run fn(progress) in a thread; progress(done, total) feeds FXJOBS[shot]. One job per shot at a time (a second start raises ValueError)."""
+    if FXJOBS.get(shot, {}).get("state") == "running":
+        raise ValueError("ساخت پیش‌نمایش این نما در حال انجام است / this shot is already compiling")
+    job = FXJOBS[shot] = dict(state="running", done=0, total=0, error="", result=None)
+
+    def progress(done, total):
+        job.update(done=done, total=total)
+
+    def run():
+        try:
+            job["result"] = fn(progress)
+            job["state"] = "done"
+        except Exception as e:  # the page must always get an end state, with a plain message and no traceback
+            job["error"] = str(e)[:300] or e.__class__.__name__
+            job["state"] = "failed"
+    threading.Thread(target=run, daemon=True).start()
+    return job
 LANG_NAMES = {"fa": "فارسی", "en": "انگلیسی"}
 
 

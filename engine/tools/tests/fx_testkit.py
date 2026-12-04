@@ -9,6 +9,8 @@ if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
 import kitcore  # noqa: E402
+# Every module that keeps its own copy of ROOT must be loaded BEFORE project() patches them, or a later import would keep a deleted temp folder.
+import aicore, aiguard, flowname, history, media, premiere_check, premiere_export, settings, story, fxapi  # noqa: E402,F401
 
 STORY = """# قسمت ۱: «آزمون» | توضیح
 # English title: Fx Test

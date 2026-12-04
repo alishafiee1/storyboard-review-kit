@@ -182,6 +182,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._json(200, toolsapi.update_status(force="fresh=1" in self.path.partition("?")[2].split("&")))
         if p == "/api/job":
             return self._json(200, JOB)
+        if p == "/api/fx/file":  # the compiled effects preview (only files inside .kit/fx-cache)
+            import fxapi
+            return fxapi.send_file(self)
         if p == "/api/projects":
             import projects
             return self._json(200, projects.api_projects({}))
@@ -253,7 +256,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         except Conflict as e:
             return self._json(409, {"error": str(e)})
         except (ValueError, KeyError, TypeError) as e:
-            return self._json(400, {"error": str(e)})
+            field = getattr(e, "field", None)  # a scene that is not valid names the part (effects[1].params.count)
+            return self._json(400, dict({"error": str(e)}, **({"field": field} if field else {})))
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
