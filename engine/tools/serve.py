@@ -222,6 +222,12 @@ class H(http.server.SimpleHTTPRequestHandler):
         except ValueError:
             return self._json(400, {"error": "bad size"})
         if n <= 0 or n > (4_000_000 if self.path == "/api/scenario/upload" else 200000):
+            left = min(n, 8_000_000)  # read the refused body first: closing with unread data resets the connection on Windows and the page never sees the answer
+            while left > 0:
+                chunk = self.rfile.read(min(left, 65536))
+                if not chunk:
+                    break
+                left -= len(chunk)
             return self._json(400, {"error": "bad size"})
         try:
             d = json.loads(self.rfile.read(n).decode("utf-8"))

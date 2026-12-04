@@ -4474,10 +4474,6 @@ def main():
     sys.exit(1 if failed else 0)
 
 
-if __name__ == "__main__":
-    main()
-
-
 @test
 def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
     """One archive section holds five parts; a scene set aside can be brought back from it."""
@@ -4495,3 +4491,6 @@ def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
     sc = [x for x in data["scenes"] if x["id"] == "scene-02"][0]
     assert not sc.get("off")
 
+
+if __name__ == "__main__":
+    main()

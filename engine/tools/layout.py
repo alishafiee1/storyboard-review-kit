@@ -205,6 +205,8 @@ def undo(root, force=False, check_live=True):
 
 
 def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # a redirected Windows console is cp1252
     ap = argparse.ArgumentParser(description="Tidy an old project into the engine/ layout.")
     ap.add_argument("--apply", action="store_true", help="do it")
     ap.add_argument("--undo", action="store_true", help="put back the last tidy-up")

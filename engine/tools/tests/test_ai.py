@@ -29,7 +29,12 @@ class AiTests(unittest.TestCase):
 
     def test_guard_refuses(self):
         outside = tempfile.mkdtemp(prefix="srk-out-")
-        os.symlink(outside, os.path.join(self.tmp, "link"))
+        link = os.path.join(self.tmp, "link")
+        try:
+            os.symlink(outside, link)
+        except OSError:  # Windows without the symlink right: a junction escapes the folder the same way
+            import _winapi
+            _winapi.CreateJunction(outside, link)
         for bad in ("../x", "/etc/passwd", "C:\\x", "C:/x", ".env", ".env.local", ".kit/a", ".git/config", "engine/tools/api.py",
                     "scenario\\..\\..\\x", "a\0b", "link/file.txt", ""):
             with self.assertRaises(ValueError, msg=bad):

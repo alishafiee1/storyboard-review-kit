@@ -145,6 +145,7 @@ class Release(unittest.TestCase):
                 self.assertIn(l.strip(), rel)
         with self.assertRaises(SystemExit):
             build_release.build("vbad", out)
+        z.close()  # Windows cannot delete an open zip
         shutil.rmtree(d)
 
 

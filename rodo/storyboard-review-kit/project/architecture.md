@@ -33,8 +33,8 @@
 
 ## تست
 
-- واحد: `python -m unittest discover -s tools/tests -p "test_*.py"`
-- مرورگر صفحهٔ بررسی: `python tools/tests/run.py` (با Playwright؛ روی کپی موقت پروژه)
+- واحد: `python -m unittest discover -s engine/tools/tests -p "test_*.py"`
+- مرورگر صفحهٔ بررسی: `python engine/tools/tests/run.py` (با Playwright؛ روی کپی موقت پروژه)
 - هر فایل `tools/ui/*.js` باید زیر ۷۰۰ خط بماند
 - این دو چرخه هنوز دستور تست پذیرش اجرایی ندارند؛ سناریوها در `acceptance.feature` نوشته شده‌اند تا بعد به `rodo test` وصل شوند
 
