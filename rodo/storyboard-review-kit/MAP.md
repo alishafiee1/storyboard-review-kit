@@ -9,7 +9,7 @@
 
 ## الان کجاییم
 
-نسخهٔ جاری کیت `2.7.0` است. بازطراحی صفحه، حالت مرجع‌ها (`refs`)، کنترل سرعت، نوار ابزار تصویر، جابه‌جایی خط، عملیات گروهی گالری و پذیرش rodo-spec به‌عنوان منبع حقیقت توسعه تا این نسخه آمده‌اند. اتوماسیون ساخت تصویر در Google Flow در پنج فاز تدریجی (A اسکلت و dry-run، B ارسال دسته‌ای و مراجع با نام، C دانلود و بازآزمایی، D پنل UI و خودترمیمی، و ارتقای نهایی ۲K) طراحی شده است.
+نسخهٔ جاری کیت `2.8.0` است. بازطراحی صفحه، حالت مرجع‌ها (`refs`)، کنترل سرعت، نوار ابزار تصویر، جابه‌جایی خط، عملیات گروهی گالری و پذیرش rodo-spec به‌عنوان منبع حقیقت توسعه تا این نسخه آمده‌اند. اتوماسیون ساخت تصویر در Google Flow در پنج فاز تدریجی (A اسکلت و dry-run، B ارسال دسته‌ای و مراجع با نام، C دانلود و بازآزمایی، D پنل UI و خودترمیمی، و ارتقای نهایی ۲K) طراحی شده است.
 
 ## انجام‌شده
 
@@ -28,6 +28,22 @@
 - [014-flow-batch-submit-refs](cycles/014-flow-batch-submit-refs/card.rodo.md) — فاز B: ارسال دسته‌ای پرامپت‌ها و اتصال مراجع با نام
 - [016-flow-ui-panel-selfheal](cycles/016-flow-ui-panel-selfheal/card.rodo.md) — فاز D: پنل کاربری در بازبینی و خودترمیمی خطاها
 - [017-tts-reliability](cycles/017-tts-reliability/card.rodo.md) — پایداری و تاب‌آوری ساخت گفتار و تبدیل متن به صدا (TTS)
+- [015-flow-download-naming-retries](cycles/015-flow-download-naming-retries/card.rodo.md) — Phase C: Intercepted downloads, output naming, and resilient retries
+- [019-small-fixes](cycles/019-small-fixes/card.rodo.md) — رفع ایرادهای کوچک
+- [020-mobile-bidi-polish](cycles/020-mobile-bidi-polish/card.rodo.md) — صیقل موبایل و راست‌به‌چپ
+- [021-premiere-parity](cycles/021-premiere-parity/card.rodo.md) — خروجی پریمیر نزدیک به پروژهٔ واقعی
+- [022-cleaner-menus-selection](cycles/022-cleaner-menus-selection/card.rodo.md) — منوی تمیزتر، انتخاب چندتایی و inbox
+- [023-image-providers](cycles/023-image-providers/card.rodo.md) — ساخت تصویر برای انتخاب‌ها و لایهٔ سرویس تصویر
+- [024-multi-project-servers](cycles/024-multi-project-servers/card.rodo.md) — چند پروژه با هم
+- [025-inline-edit-themes](cycles/025-inline-edit-themes/card.rodo.md) — ویرایش درجا، اندازهٔ نوشته و پوسته‌ها
+- [026-voice-check-dialog-design](cycles/026-voice-check-dialog-design/card.rodo.md) — آزمون ساخت صدا و طرح پنجرهٔ صداها
+- [027-voices-dialog](cycles/027-voices-dialog/card.rodo.md) — پنجرهٔ صداها و گوینده‌ها
+- [028-selection-inbox-help-more](cycles/028-selection-inbox-help-more/card.rodo.md) — نوار انتخاب یکی، راهنمای ساده‌تر، منوی بیشتر و پاکسازی
+- [029-tools-dialog](cycles/029-tools-dialog/card.rodo.md) — دیالوگ جدا برای ابزارها
+- [030-engine-folder-projects](cycles/030-engine-folder-projects/card.rodo.md) — پوشهٔ engine، پروژه‌ها و آپلود سناریو
+- [031-ai-services](cycles/031-ai-services/card.rodo.md) — سرویس‌های هوش مصنوعی: تنظیم هر کار، مهارت‌ها، پیشنهاد و برگرد، گفت‌وگو، دوباره بساز
+- [032-self-update-tags](cycles/032-self-update-tags/card.rodo.md) — به‌روزرسانی از پنل و نسخه از برچسب گیت
+- [033-hands-on-polish](cycles/033-hands-on-polish/card.rodo.md) — بازبینی دستی و صیقل امکانات تازه
 
 ## لغوشده
 
@@ -35,5 +51,4 @@
 
 ## بعدی
 
-- [015 فاز C: دریافت دانلودها، نام‌گذاری دقیق و مدیریت بازآزمایی‌ها](cycles/015-flow-download-naming-retries/simple.md)
 - [002 ارتقا و جایگزینی کیفیت ۲K تصاویر تاییدشده و مدیریت خودکار زیپ در Flow (وابسته به 016)](cycles/002-flow-2k-final-and-zip/simple.md)

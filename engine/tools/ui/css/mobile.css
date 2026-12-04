@@ -362,16 +362,27 @@
     min-width:44px;
   }
 
-  /* a dialogue line's chip and its icons share one row: the 44px hit areas overlap the row (negative margins), they do not make it taller */
+  /* a dialogue line's chip and its icons: the 44px hit areas overlap the row (negative margins), they do not make it taller. With two languages and
+     several takes the controls do not fit beside the name on a narrow phone: they go to a second row instead of squeezing the name or leaving the screen */
   .who {
-    flex-wrap:nowrap;
-    gap:0 6px;
+    flex-wrap:wrap;
+    gap:16px 6px;
     min-height:28px;
   }
 
   .who .nm {
     min-width:0;
+    max-width:40%;
     min-height:28px;
+    flex:0 0 auto;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  /* the tone gives way before the speaker's name */
+  .who .tn {
+    min-width:0;
     flex:0 1 auto;
     overflow:hidden;
     text-overflow:ellipsis;
@@ -379,8 +390,25 @@
   }
 
   .who .lt {
+    order:1;
     flex:none;
     gap:0;
+  }
+
+  /* play and take buttons come after the line tools, so on a second row each language stays beside its take */
+  .who > .ab,
+  .who > .vv {
+    order:2;
+  }
+
+  .who:has(> .vv) {
+    row-gap:8px;
+  }
+
+  .who:has(> .vv)::before {
+    content:'';
+    order:2;
+    flex-basis:100%;
   }
 
   .who button,

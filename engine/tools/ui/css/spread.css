@@ -412,6 +412,12 @@ figure.shot.off .frame img {
   color:var(--ink);
 }
 
+.fa,
+.en,
+.act {
+  overflow-wrap:anywhere;
+}
+
 .en {
   margin-top:3px;
   font-size:calc(14px * var(--fs, 1));

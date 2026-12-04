@@ -4500,5 +4500,25 @@ def archive_section_has_all_parts_and_brings_back_a_scene(proj, page):
     assert not sc.get("off")
 
 
+@test
+def phone_line_keeps_speaker_name_and_wraps_long_words(proj, page):
+    """On a phone the speaker chip shows the whole name (the tone gives way first) and an unbroken word wraps instead of being cut off."""
+    p = os.path.join(proj.root, "scenario", "story.txt")
+    s = open(p, encoding="utf-8").read().replace("en: And the day was over.", "en: " + "x" * 160)
+    open(p, "w", encoding="utf-8").write(s)
+    en(page)  # the pill is a wide-screen control
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.reload()
+    page.wait_for_selector(".blk.on")
+    at(page, "IMG001")
+    cut = page.evaluate("[...document.querySelectorAll('.blk.on .who .nm')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)")
+    assert not cut, cut
+    row = page.evaluate("[...document.querySelectorAll('.blk.on .who')].map(e => e.scrollWidth - e.clientWidth)")
+    assert max(row) <= 8, row
+    at(page, "IMG003")
+    over = page.evaluate("[...document.querySelectorAll('.blk.on .en')].map(e => e.scrollWidth - e.clientWidth)")
+    assert over and max(over) <= 1, over
+
+
 if __name__ == "__main__":
     main()
