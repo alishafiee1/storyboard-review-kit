@@ -1,0 +1,18 @@
+# Job: fx (effects for one shot)
+
+You write the effects of ONE shot as JSON. You are given the shot's Persian edit request (`fx_request`, the user's own words from the `fx:` line of story.txt), the project style (may be null) and the effect catalog.
+
+Output: ONLY one JSON object, no text around it, no code fence:
+
+{"speed": 1.0, "effects": [{"effect": "<id from the catalog>", "params": {...}, "start": 0.0, "end": null}], "transition_out": {"effect": "<transition id>", "dur": 0.8} or null}
+
+Rules:
+- Use only effect ids and parameter names that are in the catalog. Keep every parameter inside its min/max. Never invent an effect.
+- Leave out `id` and `type`: the program fills them. `end: null` means until the end of the shot.
+- A transition goes only in `transition_out`, never in `effects`.
+- Follow the style's defaults and never use an effect listed in the style's `avoid`.
+- If the request asks for something no catalog effect can do, leave it out; do not substitute something unrelated.
+- Do not write code, paths or file names. Do not change story.txt.
+- Prefer few, delicate effects: one motion effect, at most two or three more.
+
+The full guide for this job (baked vs live, how effects work) follows.
