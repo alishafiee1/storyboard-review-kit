@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """A simple Premiere / Final Cut 7 timeline (xmeml) made from the story order: one still per picture, one audio track per speaker with the chosen voices, scene/fx markers.
-  python engine/tools/premiere_export.py [--lang fa|en] [--absolute] [--fps 25] [-o out.xml]
+  python engine/tools/premiere_export.py [--lang fa|en] [--absolute] [--fps 25] [-o out.xml] [--fx [--baked-format png]]
 Every picture that is not set aside (off; the thumbnail IMG000 never counts) is a still: the picked version at its best quality (media.resolve), as long as the sum of its dialogue
 voices (the voice file's own length; a line without a voice file counts by its text, about 2.5 words a second; a picture without dialogue 3 s).
 The voices (the chosen variant of each line in --lang) go to one audio track, each starting where its picture starts, one after the other.
@@ -163,7 +163,19 @@ if __name__ == "__main__":
     ap.add_argument("--absolute", action="store_true", help="absolute file://localhost/ paths instead of paths relative to the XML")
     ap.add_argument("--fps", type=int, default=25)
     ap.add_argument("-o", "--out")
+    ap.add_argument("--fx", action="store_true", help="with the effects of each shot's scene.json: premiere/premiere_<lang>_fx.xml + premiere/media/")
+    ap.add_argument("--baked-format", choices=("prores", "png"), default="prores", help="how shots with a baked effect are rendered (default ProRes 422 .mov)")
     a = ap.parse_args()
+    if a.fx:
+        from fx import export as fxexport
+        path, warns, rep = fxexport.build(a.lang, a.absolute, a.fps, a.out, a.baked_format)
+        for w in warns:
+            print("⚠", w)
+        print("baked (rendered into the clip):", ", ".join(rep["baked"]) or "none")
+        print("live (kept editable in Premiere):", "; ".join("%s: %s" % (k, ",".join(v)) for k, v in rep["live"].items()) or "none")
+        print("transition clips:", ", ".join(rep["transition_clips"]) or "none")
+        print("written:", os.path.relpath(path, ROOT))
+        sys.exit(0)
     path, warns = build(a.lang, a.absolute, a.fps, a.out)
     for w in warns:
         print("⚠", w)

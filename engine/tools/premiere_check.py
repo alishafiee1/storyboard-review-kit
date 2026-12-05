@@ -4,7 +4,8 @@ Paths in the XML are written relative to the XML's own folder («../images/scene
 an absolute path (D:\\..., file://localhost/...) still works but is reported, because it breaks on the editor's computer.
   python engine/tools/premiere_check.py [file.xml ...]      (no argument: every *premiere*.xml in the project)
   python engine/tools/premiere_check.py --fix [file.xml ...]   first repair the paths of files that were renamed (by tools/migrate.py), using .kit/renames.tsv
-Exit code 1 when a file is missing."""
+  --structure  also check the xmeml structure (always done for *_fx.xml, strictly)
+Exit code 1 when a file is missing or the structure is wrong."""
 import glob, os, re, shutil, sys, time, urllib.parse
 import xml.etree.ElementTree as ET
 
@@ -35,6 +36,87 @@ def check(xml_path):
             urls.append(el.text.strip())
     paths = {u: resolve(u, base) for u in urls}
     return dict(total=len(urls), missing=[p for p in paths.values() if not os.path.exists(p)], absolute=[u for u in urls if is_absolute(u)], paths=list(paths.values()))
+
+
+def _int(el, tag, default=None):
+    t = el.findtext(tag)
+    try:
+        return int(t)
+    except (TypeError, ValueError):
+        return default
+
+
+def structure(xml_path, strict=False):
+    """[problem text] for the xmeml structure (empty list = fine): well-formed, root xmeml v4, one sequence with a rate, every clipitem has a file, every pathurl exists,
+    unique file ids, clip in/out inside the media, keyframe `when` inside the clip, no overlap on a track, transitions sit between two adjacent clips.
+    strict (the effects export): every clipitem has <masterclipid> and <enabled>TRUE, every <file> has <timecode>, alpha clips (.mov/.png) have <alphatype>straight</alphatype>,
+    every track ends with <enabled>TRUE</enabled><locked>FALSE</locked> (without these Premiere silently drops moving-video clips on V2+)."""
+    try:
+        root = ET.parse(xml_path).getroot()
+    except (ET.ParseError, OSError) as e:
+        return ["not well-formed XML: %s" % e]
+    bad, base = [], os.path.dirname(os.path.abspath(xml_path))
+    if root.tag != "xmeml" or root.get("version") != "4":
+        bad.append("root must be <xmeml version=\"4\">")
+    seqs = root.findall("sequence")
+    if len(seqs) != 1:
+        return bad + ["need exactly one <sequence> (found %d)" % len(seqs)]
+    seq = seqs[0]
+    if _int(seq.find("rate"), "timebase") is None:
+        bad.append("sequence has no <rate><timebase>")
+    full = {}
+    for f in root.iter("file"):
+        if len(f):
+            if f.get("id") in full:
+                bad.append("file id %s is defined twice" % f.get("id"))
+            full[f.get("id")] = f
+    for fid, f in full.items():
+        if not (f.findtext("pathurl") or "").strip():
+            bad.append("file %s has no <pathurl>" % fid)
+        elif not os.path.exists(resolve(f.findtext("pathurl").strip(), base)):
+            bad.append("file %s: media is missing (%s)" % (fid, f.findtext("pathurl").strip()))
+        if strict and f.find("timecode") is None:
+            bad.append("file %s has no <timecode>" % fid)
+    for trk in seq.iter("track"):
+        if strict and (trk.findtext("enabled") != "TRUE" or trk.findtext("locked") != "FALSE"):
+            bad.append("a <track> must end with <enabled>TRUE</enabled><locked>FALSE</locked>")
+        items, last = list(trk), None
+        for i, it in enumerate(items):
+            if it.tag == "transitionitem":
+                a, b = (items[i - 1] if i else None), (items[i + 1] if i + 1 < len(items) else None)
+                if a is None or b is None or a.tag != "clipitem" or b.tag != "clipitem" or _int(a, "end") != _int(b, "start") or not _int(it, "start", 0) <= _int(a, "end") <= _int(it, "end", 0):
+                    bad.append("transitionitem at %s is not between two adjacent clips" % it.findtext("start"))
+                continue
+            if it.tag != "clipitem":
+                continue
+            cid, st, en, a_in, a_out = it.get("id"), _int(it, "start"), _int(it, "end"), _int(it, "in"), _int(it, "out")
+            f = it.find("file")
+            if f is None or not f.get("id"):
+                bad.append("%s has no <file>" % cid)
+            elif f.get("id") not in full:
+                bad.append("%s points to file %s that is never defined" % (cid, f.get("id")))
+            if None in (st, en, a_in, a_out):
+                bad.append("%s lacks start/end/in/out" % cid)
+                continue
+            if last is not None and st < last[0]:
+                bad.append("%s overlaps %s on the same track" % (cid, last[1]))
+            last = (en, cid)
+            fd = _int(full[f.get("id")], "duration") if f is not None and f.get("id") in full else None
+            if a_in < 0 or a_out < a_in or (fd is not None and a_out > fd):
+                bad.append("%s: in/out (%d-%d) are outside the media (%s frames)" % (cid, a_in, a_out, fd))
+            for k in it.iter("keyframe"):
+                w = _int(k, "when")
+                if w is None or not 0 <= w <= en - st:
+                    bad.append("%s: keyframe when=%s is outside the clip (0-%d)" % (cid, k.findtext("when"), en - st))
+            if strict:
+                if not (it.findtext("masterclipid") or "").strip():
+                    bad.append("%s has no <masterclipid>" % cid)
+                if it.findtext("enabled") != "TRUE":
+                    bad.append("%s has no <enabled>TRUE</enabled>" % cid)
+                url = ((full.get(f.get("id")) if f is not None else None) or ET.Element("x")).findtext("pathurl") or ""
+                if url.lower().endswith((".mov", ".png")) and it.findtext("alphatype") != "straight":
+                    bad.append("%s: a .mov/.png clip needs <alphatype>straight</alphatype>" % cid)
+    return bad
 
 
 PATHURL = re.compile(rb"(<pathurl>)(.*?)(</pathurl>)", re.S)
@@ -125,7 +207,7 @@ def report(xml_path):
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    args = [a for a in sys.argv[1:] if a != "--fix"]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
     xmls = args or find_xmls()
     if not xmls:
         sys.exit("no Premiere XML found")
@@ -135,5 +217,10 @@ if __name__ == "__main__":
     bad = 0
     for x in xmls:
         bad += len(report(x)["missing"])
+        if "--structure" in sys.argv or x.endswith("_fx.xml"):  # the effects export is always checked by structure
+            probs = structure(x, strict=x.endswith("_fx.xml"))
+            for pr in probs[:30]:
+                print("  ✗ structure:", pr)
+            bad += len(probs)
     print("OK: every file is there" if not bad else "FAILED: %d file(s) missing" % bad)
     sys.exit(1 if bad else 0)
