@@ -32,7 +32,7 @@ import { gqres } from './gallery.js';
 import { buildPicArchive } from './pictures.js';
 import { buildBackups } from './backups.js';
 import { buildLook } from './look.js';
-import { buildFx } from './fxplay.js';
+import { buildFx } from './fxpane.js';
 import { inboxHtml, inboxCount, bindInbox } from './inbox.js';
 /* The paper drawer (menu): filter and search, speed, subtitles, voices, references, versions and archive, undo, batch prompts, inbox.
    Each row of the menu opens a panel inside the drawer; ‹ goes back. */

@@ -49,7 +49,7 @@ class SkillTests(unittest.TestCase):
 
     def test_engine_manifest_lists_all_new_files(self):
         files = {l.strip() for l in read(KIT, "ENGINE.txt").splitlines() if l.strip() and not l.startswith("#")}
-        want = ["engine/tools/fxapi.py", "engine/tools/ui/fxplay.js", "engine/skills/ai/fx.md", "engine/fx/SKILL.md", "engine/fx/catalog.json"]
+        want = ["engine/tools/fxapi.py", "engine/tools/ui/fxpane.js", "engine/tools/ui/fxparams.js", "engine/skills/ai/fx.md", "engine/fx/SKILL.md", "engine/fx/catalog.json"]
         for d, _, fs in os.walk(os.path.join(K.TOOLS, "fx")):
             want += [os.path.relpath(os.path.join(d, f), KIT).replace(os.sep, "/") for f in fs if f.endswith(".py")]
         want += ["engine/fx/styles/" + f for f in os.listdir(os.path.join(ENGINE, "fx", "styles")) if f.endswith(".json")]

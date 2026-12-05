@@ -44,6 +44,7 @@
 - [031-ai-services](cycles/031-ai-services/card.rodo.md) — سرویس‌های هوش مصنوعی: تنظیم هر کار، مهارت‌ها، پیشنهاد و برگرد، گفت‌وگو، دوباره بساز
 - [032-self-update-tags](cycles/032-self-update-tags/card.rodo.md) — به‌روزرسانی از پنل و نسخه از برچسب گیت
 - [033-hands-on-polish](cycles/033-hands-on-polish/card.rodo.md) — بازبینی دستی و صیقل امکانات تازه
+- [034-premiere-fx-p1](cycles/034-premiere-fx-p1/card.rodo.md) — افکت‌های هر نما، پیش‌نمایش و خروجی پریمیر با افکت
 
 ## لغوشده
 

@@ -134,7 +134,8 @@ engine/starter/subtitles/.gitkeep
 engine/starter/videos/clips/.gitkeep
 engine/starter/voices/.gitkeep
 engine/tools/fxapi.py
-engine/tools/ui/fxplay.js
+engine/tools/ui/fxpane.js
+engine/tools/ui/fxparams.js
 engine/skills/ai/fx.md
 engine/tools/fx/__init__.py
 engine/tools/fx/_pcore.py

@@ -94,3 +94,10 @@ ul[data-inbox] .inplayer { grid-column: 1 / -1; width: 100%; max-height: 220px; 
   ul[data-inbox] li.inrow { grid-template-columns: auto minmax(0, 1fr) 4.6em; }
   ul[data-inbox] li.inrow > [data-isend] { grid-column: 2 / -1; justify-self: start; }
 }
+/* effects pane (card 034) */
+#pFx fieldset{border:1px solid var(--line-soft);margin:8px 0;padding:6px 8px;min-width:0}
+#pFx .fxrow .badge{font-size:.75em;border:1px solid var(--line);padding:0 6px;border-radius:8px;color:var(--ink-muted)}
+#pFx .fxpar{display:flex;flex-wrap:wrap;gap:6px 12px;padding:4px 20px}
+#pFx input.bad{outline:2px solid var(--accent)}
+#pFx button,#pFx input:not([type=checkbox]),#pFx select{min-height:40px;max-width:100%}
+#pFx .row{display:flex;gap:8px;flex-wrap:wrap}

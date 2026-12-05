@@ -31,6 +31,12 @@
 - `/api/undo`: برگشت کتابچهٔ فعال به اسنپ‌شات قبلی در `.kit/history/` یا `.kit/history-refs/`
 - `/api/project?book=...`: وضعیت کامل پروژه برای کلاینت
 
+## افکت‌ها (چرخهٔ ۰۳۴)
+
+- `engine/tools/fx/`: افکت‌ها (`eff_*.py`)، `scene.py` (scene.json)، `compose.py` و `compile.py` (پیش‌نمایش با کش در `.kit/fx-cache`)، `export.py` + `xml.py` + `media.py` (خروجی `premiere_export.py --fx`).
+- `engine/tools/fxapi.py`: مسیرهای `/api/fx/*` و `/api/fx/file`؛ رابط در `ui/fxpane.js و ui/fxparams.js` (پنل منو).
+- `premiere_check.py --structure` ساختار xmeml را کنترل می‌کند (برای `*_fx.xml` همیشه و سخت‌گیرانه).
+
 ## تست
 
 - واحد: `python -m unittest discover -s engine/tools/tests -p "test_*.py"`

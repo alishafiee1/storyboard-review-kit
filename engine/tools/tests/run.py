@@ -700,7 +700,7 @@ def format_issue_flag(proj, page):
 def drawer_panels_filter_search_jump(proj, page):
     """The drawer replaces the old tabs: references, scene list (jump), filter, search, speed, voices; ‹ goes back, Esc and the dimmed page close it."""
     drawer(page)
-    assert page.locator("#dmenu .drow").count() == 8 and page.is_hidden("#dback")
+    assert page.locator("#dmenu .drow").count() == 9 and page.is_hidden("#dback")
     labels = page.locator("#dmenu .rt").all_inner_texts()
     assert labels[:2] == ["فیلتر و جست‌وجو", "نسخه و آرشیو"] and "کپی پرامپت‌های دسته" not in labels
     drawer(page, "filter")
@@ -4427,6 +4427,108 @@ def gallery_button_returns_to_review(proj, page):
     page.wait_for_function("location.hash === '#review'")
     page.wait_for_selector("#list", state="visible")
     assert page.get_attribute("#galBtn", "aria-pressed") == "false"
+
+
+def _fx_open(page):
+    atb(page, 1)  # block 0 is the thumbnail (IMG000), not a shot of the film
+    drawer(page, "fx")
+    page.wait_for_selector("#pFx [data-testid=fx-compile]")
+    page.wait_for_selector("#pFx [data-testid=fx-list] [data-eff]", state="attached")  # the form is drawn after the shot's data arrived
+    page.wait_for_timeout(200)
+    return page.inner_text("#pFx bdi").strip()
+
+
+@test
+def fx_play_hidden_until_output(proj, page):
+    """Effects panel: compile button there, Play hidden while the shot has neither a compiled output nor a video; the still picture stays on the page."""
+    _fx_open(page)
+    assert page.is_visible("#pFx [data-testid=fx-compile]")
+    assert not page.is_visible("#pFx [data-testid=fx-play]") and not page.is_visible("#pFx [data-testid=fx-player]")
+    assert page.locator("figure.shot img").count() >= 1, "the still image stays"
+
+
+@test
+def fx_play_shown_for_video_shot(proj, page):
+    """A video in videos/clips named after the shot shows Play, beside the still picture; Play fills the player."""
+    shot = _fx_open(page)
+    d = os.path.join(proj.root, "videos", "clips")
+    os.makedirs(d, exist_ok=True)
+    clip = os.path.join(d, shot + ".mp4")
+    with open(clip, "wb") as f:
+        f.write(b"\0" * 64)
+    try:
+        page.click("#dback")
+        page.click("#dmenu [data-panel=fx]")
+        page.wait_for_selector("#pFx [data-testid=fx-play]:not([hidden])")
+        page.click("#pFx [data-testid=fx-play]")
+        assert page.get_attribute("#pFx [data-testid=fx-player]", "src").endswith("/videos/clips/%s.mp4" % shot)
+        assert page.locator("figure.shot img").count() >= 1
+    finally:
+        page.evaluate("() => { const v = document.querySelector('#pFx [data-testid=fx-player]'); v.removeAttribute('src'); v.load(); }")
+        page.wait_for_timeout(300)
+        os.remove(clip)
+
+
+@test
+def fx_compile_progress_then_play(proj, page):
+    """Compile this shot (real ffmpeg when installed): progress text, then the result message and a Play button that loads the compiled file."""
+    import shutil
+    if not shutil.which("ffmpeg"):
+        return
+    _fx_open(page)
+    page.click("#pFx [data-testid=fx-compile]")
+    page.wait_for_selector("#pFx [data-testid=fx-play]:not([hidden])", timeout=60000)
+    assert "آماده" in page.inner_text("#pFx [data-testid=fx-msg]")
+    page.click("#pFx [data-testid=fx-play]")
+    assert "/api/fx/file?p=" in page.get_attribute("#pFx [data-testid=fx-player]", "src")
+
+
+def _fx_scene_file(proj, shot):
+    return os.path.join(proj.root, "scenario", "fx", shot + ".scene.json")
+
+
+@test
+def fx_checkbox_writes_scene_json(proj, page):
+    """Ticking an effect and pressing Save writes scenario/fx/IMG###.scene.json (and nothing is written before Save); story.txt stays as it was."""
+    shot = _fx_open(page)
+    before = story_bytes(proj)
+    assert page.is_visible("#pFx [data-testid=fx-empty]")
+    page.check("#pFx [data-eff=vignette]")
+    assert page.is_visible("#pFx [data-eff=vignette] >> xpath=ancestor::div[contains(@class,'fxrow')]//input[@type='number']")
+    assert not os.path.exists(_fx_scene_file(proj, shot))
+    page.click("#pFx [data-testid=fx-save]")
+    try:
+        page.wait_for_function("document.querySelector('#pFx [data-testid=fx-msg]').textContent.includes('ذخیره شد')", timeout=8000)
+    except Exception:
+        raise AssertionError("save message: " + page.inner_text("#pFx [data-testid=fx-msg]"))
+    data = json.load(open(_fx_scene_file(proj, shot), encoding="utf-8"))
+    assert [e["effect"] for e in data["effects"]] == ["vignette"] and data["effects"][0]["type"] == "baked", data
+    assert story_bytes(proj) == before
+
+
+@test
+def fx_param_range_error_inline(proj, page):
+    """A value outside min/max is refused next to the input with a plain message, and nothing is saved."""
+    shot = _fx_open(page)
+    page.check("#pFx [data-eff=kenburns]")
+    page.fill('#pFx [data-p="kenburns.zoom_to"]', "99")
+    page.click("#pFx [data-testid=fx-save]")
+    assert "باید بین" in page.inner_text("#pFx [data-testid=fx-msg]")
+    assert page.evaluate("document.querySelector('#pFx [data-p=\"kenburns.zoom_to\"]').classList.contains('bad')")
+    assert not os.path.exists(_fx_scene_file(proj, shot)) or "kenburns" not in open(_fx_scene_file(proj, shot), encoding="utf-8").read()
+
+
+@test
+def fx_style_select_persists(proj, page):
+    """The project style chosen in the pane is saved and shown again after reopening the pane."""
+    _fx_open(page)
+    first = page.evaluate("[...document.querySelectorAll('#pFx [data-testid=fx-style] option')].map(o => o.value).filter(Boolean)[0]")
+    page.select_option("#pFx [data-testid=fx-style]", first)
+    page.wait_for_timeout(500)
+    page.click("#dback")
+    page.click("#dmenu [data-panel=fx]")
+    page.wait_for_function("document.querySelector('#pFx [data-testid=fx-style]') && document.querySelector('#pFx [data-testid=fx-style]').value !== ''")
+    assert page.input_value("#pFx [data-testid=fx-style]") == first
 
 
 def main():
