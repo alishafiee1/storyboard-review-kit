@@ -1948,7 +1948,7 @@ def intake_inbox_imports_batch(proj, page):
     assert page.locator("#dmenu [data-panel=batch]").count() == 0 and page.locator("#pBatch").count() == 0  # the batch panel is gone (the gallery batch buttons stay)
     undrawer(page)
     code, b = proj.api("/api/batch?b=b01")
-    assert code == 200 and b["ids"][:2] == ["IMG001", "IMG002"] and "=== IMG001 ===" in b["text"] and "[REFS TO ATTACH: STYLE_ANCHOR| CH_ALI.png]" in b["text"], b
+    assert code == 200 and b["ids"][:2] == ["IMG001", "IMG002"] and "=== IMG001 ===" in b["text"] and "[REFS TO ATTACH: STYLE_ANCHOR| CH_ALI]" in b["text"], b
     assert "Output name: IMG001" in b["text"]
     assert proj.api("/api/batch?b=zz")[0] == 400
     txt = urllib.request.urlopen(proj.url + "/api/batch?b=b01&format=text").read().decode("utf-8")

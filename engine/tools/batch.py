@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """One copy-ready text with the prompts of a whole batch (IMG041..IMG050 = b05):
   python engine/tools/batch.py b05          prints it (warnings about missing reference files go to stderr)
-For every picture of the batch that is in story.txt or prompts.txt, in number order: a header «=== IMG045 ===», its «[REFS TO ATTACH: ...]» line with the real file names
-of the references on disk, the prompt text, and «Output name: IMG045_<slug>» (the «[OUTPUT NAME: ...]» of the prompt, else the slug of the versions already on disk).
+For every picture of the batch that is in story.txt or prompts.txt, in number order: a header «=== IMG045 ===», its «[REFS TO ATTACH: ...]» line with the reference base names
+as written in the prompt, the prompt text, and «Output name: IMG045_<slug>» (the «[OUTPUT NAME: ...]» of the prompt, else the slug of the versions already on disk).
 GET /api/batch?b=b05 returns the same text."""
-import os, re, sys
+import re, sys
 from kitcore import MARKER, STORY, read_lines
 from flowname import batch_of, output_slug, parse, settings
 from story import parse_prompts
@@ -30,7 +30,7 @@ def ids_text(ids, prompts=None):
     """dict(ids, text, missing) for these pictures in the given order (the same blocks as a batch)."""
     prompts = parse_prompts() if prompts is None else prompts
     cfg = settings()
-    refs = {r["name"]: os.path.basename(r["src"]) for r in scan_refs(prompts)}
+    refs = {r["name"] for r in scan_refs(prompts)}
     scans, missing, blocks = scan_images(), [], []
     for id_ in ids:
         pr = prompts.get(id_, {"prompt": "", "refs": []})
@@ -38,7 +38,7 @@ def ids_text(ids, prompts=None):
         for r in pr["refs"]:
             if r not in refs:
                 missing.append(r)
-            names.append(refs.get(r, r))
+            names.append(r)
         body = REFS_LINE.sub("", pr["prompt"]).strip()
         slug = output_slug(pr["prompt"], id_)
         if slug is None:

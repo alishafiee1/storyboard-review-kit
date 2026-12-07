@@ -253,10 +253,10 @@ class Batch(Folders):
         t = r.stdout
         self.assertEqual([l for l in t.split("\n") if l.startswith("=== ")], ["=== IMG041 ===", "=== IMG045 ===", "=== IMG046 ===", "=== IMG050 ==="])  # IMG051 is b06, in order, no gaps invented
         i45 = t[t.index("=== IMG045 ==="):t.index("=== IMG046 ===")]
-        self.assertIn("[REFS TO ATTACH: STYLE_ANCHOR| LOC_CAVE_11112222.jpg| CH_NOFILE]", i45)  # real file names; a name with no file stays as written
+        self.assertIn("[REFS TO ATTACH: STYLE_ANCHOR| LOC_CAVE| CH_NOFILE]", i45)  # reference base names; a missing ref is still warned on stderr
         self.assertIn("[OUTPUT NAME: IMG045_cave_wall]\nPrompt of the cave wall.", i45)
         self.assertTrue(i45.rstrip().endswith("Output name: IMG045_cave_wall"))
-        self.assertIn("CH_MIMO_4eb46d68.jpg", t[t.index("=== IMG041 ==="):t.index("=== IMG045 ===")])
+        self.assertIn("[REFS TO ATTACH: CH_MIMO]", t[t.index("=== IMG041 ==="):t.index("=== IMG045 ===")])
         self.assertIn("Output name: IMG050\n", t)  # no slug known yet
         self.assertIn("CH_NOFILE", r.stderr)
         self.assertIn("IMG001", self.cli("b01").stdout)
@@ -268,7 +268,7 @@ class Batch(Folders):
         write(self.p("prompts/prompts.txt"), "".join("=== IMG%03d ===\n[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO]\n[OUTPUT NAME: IMG%03d_s%d]\nP%d\n\n" % (n, n, n, n) for n in range(41, 51)))
         t = self.cli("b05").stdout
         self.assertEqual(t.count("=== IMG"), 10)
-        self.assertEqual(t.count("[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO_4eb46d68.jpg]"), 10)
+        self.assertEqual(t.count("[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO]"), 10)
         self.assertIn("Output name: IMG049_s49", t)
 
 
