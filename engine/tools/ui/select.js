@@ -224,6 +224,12 @@ export function boot_select() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && sel.size && !document.querySelector('dialog[open]') && !e.target.closest?.('input, textarea'))
       clear();
+    /* Ctrl/Cmd+A in the gallery ticks every tile the search leaves visible (not while typing, not under a dialog) */
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyA' && document.body.classList.contains('gal') && !document.querySelector('dialog[open]') && !e.target.closest?.('input, textarea, select, [contenteditable]')) {
+      e.preventDefault();
+      $$('#ggrid .tile[data-id]').filter(t => !t.closest('[hidden]')).forEach(t => add(t.dataset.id));
+      fire();
+    }
   });
   mark();
 }

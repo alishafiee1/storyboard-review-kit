@@ -4026,6 +4026,38 @@ def select_copy_prompts(proj, page):
 
 
 @test
+def select_all_key_and_copy_reference_prompts(proj, page):
+    """Ctrl+A in the gallery ticks every visible tile (never the thumbnail, not while typing in the search); in the refs gallery the copy
+    button copies the references' prompts instead of failing on their CH_ names."""
+    page.goto(proj.url + "/review.html#gallery")
+    page.wait_for_selector("#ggrid .tile[data-id]")
+    page.click("#gSearch")
+    page.fill("#gq", "zzz-none")
+    page.press("#gq", "Control+a")
+    assert not _sel_ids(page)
+    page.fill("#gq", "")
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Control+a")
+    want = page.evaluate("[...document.querySelectorAll('#ggrid .tile .pcheck')].map(b => b.dataset.pcheck)")
+    assert want and set(_sel_ids(page)) == set(want) and "IMG000" not in want, (want, _sel_ids(page))
+    page.click("#selbar [data-sel=clear]")
+    with open(os.path.join(proj.root, "prompts", "prompts.txt"), "a", encoding="utf-8") as f:
+        f.write("\n=== CH_ALI ===\nAli reference sheet, front and side\n")
+    assert proj.api("/api/addscene", {"book": "refs", "title": "کاراکترها"})[0] == 200
+    assert proj.api("/api/addimage", {"book": "refs", "scene": "ref-01", "id": "CH_ALI"})[0] == 200
+    page.goto(proj.url + "/review.html#refs/gallery")
+    page.wait_for_selector('#ggrid .tile[data-id="CH_ALI"]')
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__clip = t }}, configurable: true}); window.__clip = ''")
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Control+a")
+    assert "CH_ALI" in _sel_ids(page)
+    page.click("#selbar [data-sel=copy]")
+    page.wait_for_function("window.__clip")
+    txt = page.evaluate("window.__clip")
+    assert "=== CH_ALI ===" in txt and "Ali reference sheet" in txt, txt[:300]
+
+
+@test
 def select_archive_is_undoable(proj, page):
     """Archive the selected pictures from the bar; undo brings them back."""
     page.goto(proj.url + "/review.html#gallery")

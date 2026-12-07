@@ -3,7 +3,7 @@
 import datetime, json, os, re
 from history import keep_out_of_git
 from api import route, req_book, book_file
-from kitcore import KEYLINE, read_lines, write_lines
+from kitcore import BOOK_RULES, KEYLINE, read_lines, write_lines
 from edits import IMG_KEYS, image_range
 from media import archived_images, scan_images
 from story import parse_prompts
@@ -33,7 +33,8 @@ def promptcopy(d):
     """read-only: the copy-ready prompt text (as /api/batch) of the pictures {ids}, in the order given."""
     import batch
     ids = d.get("ids")
-    if not isinstance(ids, list) or not ids or not all(re.fullmatch(r"IMG\d{3,4}", str(i)) for i in ids):
+    ok = lambda i: any(BOOK_RULES[b]["item_re"].fullmatch(str(i)) for b in ("story", "refs"))  # a picture (IMG045) or a reference (CH_MIMO)
+    if not isinstance(ids, list) or not ids or not all(ok(i) for i in ids):
         raise ValueError("شناسهٔ تصویر نامعتبر است")
     return batch.ids_text(list(dict.fromkeys(str(i) for i in ids)))
 
