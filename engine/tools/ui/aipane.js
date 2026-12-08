@@ -13,7 +13,8 @@ const jobCard = (id, j, provs, own) => {
     <div class="pkrow vr"><select data-ai-prov data-help="tdAiProv" aria-label="سرویس">${ opts }</select>
     <input type="text" dir="ltr" data-ai-model data-help="tdAiModel" list="aiml-${ id }" value="${ esc(j.model) }" aria-label="مدل" autocomplete="off"><datalist id="aiml-${ id }">${ list.map(m => `<option value="${ esc(m) }">`).join('') }</datalist></div>
     <div class="pkrow vr"><label class="grow"><input type="checkbox" data-ai-own data-help="tdAiOwn"${ own ? ' checked' : '' }> کلید جدا</label></div>
-    <div class="pkrow vr" data-ai-keyrow${ own ? '' : ' hidden' }><input type="password" dir="ltr" data-ai-key data-help="tdAiKey" autocomplete="off" aria-label="کلید"><button type="button" class="vpill" data-help="tdAiSave" data-ai="save">ذخیره</button></div></div>`;
+    <div class="pkrow vr" data-ai-keyrow${ own ? '' : ' hidden' }><input type="password" dir="ltr" data-ai-key data-help="tdAiKey" autocomplete="off" aria-label="کلید"><button type="button" class="vpill" data-help="tdAiSave" data-ai="save">ذخیره</button></div>
+    <div class="pkrow vr"><button type="button" class="vpill o" data-ai="test">امتحان کلید</button></div></div>`;
 };
 export function aiPane(p, openServices) {
   const OWN = new Set();
@@ -25,7 +26,7 @@ export function aiPane(p, openServices) {
   };
   const draw = () => {
     const ids = Object.keys(state.jobs);
-    p.innerHTML = `<h3>هوش مصنوعی</h3><p>هر کار هوش مصنوعی سرویس، مدل و کلید خودش را دارد. کلید پیش‌فرض همان کلید OpenRouter پروژه (فایل .env) است.</p>
+    p.innerHTML = `<h3>هوش مصنوعی</h3><p>هر کار هوش مصنوعی سرویس، مدل و کلید خودش را دارد. کلید پیش‌فرض همان کلید OpenRouter پروژه است. ترتیب: اول فایل .env پروژه، بعد متغیر محیطی ویندوز.</p>
       ${ ids.map(id => jobCard(id, state.jobs[id], state.providers, OWN.has(id))).join('') }
       <p class="muted" role="status" data-aistat></p><p class="muted">خرج تا حالا: حدود $${ esc(Number(state.spend_usd || 0).toFixed(4)) }</p>`;
   };
@@ -94,6 +95,16 @@ export function aiPane(p, openServices) {
     if (b.dataset.ai === 'voice')
       return openServices();
     const c = b.closest('[data-job]'), inp = c.querySelector('[data-ai-key]'), key = inp.value;
+    if (b.dataset.ai === 'test') {
+      say('در حال امتحان…');
+      try {
+        const r = await api('/api/ai/testkey', { job: c.dataset.job });
+        say(r.ok ? 'کلید درسته' : 'کلید مشکل دارد: ' + r.message);
+      } catch (x) {
+        fail(x);
+      }
+      return;
+    }
     if (!key.trim())
       return toast('اول کلید را بنویس');
     OWN.add(c.dataset.job);

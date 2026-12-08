@@ -21,6 +21,11 @@ def ai_setjob_route(d):
     return _state()
 
 
+@route("/api/ai/testkey")
+def ai_testkey_route(d):
+    return aicore.test_key((d or {}).get("job"))
+
+
 @route("/api/ai/run")
 def ai_run_route(d):
     return aijobs.public(aijobs.run(d))

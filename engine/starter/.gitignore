@@ -1,5 +1,6 @@
 # --- storyboard-review-kit ignore rules: added once, edit or delete any line freely ---
 .env
+kit-config.json
 .engine-backup/
 __pycache__/
 *.tmp

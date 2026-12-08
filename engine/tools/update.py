@@ -17,7 +17,7 @@ FETCHED = {"version": "", "source": ""}
 ENGINE = os.path.dirname(os.path.dirname(os.path.abspath(globals().get("__file__") or "engine/tools/update.py")))
 ROOT = os.path.dirname(ENGINE) if os.path.basename(ENGINE) == "engine" else ENGINE  # (no __file__ when started with python -c)
 MARK = "# --- storyboard-review-kit ignore rules: added once, edit or delete any line freely ---"
-IGNORE = [".env", ".engine-backup/", "__pycache__/", "*.tmp", "graphify-out/",
+IGNORE = [".env", "kit-config.json", ".engine-backup/", "__pycache__/", "*.tmp", "graphify-out/",
           "videos/", "*_renders/", "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm", "*.m4v", "*.rar", "*.zip", "*.7z",
           "archive/", "audio/_samples/", "audio/_tests/", ".kit/history/", ".kit/undone/", ".kit/migrate-report-*.md",
           ".kit/review.git/", ".kit/review-media.json", ".kit/review-snapshot/"]  # pictures (images/) and voices (audio/) are NOT ignored: they belong in git

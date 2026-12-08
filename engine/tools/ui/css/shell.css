@@ -196,6 +196,12 @@
   color:var(--accent);
 }
 
+.be .ib.done,
+.pacts .ib.done {
+  opacity:.45;
+  filter:grayscale(1);
+}
+
 .be .ib.open,
 .pacts .ib.open {
   background:var(--paper-shade);

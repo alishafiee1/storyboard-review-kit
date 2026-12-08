@@ -7,6 +7,7 @@ from imagegen.base import env_key
 
 PROVIDERS = {"openrouter": "OpenRouter"}
 SHARED_ENV = "OPENROUTER_API_KEY"
+SRC_FA = {".env": "فایل .env پروژه", "env": "متغیر محیطی ویندوز"}  # key order: the project's .env first, then the environment variable (same rule as imagegen/base.py env_key)
 URL = "https://openrouter.ai/api/v1/chat/completions"
 TEXT_MODEL = "google/gemini-2.5-flash-lite"
 JOBS = {
@@ -156,6 +157,16 @@ def _log(job, model, cost):
     kitcore.replace_file(tmp, p)
 
 
+def test_key(job):
+    """One tiny request with the key of this job; {ok, message}. Never returns the key."""
+    _job(job)
+    try:
+        chat(job, [{"role": "user", "content": "ping"}], max_tokens=1)
+    except ValueError as e:
+        return dict(ok=False, message=str(e))
+    return dict(ok=True, message="کلید درسته")
+
+
 def log_spend(job, model, cost):
     _log(job, model, cost)
 
@@ -233,7 +244,7 @@ def chat(job, messages, image_paths=None, max_tokens=4000, json_mode=False):
         with urllib.request.urlopen(req, timeout=120) as r:
             raw = r.read().decode("utf-8")
     except urllib.error.HTTPError as e:
-        raise ValueError({401: "کلید هوش مصنوعی قبول نشد", 402: "اعتبار حساب تمام شده", 429: "درخواست‌ها زیاد است، کمی بعد دوباره امتحان کن"}.get(e.code, "خطای سرویس هوش مصنوعی (%d)" % e.code))
+        raise ValueError({401: "کلید هوش مصنوعی قبول نشد · منبع کلید: " + SRC_FA.get(_source(_effective_env(job)), "؟") + " (%s)" % _effective_env(job), 402: "اعتبار حساب تمام شده", 429: "درخواست‌ها زیاد است، کمی بعد دوباره امتحان کن"}.get(e.code, "خطای سرویس هوش مصنوعی (%d)" % e.code))
     except (urllib.error.URLError, OSError, ValueError):
         raise ValueError("اتصال به سرویس هوش مصنوعی برقرار نشد")
     try:

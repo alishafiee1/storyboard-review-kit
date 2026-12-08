@@ -325,7 +325,7 @@ def status(root):
         shots.setdefault(i, dict(scene=(new.get(i) or {}).get("scene", ""), changes=[], media=[], open=[]))["media"].append(dict(path=rel, change=how))
     return dict(backend=be, created=created, shots=shots,
                 summary=dict(shots=len(shots), changes=sum(len(v["changes"]) for v in shots.values()), media=len(media),
-                             open=sum(len(v["open"]) for v in shots.values())))
+                             open=sum(len(v["open"]) for v in shots.values()), open_shots=sum(1 for v in shots.values() if v["open"])))
 
 
 def _natural(s):
@@ -371,7 +371,7 @@ def render(res):
         for o in s["open"]:
             lines.append("  باز / open: " + _clip(o, 90))
     sm = res["summary"]
-    lines += ["", "جمع / total: %d shots · %d changes · %d media · %d open" % (sm["shots"], sm["changes"], sm["media"], sm["open"])]
+    lines += ["", "جمع / total: %d shots · %d changes · %d media · %d open (listed above: %d lines, in %d shots)" % (sm["shots"], sm["changes"], sm["media"], sm["open"], sum(len(x["open"]) for x in res["shots"].values()), sm["open_shots"])]
     if not res["shots"]:
         lines.insert(1, "هیچ تغییر و مورد بازی نیست. / nothing changed, nothing open.")
     return "\n".join(lines)
