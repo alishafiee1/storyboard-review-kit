@@ -4569,6 +4569,34 @@ def fx_param_range_error_inline(proj, page):
 
 
 @test
+def fx_text_effects_form_writes_items_and_position(proj, page):
+    """Text effects in the form: «callout» takes one line per label (متن | x | y), a bad line is refused inline, «title» takes a Persian position name; Save writes real lists into scene.json."""
+    shot = _fx_open(page)
+    page.check("#pFx [data-eff=callout]")
+    page.check("#pFx [data-eff=title]")
+    assert page.is_visible('#pFx textarea[data-p="callout.items"]') and page.is_visible('#pFx input[data-p="title.position"]')
+    good = "دریچهٔ اصلی | 0.3 | 0.6\n" + "موتور Mk-3 | 0.7 | 0.4 | پایین راست"
+    page.fill('#pFx input[data-p="title.text"]', "زیردریایی نجات")
+    page.fill('#pFx input[data-p="title.position"]', "وسط پایین")
+    page.fill('#pFx textarea[data-p="callout.items"]', "دریچه | 3 | 0.6")
+    page.click("#pFx [data-testid=fx-save]")
+    assert "خط 1" in page.inner_text("#pFx [data-testid=fx-msg]")
+    assert page.evaluate("document.querySelector('#pFx [data-p=" + chr(92) + '"callout.items' + chr(92) + '"]' + "').classList.contains('bad')")
+    assert not os.path.exists(_fx_scene_file(proj, shot))
+    page.fill('#pFx textarea[data-p="callout.items"]', good)
+    page.click("#pFx [data-testid=fx-save]")
+    page.wait_for_function("document.querySelector('#pFx [data-testid=fx-msg]').textContent.includes('ذخیره شد')", timeout=8000)
+    data = json.load(open(_fx_scene_file(proj, shot), encoding="utf-8"))
+    by = {e["effect"]: e["params"] for e in data["effects"]}
+    assert by["callout"]["items"] == [{"text": "دریچهٔ اصلی", "x": 0.3, "y": 0.6}, {"text": "موتور Mk-3", "x": 0.7, "y": 0.4, "at": "پایین راست"}], by
+    assert by["title"]["text"] == "زیردریایی نجات" and by["title"]["position"] == "وسط پایین", by
+    page.click("#dback")
+    page.click("#dmenu [data-panel=fx]")
+    page.wait_for_selector('#pFx textarea[data-p="callout.items"]')
+    assert "موتور Mk-3 | 0.7 | 0.4 | پایین راست" in page.input_value('#pFx textarea[data-p="callout.items"]')  # the lines come back from scene.json
+
+
+@test
 def fx_style_select_persists(proj, page):
     """The project style chosen in the pane is saved and shown again after reopening the pane."""
     _fx_open(page)

@@ -20,6 +20,10 @@
     {
       "id": "texture",
       "title_fa": "بافت"
+    },
+    {
+      "id": "text",
+      "title_fa": "متن و برچسب"
     }
   ],
   "effects": [
@@ -131,6 +135,77 @@
         "count": 30,
         "x0": 0.1,
         "x1": 0.9
+      }
+    },
+    {
+      "id": "callout",
+      "category": "text",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "برچسب با خط راهنما",
+      "title_en": "Callout labels",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "items": {
+          "type": "items",
+          "default": [],
+          "max_items": 8,
+          "max_len": 80,
+          "label_fa": "برچسب‌ها (متن | x | y)"
+        },
+        "stagger": {
+          "type": "float",
+          "min": 0.1,
+          "max": 3.0,
+          "default": 0.6,
+          "label_fa": "فاصلهٔ ظاهر شدن (ثانیه)"
+        },
+        "text_size": {
+          "type": "float",
+          "min": 0.5,
+          "max": 2.0,
+          "default": 1.0,
+          "label_fa": "اندازهٔ متن"
+        },
+        "tone": {
+          "type": "choice",
+          "choices": [
+            "dark",
+            "light"
+          ],
+          "default": "dark",
+          "label_fa": "حالت شیشه"
+        },
+        "digits": {
+          "type": "choice",
+          "choices": [
+            "persian",
+            "keep"
+          ],
+          "default": "persian",
+          "label_fa": "رقم‌ها"
+        }
+      },
+      "sample": {
+        "items": [
+          {
+            "text": "دریچهٔ اصلی",
+            "x": 0.3,
+            "y": 0.62
+          },
+          {
+            "text": "موتور Mk-3 با ۲۵۰ اسب",
+            "x": 0.72,
+            "y": 0.45
+          },
+          {
+            "text": "پروانه",
+            "x": 0.55,
+            "y": 0.8,
+            "at": "bottom-right"
+          }
+        ]
       }
     },
     {
@@ -718,6 +793,86 @@
       }
     },
     {
+      "id": "numbered",
+      "category": "text",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "نشانه‌های شماره‌دار با راهنما",
+      "title_en": "Numbered markers + legend",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "items": {
+          "type": "items",
+          "default": [],
+          "max_items": 12,
+          "max_len": 60,
+          "label_fa": "نشانه‌ها (متن | x | y)"
+        },
+        "legend": {
+          "type": "position",
+          "default": "top-right",
+          "label_fa": "جایگاه راهنما"
+        },
+        "stagger": {
+          "type": "float",
+          "min": 0.1,
+          "max": 3.0,
+          "default": 0.35,
+          "label_fa": "فاصلهٔ ظاهر شدن (ثانیه)"
+        },
+        "text_size": {
+          "type": "float",
+          "min": 0.5,
+          "max": 2.0,
+          "default": 1.0,
+          "label_fa": "اندازهٔ متن"
+        },
+        "tone": {
+          "type": "choice",
+          "choices": [
+            "dark",
+            "light"
+          ],
+          "default": "dark",
+          "label_fa": "حالت شیشه"
+        },
+        "digits": {
+          "type": "choice",
+          "choices": [
+            "persian",
+            "keep"
+          ],
+          "default": "persian",
+          "label_fa": "رقم‌ها"
+        }
+      },
+      "sample": {
+        "items": [
+          {
+            "text": "دریچهٔ اصلی",
+            "x": 0.3,
+            "y": 0.62
+          },
+          {
+            "text": "موتور اصلی",
+            "x": 0.72,
+            "y": 0.45
+          },
+          {
+            "text": "پروانه و سکان",
+            "x": 0.55,
+            "y": 0.8
+          },
+          {
+            "text": "پایانهٔ Wi-Fi",
+            "x": 0.2,
+            "y": 0.3
+          }
+        ]
+      }
+    },
+    {
       "id": "papers_fly",
       "category": "particles",
       "type": "live",
@@ -1004,6 +1159,64 @@
         "count": 12,
         "opacity": 1.0,
         "rise": 0.4
+      }
+    },
+    {
+      "id": "title",
+      "category": "text",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "کارت عنوان",
+      "title_en": "Title card",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "text": {
+          "type": "text",
+          "default": "",
+          "max_len": 90,
+          "label_fa": "عنوان"
+        },
+        "subtitle": {
+          "type": "text",
+          "default": "",
+          "max_len": 140,
+          "label_fa": "زیرعنوان (اختیاری)"
+        },
+        "position": {
+          "type": "position",
+          "default": "bottom-center",
+          "label_fa": "جایگاه"
+        },
+        "text_size": {
+          "type": "float",
+          "min": 0.5,
+          "max": 2.0,
+          "default": 1.0,
+          "label_fa": "اندازهٔ متن"
+        },
+        "tone": {
+          "type": "choice",
+          "choices": [
+            "dark",
+            "light"
+          ],
+          "default": "dark",
+          "label_fa": "حالت شیشه"
+        },
+        "digits": {
+          "type": "choice",
+          "choices": [
+            "persian",
+            "keep"
+          ],
+          "default": "persian",
+          "label_fa": "رقم‌ها"
+        }
+      },
+      "sample": {
+        "text": "زیردریایی نجات",
+        "subtitle": "مأموریت ۲۴ ساعته · Rescue Mk-3"
       }
     },
     {

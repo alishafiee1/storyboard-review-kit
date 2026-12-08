@@ -127,11 +127,17 @@ def render_baked(root, kind, path, scene, dur, size, fps, fmt, out_dir, name, ff
 def render_overlay(root, effect, size, fps, out_dir, ffmpeg=None):
     """One seamless loop (at most LOOP seconds) of a particle effect as a ProRes 4444 clip with alpha. `effect` = a compose.resolve() entry. Returns (path, frames)."""
     ffmpeg = ffmpeg or need_ffmpeg()
-    n = max(1, round(min(LOOP, effect["end"] - effect["start"]) * fps))
+    once = bool(getattr(effect["mod"], "TEXT_FX", False))  # text effects play once over their whole length (no backdrop: the overlay is transparent)
+    span = effect["end"] - effect["start"]
+    n = max(1, round((span if once else min(LOOP, span)) * fps))
     params = fill(effect["mod"].META, effect["params"])
     key = cache.make_key(dict(v=cache.FX_VERSION, what="overlay", effect=effect["effect"], params=params, size=list(size), fps=fps, n=n))
     name = "FX_%s_%s.mov" % (effect["effect"], key[:8])
-    src = _cached(root, key, name, lambda tmp: pipe(prores_args(ffmpeg, size, fps, True, tmp), (effect["mod"].layer_rgba(i / fps, params, size) for i in range(n))))
+    if once:
+        frames = (effect["mod"].layer_rgba(i / fps, params, size, backdrop=None, dur=n / fps) for i in range(n))
+    else:
+        frames = (effect["mod"].layer_rgba(i / fps, params, size) for i in range(n))
+    src = _cached(root, key, name, lambda tmp: pipe(prores_args(ffmpeg, size, fps, True, tmp), frames))
     return _copy(src, os.path.join(out_dir, name)), n
 
 

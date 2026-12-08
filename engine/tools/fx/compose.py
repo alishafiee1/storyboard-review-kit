@@ -159,6 +159,9 @@ class ShotRenderer:
         if self.overlays:
             for e in self.effects:
                 if e["kind"] == "particle" and e["start"] <= t < e["end"]:
-                    img = over(img, e["mod"].layer_rgba(te - e["start"], e["params"], self.size))
+                    if getattr(e["mod"], "TEXT_FX", False):  # text effects: shot time (not sped-up time), the picture under them for the glass blur, their own length for the fade-out
+                        img = over(img, e["mod"].layer_rgba(t - e["start"], e["params"], self.size, backdrop=img, dur=e["end"] - e["start"]))
+                    else:
+                        img = over(img, e["mod"].layer_rgba(te - e["start"], e["params"], self.size))
         self.memo = (key, img)
         return img.copy()
