@@ -114,13 +114,23 @@ function toggleNote(fig, m) {
   const nb = fig.querySelector('.nbox');
   if (!nb)
     return;
-  nb.classList.toggle('hide');
-  const open = !nb.classList.contains('hide');
-  fig.querySelector('[data-pact="note"]')?.classList.toggle('open', open);
-  if (open) {
-    nb.querySelectorAll('textarea').forEach(grow);
-    nb.querySelector('textarea.nt').focus();
-  }
+  if (nb.open)
+    return closeNote(nb);
+  openNote(nb);
+}
+/* the note is a modal paper dialog, centred like the prompt cards; closing it saves what changed */
+export function openNote(nb) {
+  if (nb.open)
+    return;
+  nb.showModal();
+  nb.closest('figure.shot')?.querySelector('[data-pact="note"]')?.classList.add('open');
+  nb.querySelectorAll('textarea').forEach(grow);
+  nb.querySelector('textarea.nt').focus();
+}
+export function closeNote(nb) {
+  nb.querySelectorAll('textarea').forEach(x => x.value !== x.dataset.orig && x._save && x._save());
+  if (nb.open)
+    nb.close();
 }
 async function flagImage(fig, m) {
   if (!fig || !m) {
@@ -170,10 +180,10 @@ export function boot_prompts() {
       playVideo(v.dataset.vid, v.dataset.name);
     const n = e.target.closest('[data-nclose]');
     if (n) {
-      const nb = n.closest('.nbox');
-      nb.querySelectorAll('textarea').forEach(x => x.value !== x.dataset.orig && x._save && x._save());
-      nb.classList.add('hide');
-      nb.closest('figure.shot')?.querySelector('[data-pact="note"]')?.classList.remove('open');
+      closeNote(n.closest('.nbox'));
     }
+    const nd = e.target.closest?.('dialog.nbox');
+    if (e.target === nd)
+      closeNote(nd);
   });
 }

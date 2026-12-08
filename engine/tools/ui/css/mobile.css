@@ -296,15 +296,6 @@
     display:none;
   }
 
-  .nbox.pop {
-    position:fixed;
-    top:auto;
-    bottom:64px;
-    left:8px;
-    right:8px;
-    width:auto;
-  }
-
   .pop.menu {
     left:-8px;
   }

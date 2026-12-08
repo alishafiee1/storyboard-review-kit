@@ -1,5 +1,6 @@
 /* Paper dialogs: the prompt card, the voice manager, the reference attacher, the scene editor */
-dialog.dlg {
+dialog.dlg,
+dialog.nbox {
   width:min(560px,92vw);
   max-height:88vh;
   padding:24px 28px;
@@ -11,7 +12,8 @@ dialog.dlg {
   overflow:auto;
 }
 
-dialog.dlg::backdrop {
+dialog.dlg::backdrop,
+dialog.nbox::backdrop {
   background:var(--overlay);
 }
 

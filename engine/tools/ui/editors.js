@@ -356,8 +356,10 @@ export function wire() {
     nt.addEventListener('input', () => grow(nt));
     grow(nt);
     nt._save = () => sn.click();
+    const nbox = f.querySelector('dialog.nbox');
+    nbox.addEventListener('close', () => f.querySelector('[data-pact="note"]')?.classList.remove('open'));
     nt.addEventListener('blur', () => setTimeout(() => {
-      if (!document.hasFocus() || !nt.isConnected || nt.closest('.hide'))
+      if (!document.hasFocus() || !nt.isConnected || !nt.closest('dialog')?.open)
         return;
       if (nt.value !== nt.dataset.orig)
         sn.click();
@@ -379,8 +381,10 @@ export function wire() {
           body.note = nt.value;
         if (ft.value !== ft.dataset.orig)
           body.fx = ft.value;
-        if (body.note === undefined && body.fx === undefined)
+        if (body.note === undefined && body.fx === undefined) {
+          nbox.close();
           return;
+        }
         await api('/api/image', body);
         if (body.note !== undefined) {
           nt.dataset.orig = nt.value;
@@ -392,6 +396,7 @@ export function wire() {
           ft.dataset.orig = ft.value;
           await reload();
         }
+        nbox.close();
       } catch (e) {
         fail(e);
       }
