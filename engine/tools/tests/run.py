@@ -611,18 +611,36 @@ def status_and_note(proj, page):
     assert page.get_attribute(f + " textarea.nt", "placeholder").startswith("یادداشت برای این صحنه")
     assert page.is_hidden(f + " .nbox") and "has" not in (page.get_attribute("#bNote", "class") or "")
     page.click("#bNote")
-    page.wait_for_selector(f + " .nbox", state="visible")
+    page.wait_for_selector(f + " dialog.nbox[open]")
     page.fill(f + " textarea.nt", "یادداشت تست")
     page.press(f + " textarea.nt", "Enter")
     proj.wait_in("[IMG002]", "note: یادداشت تست")
     settle(page)
+    assert page.is_hidden(f + " .nbox"), "Enter saves and closes the note dialog"
     assert page.locator("#bNote.has").count() == 1, "a picture with a note shows the pencil in the accent colour"
     page.click("#bNote")
-    assert page.is_hidden(f + " .nbox")
-    page.click("#bNote")
     page.fill(f + " textarea.nt", "")
-    page.mouse.click(700, 500)  # a click outside saves and closes the popover
+    page.mouse.click(5, 5)  # a click on the backdrop saves and closes the dialog
     proj.wait_in("[IMG002]", "note:", absent=True)
+    assert page.is_hidden(f + " .nbox")
+
+
+@test
+def note_dialog_centered_and_closes_on_save(proj, page):
+    """The shot note is a floating dialog in the middle of the viewport (not stuck at 0,0), and the ذخیره button closes it; also at 390px."""
+    at(page, "IMG002")
+    f = "figure.shot[data-id=IMG002]"
+    for w, h in ((1280, 800), (390, 844)):
+        page.set_viewport_size({"width": w, "height": h})
+        page.click("#bNote" if w > 600 else "[data-fwd=bNote]")
+        page.wait_for_selector(f + " dialog.nbox[open]")
+        b = page.locator(f + " dialog.nbox").bounding_box()
+        assert b["x"] > 5 and b["y"] > 5 and b["x"] + b["width"] <= w + 1 and b["y"] + b["height"] <= h + 1, b
+        assert abs((b["x"] + b["width"] / 2) - w / 2) < 3 and abs((b["y"] + b["height"] / 2) - h / 2) < 3, (w, b)
+        page.fill(f + " textarea.nt", "نت %d" % w)
+        page.click(f + " dialog.nbox [data-sn]")
+        proj.wait_in("[IMG002]", "note: نت %d" % w)
+        page.wait_for_selector(f + " dialog.nbox", state="hidden")
 
 
 @test
@@ -2138,7 +2156,7 @@ def keys_do_not_steal_typing(proj, page):
     for k in ("ArrowRight", "ArrowDown", "Space"):
         page.keyboard.press(k)
     assert page.get_attribute(".blk.on", "data-bid") == "IMG001" and page.locator("#play.playing").count() == 0
-    page.mouse.click(700, 500)
+    page.keyboard.press("Escape")
     page.click(".blk.on .it.sp .fa .v >> nth=0")
     page.keyboard.press("ArrowLeft")
     assert page.get_attribute(".blk.on", "data-bid") == "IMG001"
@@ -2771,7 +2789,7 @@ def mobile_stack_and_drawer(proj, page):
     m.keyboard.press("ArrowRight")  # the keys still move between pictures
     m.wait_for_function("document.querySelector('.blk.on').dataset.bid!=='IMG001'")
     m.click("[data-fwd=bNote]")  # the bottom bar forwards to the real buttons
-    m.wait_for_selector(".nbox:not(.hide)")
+    m.wait_for_selector("dialog.nbox[open]")
     assert not errs, errs
     ctx.close()
 

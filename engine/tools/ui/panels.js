@@ -191,7 +191,7 @@ export async function reload(localOnly) {
     if (t) {
       const hb = t.closest('.nbox,.pr');
       if (hb)
-        hb.classList.remove('hide');
+        hb.matches('dialog') ? hb.open || hb.showModal() : hb.classList.remove('hide');
       t.value = v;
       t.dispatchEvent(new Event('input'));
     }
