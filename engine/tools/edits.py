@@ -9,14 +9,14 @@ from media import scan_images, variant_tag
 TOP_KEYS = ("env", "voice-stale", "model", "voice-pick", "off")  # scene-level lines right under the header
 
 
-IMG_KEYS = ("status", "note", "title", "image-stale", "fx", "pick", "off")
+IMG_KEYS = ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off")
 
 
-def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None):
+def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None):
     idx = next((i for i, l in enumerate(lines) if l.strip() == f"[{img_id}]"), None)
     if idx is None:
         raise ValueError("image not in story")
-    j, cur = idx + 1, dict(status="", note="", title="", stale=False, fx="", pick="", off=False)
+    j, cur = idx + 1, dict(status="", note="", note_done="", title="", stale=False, fx="", pick="", off=False)
     while j < len(lines):
         kv = KEYLINE.match(lines[j].strip())
         if not kv or kv.group(1) not in IMG_KEYS:
@@ -28,12 +28,14 @@ def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick
         elif k == "off":
             cur["off"] = v.lower() in ("yes", "true", "1")
         else:
-            cur[k] = v
+            cur[k.replace("-", "_")] = v
         j += 1
     if status is not None:
         cur["status"] = status
     if note is not None:
         cur["note"] = note.strip().replace("\r\n", "\n").replace("\n", "\\n")
+    if note_done is not None:  # the archived note: what was asked and is done (not an open item)
+        cur["note_done"] = note_done.strip().replace("\r\n", "\n").replace("\n", "\\n")
     if title is not None:
         cur["title"] = title
     if stale is not None:
@@ -46,7 +48,7 @@ def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick
         cur["off"] = bool(off)
     new = ([f"status: {cur['status']}"] if cur["status"] else []) + ([f"pick: {cur['pick']}"] if cur["pick"] else []) \
         + (["off: yes"] if cur["off"] else []) + (["image-stale: yes"] if cur["stale"] else []) \
-        + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else [])
+        + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"note-done: {cur['note_done']}"] if cur["note_done"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else [])
     lines[idx + 1:j] = new
 
 

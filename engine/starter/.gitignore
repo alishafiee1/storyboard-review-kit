@@ -21,3 +21,6 @@ audio/_tests/
 .kit/history/
 .kit/undone/
 .kit/migrate-report-*.md
+.kit/review.git/
+.kit/review-media.json
+.kit/review-snapshot/
