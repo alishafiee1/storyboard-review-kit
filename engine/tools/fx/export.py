@@ -110,7 +110,7 @@ def build(lang="fa", absolute=False, fps=25, out=None, baked_format="prores", si
             while at < a1:
                 m = min(on, a1 - at)
                 n += 1
-                filt_o = X.opacity(_fades(m, at == a0, at + m >= a1))
+                filt_o = X.opacity([(0, 100.0), (m, 100.0)] if getattr(x["mod"], "TEXT_FX", False) else _fades(m, at == a0, at + m >= a1))  # text effects fade inside their own frames
                 over.setdefault(k, []).append(X.clipitem("clipitem-%d" % n, os.path.basename(opath), ofid, files.ref(ofid, os.path.basename(opath), url(opath), on, size[0], size[1]),
                                                          at, at + m, 0, m, on, fps, filt_o, False, True))
                 at += m

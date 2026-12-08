@@ -179,3 +179,12 @@ engine/fx/catalog.json
 engine/fx/styles/calm_documentary.json
 engine/fx/styles/warm_cinematic.json
 engine/fx/styles/watercolor_storybook.json
+engine/tools/fx/eff_callout.py
+engine/tools/fx/eff_numbered.py
+engine/tools/fx/eff_title.py
+engine/tools/fx/glass.py
+engine/tools/fx/persian.py
+engine/tools/fx/positions.py
+engine/fx/fonts/Vazirmatn-Regular.ttf
+engine/fx/fonts/Vazirmatn-Bold.ttf
+engine/fx/fonts/OFL.txt

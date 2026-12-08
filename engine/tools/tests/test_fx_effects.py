@@ -133,10 +133,15 @@ class BakedTests(unittest.TestCase):
         self.assertTrue(np.array_equal(mod.render(f, 0, dict(params(mod, False), blur=0.0), CTX), f))
 
 
+def looping_particles():
+    """The particle effects that loop every base.LOOP seconds (the text effects play once: tests in test_fx_textfx.py)."""
+    return {k: m for k, m in of_kind("particle").items() if not getattr(m, "TEXT_FX", False)}
+
+
 class ParticleTests(unittest.TestCase):
     def test_particle_layer_rgba_range_and_shape(self):
-        self.assertGreaterEqual(len(of_kind("particle")), 5)
-        for eid, mod in of_kind("particle").items():
+        self.assertGreaterEqual(len(looping_particles()), 5)
+        for eid, mod in looping_particles().items():
             out = mod.layer_rgba(1.3, params(mod), SIZE)
             self.assertEqual(out.shape, (SIZE[1], SIZE[0], 4), eid)
             self.assertEqual(out.dtype, np.uint8, eid)
@@ -147,7 +152,7 @@ class ParticleTests(unittest.TestCase):
             self.assertEqual(mod.layer_rgba(1.3, dict(params(mod), opacity=0.0), SIZE)[..., 3].max() if "opacity" in mod.META["params"] else 0, 0, eid + ": opacity 0 must hide it")
 
     def test_particle_layer_deterministic(self):
-        for eid, mod in of_kind("particle").items():
+        for eid, mod in looping_particles().items():
             p = params(mod)
             a = mod.layer_rgba(2.2, p, SIZE)
             mod.layer_rgba(5.5, p, SIZE)
@@ -156,7 +161,7 @@ class ParticleTests(unittest.TestCase):
                 self.assertNotEqual(sha(a), sha(mod.layer_rgba(2.2, dict(p, seed=p["seed"] + 5), SIZE)), eid + ": seed ignored")
 
     def test_particle_layer_loops_seamlessly(self):
-        for eid, mod in of_kind("particle").items():
+        for eid, mod in looping_particles().items():
             p = params(mod)
             for t in (0.5, 3.3):
                 self.assertEqual(sha(mod.layer_rgba(t, p, SIZE)), sha(mod.layer_rgba(t + base.LOOP, p, SIZE)), "%s at %s" % (eid, t))

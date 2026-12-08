@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Shared types and helpers of the effects library: META validation, parameter defaults, easing, the particle loop length."""
-import math, re
+import copy, math, re
 
-CATEGORIES = ("light_color", "motion", "particles", "transition", "texture")
+CATEGORIES = ("light_color", "motion", "particles", "transition", "texture", "text")
 TYPES = ("baked", "live")
-PARAM_TYPES = ("float", "int", "choice", "bool")
+PARAM_TYPES = ("float", "int", "choice", "bool", "text", "position", "items")
 BACKENDS = ("pillow_numpy", "opencv")
 KINDS = {"render": "baked", "layer_rgba": "particle", "keyframes": "motion", "blend": "transition"}
 LOOP = 8.0                 # seconds: particle loops repeat seamlessly
@@ -73,8 +73,13 @@ def validate_meta(meta, mod=None):
         elif p["type"] == "choice":
             if not p.get("choices") or p["default"] not in p["choices"]:
                 raise ValueError("%s: choice needs choices and a default among them" % w)
-        elif not isinstance(p["default"], bool):
-            raise ValueError("%s.default: must be a bool" % w)
+        elif p["type"] == "bool":
+            if not isinstance(p["default"], bool):
+                raise ValueError("%s.default: must be a bool" % w)
+        else:  # text / position / items: the default must pass the parameter's own check
+            bad = check_param(name, p, p["default"])
+            if bad:
+                raise ValueError("%s.default: %s" % (w, bad))
     for k in meta["sample"]:
         if k not in meta["params"]:
             raise ValueError("META.sample.%s: not a parameter" % k)
@@ -85,7 +90,7 @@ def validate_meta(meta, mod=None):
 
 
 def defaults(meta):
-    return {k: p["default"] for k, p in meta["params"].items()}
+    return {k: copy.deepcopy(p["default"]) for k, p in meta["params"].items()}
 
 
 def fill(meta, params):
@@ -100,6 +105,8 @@ def fill(meta, params):
 def check_param(name, spec, value):
     """None when the value fits the parameter, else a plain message."""
     t = spec["type"]
+    if t in ("text", "position", "items"):
+        return _check_rich(t, spec, value)
     if t == "bool":
         return None if isinstance(value, bool) else "must be true or false"
     if t == "choice":
@@ -109,6 +116,53 @@ def check_param(name, spec, value):
     if not spec["min"] <= value <= spec["max"]:
         return "must be between %s and %s" % (spec["min"], spec["max"])
     return None
+
+
+def _is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _check_rich(t, spec, value):
+    """text / position / items parameters (the text effects: callout, numbered, title)."""
+    from . import positions
+    if t == "text":
+        if not isinstance(value, str):
+            return "must be text"
+        return None if len(value) <= spec.get("max_len", 120) else "must be at most %d characters" % spec.get("max_len", 120)
+    if t == "position":
+        return positions.check(value)
+    if not isinstance(value, list):
+        return "must be a list"
+    if len(value) > spec.get("max_items", 8):
+        return "at most %d items" % spec.get("max_items", 8)
+    for i, it in enumerate(value):
+        w = "items[%d]" % i
+        if not isinstance(it, dict):
+            return "%s: must be an object {text, x, y}" % w
+        bad = sorted(set(it) - {"text", "x", "y", "at"})
+        if bad:
+            return "%s.%s: unknown field (allowed: text, x, y, at)" % (w, bad[0])
+        txt = it.get("text")
+        if not isinstance(txt, str) or not txt.strip() or len(txt) > spec.get("max_len", 80):
+            return "%s.text: needs a label of 1..%d characters" % (w, spec.get("max_len", 80))
+        for k in ("x", "y"):
+            if not _is_num(it.get(k)) or not 0 <= it[k] <= 1:
+                return "%s.%s: must be a number between 0 and 1" % (w, k)
+        if "at" in it and positions.check(it["at"]):
+            return "%s.at: %s" % (w, positions.check(it["at"]))
+    return None
+
+
+def p_text(label, default="", max_len=120):
+    return {"type": "text", "default": default, "max_len": max_len, "label_fa": label}
+
+
+def p_position(label, default):
+    return {"type": "position", "default": default, "label_fa": label}
+
+
+def p_items(label, default, max_items=8, max_len=80):
+    return {"type": "items", "default": default, "max_items": max_items, "max_len": max_len, "label_fa": label}
 
 
 def rng(np, seed, tag=""):

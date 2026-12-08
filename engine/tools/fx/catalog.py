@@ -13,7 +13,7 @@ from fx import base, registry  # noqa: E402
 ENGINE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # engine/ (or the project root in the old layout)
 CATALOG_PATH = os.path.join(ENGINE_DIR, "fx", "catalog.json")
 STYLES_DIR = os.path.join(ENGINE_DIR, "fx", "styles")
-NAMES_FA = {"light_color": "نور و رنگ", "motion": "حرکت دوربین", "particles": "ذرات", "transition": "گذار", "texture": "بافت"}
+NAMES_FA = {"light_color": "نور و رنگ", "motion": "حرکت دوربین", "particles": "ذرات", "transition": "گذار", "texture": "بافت", "text": "متن و برچسب"}
 
 
 def entry(mod):

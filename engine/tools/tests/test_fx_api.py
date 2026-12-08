@@ -119,7 +119,7 @@ class ApiTests(unittest.TestCase):
 
     def test_catalog_endpoint_lists_all_categories(self):
         r = fxapi.fx_catalog({})
-        self.assertEqual([c["id"] for c in r["categories"]], ["light_color", "motion", "particles", "transition", "texture"])
+        self.assertEqual([c["id"] for c in r["categories"]], ["light_color", "motion", "particles", "transition", "texture", "text"])
         self.assertTrue(all(c["title_fa"] for c in r["categories"]))
         self.assertGreaterEqual(len(r["effects"]), 14)
         self.assertEqual({e["category"] for e in r["effects"]}, {c["id"] for c in r["categories"]})

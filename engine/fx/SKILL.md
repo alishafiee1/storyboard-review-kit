@@ -41,7 +41,7 @@ Create `engine/tools/fx/eff_<id>.py` (the file name is the id). It needs `META` 
     def keyframes(params, dur, fps): ...          # live motion: [{"param": scale|rotation|center_x|center_y, "when": s, "value": v, "interp": "linear"}]
     def blend(a, b, p, params): ...               # live transition: p=0 is exactly a, p=1 exactly b
 
-Rules: categories are light_color, motion, particles, transition, texture. The output is a pure function of (input, t, params): no random, no clock, no global state (use the `seed` param). Import Pillow/numpy inside the function (use `fx.backend`), never cv2 at the top of the file. Each file stays under 600 lines.
+Rules: categories are light_color, motion, particles, transition, texture, text. The output is a pure function of (input, t, params): no random, no clock, no global state (use the `seed` param). Import Pillow/numpy inside the function (use `fx.backend`), never cv2 at the top of the file. Each file stays under 600 lines.
 Then:
 1. `python engine/tools/fx/catalog.py --write` (regenerates `engine/fx/catalog.json`).
 2. Add the effect id to this file's list of effects (section 7) and the file to `ENGINE.txt`.
@@ -76,3 +76,20 @@ Then:
 - smoke: live particles, smoke or steam puffs
 - wind_streaks: live particles, streaks of wind
 - papers_fly: live particles, swirling sheets of paper
+- callout: live text, thin leader lines from points of the picture to Persian labels in frosted-glass boxes
+- numbered: live text, numbered markers on the picture + a glass legend panel (number -> label)
+- title: live text, a glass title card (centre, bottom or any position)
+
+## 8. Text effects (callout, numbered, title)
+The project's pictures carry NO text: every label, number and title is added here, as data. Use them only when the shot's `fx:` request (or the user) asks for labels or a title, and NEVER invent label wording: copy the Persian words the user wrote.
+Three extra parameter types exist besides float / int / choice / bool:
+- `text`: a string (Persian is fine, `
+` = a line break).
+- `position`: a preset name or a point. Presets (English id or the Persian name): top-left «بالا چپ», top-center «بالا وسط», top-right «بالا راست», middle-left «وسط چپ», center «وسط», middle-right «وسط راست», bottom-left «پایین چپ», bottom-center «وسط پایین», bottom-right «پایین راست». A point is `[x, y]`, both 0..1, (0,0) = top-left of the frame.
+- `items`: a list of `{"text": "...", "x": 0.3, "y": 0.4}` (x, y = the point on the picture, 0..1; callout also takes `"at"`: a position for the label box). The numbers of `numbered` follow the order of the list.
+
+    {"id":"e1","effect":"callout","type":"live","start":0.5,"end":6.0,
+     "params":{"items":[{"text":"دریچهٔ اصلی","x":0.30,"y":0.62},{"text":"موتور","x":0.72,"y":0.45,"at":"bottom-right"}],"stagger":0.6}}
+    {"id":"e2","effect":"title","type":"live","params":{"text":"زیردریایی نجات","subtitle":"مأموریت ۲۴ ساعته","position":"وسط پایین"}}
+
+`start` / `end` are shot seconds: the callouts come one after another (`stagger` seconds apart), everything fades out in the last 0.4 s. Persian shaping and right-to-left order are done by the engine (`fx/persian.py`; Latin words and numbers keep their order); write the text in plain logical order, never pre-shaped or reversed. `digits: persian` turns 0-9 into ۰-۹ (not inside words like Mk-3). In the compile preview the box is real frosted glass (the picture under it blurred); in the Premiere export the overlay is transparent, so the box is a plain translucent tint.

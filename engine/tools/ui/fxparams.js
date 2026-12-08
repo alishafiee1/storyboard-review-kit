@@ -3,8 +3,38 @@ import { api, esc } from './core.js';
    Save and Suggest with AI. Suggest fills the form only; nothing is written until Save. Every control has an ASCII data-testid. */
 const BADGE = { baked: 'پخته', live: 'زنده' };
 const num = v => (Number.isFinite(+v) ? +v : 0);
+/* text effects (callout / numbered / title): `items` = one line per label «متن | x | y» (x, y = 0..1 on the picture; an optional 4th part = where the label box goes),
+   `position` = a preset name («وسط پایین», bottom-center...) or «x, y»; both are turned back into the scene.json values by readForm */
+export function itemsToText(items) {
+  return (items || []).map(i => [i.text, i.x, i.y].concat(i.at === undefined ? [] : [Array.isArray(i.at) ? i.at.join(',') : i.at]).join(' | ')).join('\n');
+}
+export function textToItems(txt) {
+  const out = [];
+  for (const [n, raw] of txt.split('\n').entries()) {
+    if (!raw.trim())
+      continue;
+    const a = raw.split('|').map(x => x.trim()), x = Number(a[1]), y = Number(a[2]);
+    if (a.length < 3 || !a[0] || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1)
+      return { error: `خط ${ n + 1 }: باید «متن | x | y» باشد و x و y بین ۰ و ۱` };
+    out.push(a[3] ? { text: a[0], x, y, at: positionValue(a[3]) } : { text: a[0], x, y });
+  }
+  return { items: out };
+}
+export function positionText(v) {
+  return Array.isArray(v) ? v.join(', ') : String(v);
+}
+export function positionValue(txt) {
+  const m = txt.trim().match(/^(-?[\d.]+)\s*[,،]\s*(-?[\d.]+)$/);
+  return m ? [Number(m[1]), Number(m[2])] : txt.trim();
+}
 function paramHtml(eid, name, p, val) {
   const lab = esc(p.label_fa || name), tip = p.type === 'choice' ? '' : ` title="${ p.min }..${ p.max }"`;
+  if (p.type === 'text')
+    return `<label class="fld">${ lab }<input type="text" data-p="${ eid }.${ name }" maxlength="${ p.max_len || 120 }" value="${ esc(val) }"></label>`;
+  if (p.type === 'position')
+    return `<label class="fld">${ lab } <small class="muted">مثل «وسط پایین» یا 0.5, 0.9</small><input type="text" data-p="${ eid }.${ name }" value="${ esc(positionText(val)) }"></label>`;
+  if (p.type === 'items')
+    return `<label class="fld">${ lab } <small class="muted">هر خط یک برچسب: متن | x | y (۰ تا ۱)</small><textarea rows="4" data-p="${ eid }.${ name }">${ esc(itemsToText(val)) }</textarea></label>`;
   if (p.type === 'choice')
     return `<label class="fld">${ lab }<select data-p="${ eid }.${ name }">${ p.choices.map(c => `<option${ c === val ? ' selected' : '' }>${ esc(c) }</option>`).join('') }</select></label>`;
   if (p.type === 'bool')
@@ -33,6 +63,19 @@ export function readForm(host, cat, old) {
     host.querySelectorAll(`[data-p^="${ e.id }."]`).forEach(inp => {
       const n = inp.dataset.p.slice(e.id.length + 1), p = e.params[n];
       inp.classList.remove('bad');
+      if (p.type === 'text' || p.type === 'position' || p.type === 'items') {
+        if (p.type === 'items') {
+          const r = textToItems(inp.value);
+          if (r.error) {
+            inp.classList.add('bad');
+            bad = bad || `${ e.title_fa }: ${ r.error }`;
+          }
+          params[n] = r.items || [];
+        } else {
+          params[n] = p.type === 'position' ? positionValue(inp.value) : inp.value;
+        }
+        return;
+      }
       params[n] = p.type === 'choice' ? inp.value : p.type === 'bool' ? inp.checked : num(inp.value);
       if (p.type !== 'choice' && p.type !== 'bool' && (params[n] < p.min || params[n] > p.max)) {
         inp.classList.add('bad');

@@ -13,6 +13,7 @@ Rules:
 - Follow the style's defaults and never use an effect listed in the style's `avoid`.
 - If the request asks for something no catalog effect can do, leave it out; do not substitute something unrelated.
 - Do not write code, paths or file names. Do not change story.txt.
+- The text effects (`callout`, `numbered`, `title`, category `text`) need the user's own wording: use them only when the request gives the label or title text, copy that text exactly, and never invent labels or points of the picture. Otherwise leave them out.
 - Prefer few, delicate effects: one motion effect, at most two or three more.
 
 The full guide for this job (baked vs live, how effects work) follows.

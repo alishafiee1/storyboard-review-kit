@@ -48,14 +48,15 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(mod.META["type"] == "baked", base.kind_of(mod) == "baked", eid)  # baked = pixel work (render); everything else is live
 
     def test_category_in_allowed_set(self):
-        allowed = {"light_color", "motion", "particles", "transition", "texture"}
+        allowed = {"light_color", "motion", "particles", "transition", "texture", "text"}
         self.assertEqual(set(base.CATEGORIES), allowed)
         for eid, mod in effects().items():
             self.assertIn(mod.META["category"], allowed, eid)
         kind_cat = {"motion": "motion", "particle": "particles", "transition": "transition"}
         for eid, mod in effects().items():
             if base.kind_of(mod) in kind_cat:
-                self.assertEqual(mod.META["category"], kind_cat[base.kind_of(mod)], eid)
+                ok = {kind_cat[base.kind_of(mod)]} | ({"text"} if getattr(mod, "TEXT_FX", False) else set())  # a text effect is a live overlay of the category «text»
+                self.assertIn(mod.META["category"], ok, eid)
 
     def test_param_defaults_inside_range(self):
         n = 0
