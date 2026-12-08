@@ -81,6 +81,7 @@ engine/tools/subtitles.py
 engine/tools/pack.py
 engine/tools/premiere_check.py
 engine/tools/migrate.py
+engine/tools/review.py
 engine/tools/premiere_export.py
 engine/tools/watch.py
 engine/tools/batch.py

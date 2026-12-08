@@ -19,7 +19,8 @@ ROOT = os.path.dirname(ENGINE) if os.path.basename(ENGINE) == "engine" else ENGI
 MARK = "# --- storyboard-review-kit ignore rules: added once, edit or delete any line freely ---"
 IGNORE = [".env", ".engine-backup/", "__pycache__/", "*.tmp", "graphify-out/",
           "videos/", "*_renders/", "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm", "*.m4v", "*.rar", "*.zip", "*.7z",
-          "archive/", "audio/_samples/", "audio/_tests/", ".kit/history/", ".kit/undone/", ".kit/migrate-report-*.md"]  # pictures (images/) and voices (audio/) are NOT ignored: they belong in git
+          "archive/", "audio/_samples/", "audio/_tests/", ".kit/history/", ".kit/undone/", ".kit/migrate-report-*.md",
+          ".kit/review.git/", ".kit/review-media.json", ".kit/review-snapshot/"]  # pictures (images/) and voices (audio/) are NOT ignored: they belong in git
 
 
 UA = {"User-Agent": "storyboard-review-kit-updater"}
