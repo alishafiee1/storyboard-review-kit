@@ -29,6 +29,7 @@ Limits: during a transition the outgoing/incoming shot holds its first/last fram
     "sections": [ {"track": "alt_undaunted.mp3", "from_scene": "scene-09", "to_scene": "scene-10"},
                   {"track": "alt_eternal-hope.mp3", "from_scene": "scene-11"} ]   // optional: from_scene|from_shot ... to_scene|to_shot (default: the end)
   },
+  "voice_gap_s": 0.6,                              // silence (s) between two narrator lines in one shot, default 0.6; the shot gets longer by the same amount (render and Premiere XML agree)
   "voice_db": 0, "sfx_db": -6,                     // base levels
   "dissolve_whoosh": {"file": "whoosh_soft", "gain_db": -10, "offset": -0.15},   // a soft whoosh on every dissolve (null = none)
   "ignore": ["موسیقی", "بدون افکت"],                // fragments that are fine without an sfx (not reported)
