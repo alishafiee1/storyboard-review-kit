@@ -17,3 +17,5 @@ Rules:
 - Prefer few, delicate effects: one motion effect, at most two or three more.
 
 The full guide for this job (baked vs live, how effects work) follows.
+
+Note: the render (`render.py`) also reads the «صدا:» words of the `fx:` line and places sfx from `scenario/audio.json`: when you write the sound part of a request keep it short and use plain keywords (بیپ، بلیپ، ووش، باد، حباب...); times written as «ثانیهٔ N» are used for per-callout blips.
