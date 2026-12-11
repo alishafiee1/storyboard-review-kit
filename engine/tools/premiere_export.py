@@ -11,6 +11,7 @@ import argparse, os, re, struct, sys, urllib.parse
 from xml.sax.saxutils import escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audioplan  # noqa: E402
 from kitcore import ROOT, STORY, read_lines  # noqa: E402
 from media import audio_index, resolve, scan_images  # noqa: E402
 from story import clean_spoken, story_scenes  # noqa: E402
@@ -113,14 +114,16 @@ def frames(sec, fps):
     return int(round(sec * fps))
 
 
-def clip(n, name, url, start, dur, fps, kind):
+def clip(n, name, url, start, dur, fps, kind, src_in=0.0, file_dur=None):
     f, d = frames(start, fps), max(1, frames(dur, fps))
+    i0 = frames(src_in, fps)
+    fd = max(d + i0, frames(file_dur, fps) if file_dur else 0)
     media = "<video><samplecharacteristics><width>1920</width><height>1080</height></samplecharacteristics></video>" if kind == "video" else \
         "<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>1</channelcount></audio>"
     still = "<stillframe>TRUE</stillframe>" if kind == "video" else ""
-    return ("<clipitem id=\"clipitem-%d\"><name>%s</name><duration>%d</duration><rate><timebase>%d</timebase></rate><start>%d</start><end>%d</end><in>0</in><out>%d</out>%s"
+    return ("<clipitem id=\"clipitem-%d\"><name>%s</name><duration>%d</duration><rate><timebase>%d</timebase></rate><start>%d</start><end>%d</end><in>%d</in><out>%d</out>%s"
             "<file id=\"file-%d\"><name>%s</name><pathurl>%s</pathurl><rate><timebase>%d</timebase></rate><duration>%d</duration><media>%s</media></file></clipitem>"
-            % (n, escape(name), d, fps, f, f + d, d, still, n, escape(name), escape(url), fps, d, media))
+            % (n, escape(name), fd, fps, f, f + d, i0, i0 + d, still, n, escape(name), escape(url), fps, fd, media))
 
 
 def build(lang="fa", absolute=False, fps=25, out=None):
@@ -144,6 +147,10 @@ def build(lang="fa", absolute=False, fps=25, out=None):
         for v in e["voices"]:
             n += 1
             aud.setdefault(v["speaker"], []).append(clip(n, os.path.basename(v["path"]), path_url(v["path"], xdir, absolute), v["start"], v["dur"], fps, "audio"))
+    for tname, clips in audioplan.premiere_audio(tl, ROOT):  # music and sfx on their own audio tracks (only when scenario/audio.json exists)
+        for path, st, du, src_in in clips:
+            n += 1
+            aud.setdefault("♪ " + tname, []).append(clip(n, os.path.basename(path), path_url(path, xdir, absolute), st, du, fps, "audio", src_in, mp3_seconds(path)))
     name = sequence_name(lang) or "%s %s" % (os.path.basename(ROOT), lang.upper())
     atracks = "\n".join("<track>\n%s\n</track>" % "\n".join(c) for c in aud.values()) or "<track>\n</track>"
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">\n<sequence id="sequence-1"><name>%s</name><duration>%d</duration>'

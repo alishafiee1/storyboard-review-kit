@@ -80,6 +80,9 @@ engine/tools/voice_test.py
 engine/tools/subtitles.py
 engine/tools/pack.py
 engine/tools/premiere_check.py
+engine/tools/render.py
+engine/tools/audioplan.py
+engine/fx/render.md
 engine/tools/migrate.py
 engine/tools/review.py
 engine/tools/premiere_export.py

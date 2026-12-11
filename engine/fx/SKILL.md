@@ -93,3 +93,9 @@ Three extra parameter types exist besides float / int / choice / bool:
     {"id":"e2","effect":"title","type":"live","params":{"text":"زیردریایی نجات","subtitle":"مأموریت ۲۴ ساعته","position":"وسط پایین"}}
 
 `start` / `end` are shot seconds: the callouts come one after another (`stagger` seconds apart), everything fades out in the last 0.4 s. Persian shaping and right-to-left order are done by the engine (`fx/persian.py`; Latin words and numbers keep their order); write the text in plain logical order, never pre-shaped or reversed. `digits: persian` turns 0-9 into ۰-۹ (not inside words like Mk-3). In the compile preview the box is real frosted glass (the picture under it blurred); in the Premiere export the overlay is transparent, so the box is a plain translucent tint.
+
+## 9. Full render without Premiere (`render.py`)
+`python engine/tools/render.py --preview` makes the whole film (picture + sound) as one mp4: `videos/render/preview_540p.mp4` (540p, fast); without `--preview` = `film_1080p.mp4` (full resolution).
+Shots come from story.txt, the effects from each shot's scene.json, voices and silent clips from the project (same timeline as the Premiere export). Each shot is cached (`.kit/render-cache`): change one shot and only that shot is drawn again.
+`--shot IMG031,IMG032` or `--scene scene-02` render only those; `--audio-only` mixes only the sound; `--report` lists the «صدا:» descriptions that have no sfx (nothing is rendered).
+Sound = `scenario/audio.json` (music, per-track gain, ducking, Persian description -> sfx map). Details: `engine/fx/render.md`. The Premiere XML (`premiere_export.py`, `--fx`) keeps working and puts music and sfx on their own audio tracks.

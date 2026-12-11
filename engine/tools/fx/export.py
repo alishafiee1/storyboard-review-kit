@@ -42,6 +42,7 @@ def _fades(n, first, last):
 
 def build(lang="fa", absolute=False, fps=25, out=None, baked_format="prores", size=SIZE, root=None):
     """Write the effects xmeml. Returns (path, warnings, report) with report = {baked: [shot ids], live: {shot: [effect ids]}, transition_clips: [file names], overlays: n}."""
+    import audioplan
     import premiere_export as pe
     root = root or project.root()
     out = out or os.path.join(root, "premiere", "premiere_%s_fx.xml" % lang)
@@ -97,7 +98,8 @@ def build(lang="fa", absolute=False, fps=25, out=None, baked_format="prores", si
             marks.append(pe.marker(e["id"], e["fx"], sf))
         for v in e["voices"]:
             n += 1
-            vf, vd = X.frames(v["start"], fps), max(1, X.frames(v["dur"], fps))
+            vf = X.frames(v["start"], fps)
+            vd = max(1, X.frames(v["start"] + v["dur"], fps) - vf)  # end rounded like the next start: two voices never overlap by a frame
             afid = "file-audio-%d" % n
             audio.setdefault(v["speaker"], []).append(X.clipitem("clipitem-%d" % n, os.path.basename(v["path"]), afid, files.ref(afid, os.path.basename(v["path"]), url(v["path"]), vd, audio=True),
                                                                  vf, vf + vd, 0, vd, vd, fps, audio=True))
@@ -133,6 +135,15 @@ def build(lang="fa", absolute=False, fps=25, out=None, baked_format="prores", si
                 t0 = max(0, cut - tn // 2)
                 trans.append((t0 + tn, X.clipitem("clipitem-%d" % n, os.path.basename(tpath), tfid, files.ref(tfid, os.path.basename(tpath), url(tpath), tn, size[0], size[1]), t0, t0 + tn, 0, tn, tn, fps)))
                 rep["transition_clips"].append(os.path.basename(tpath))
+    trs = {s["e"]["id"]: (s["scene"]["transition_out"]["effect"], s["scene"]["transition_out"]["dur"]) for s in shots if s["scene"].get("transition_out")}
+    for tname, clips in audioplan.premiere_audio(tl, root, trs):  # music + sfx on their own audio tracks (only when scenario/audio.json exists)
+        for apath, st, du, src_in in clips:
+            n += 1
+            vf, vd, i0 = X.frames(st, fps), max(1, X.frames(du, fps)), X.frames(src_in, fps)
+            fdur = max(vd + i0, X.frames(pe.mp3_seconds(apath) or du, fps))
+            afid = "file-audio-%d" % n
+            audio.setdefault("♪ " + tname, []).append(X.clipitem("clipitem-%d" % n, os.path.basename(apath), afid, files.ref(afid, os.path.basename(apath), url(apath), fdur, audio=True),
+                                                                      vf, vf + vd, i0, i0 + vd, fdur, fps, audio=True))
     tracks = [v1] + [over[k] for k in sorted(over)] + ([[c for _, c in trans]] if trans else [])
     name = pe.sequence_name(lang) or "%s %s" % (os.path.basename(root), lang.upper())
     doc = X.sequence(name, end, fps, size, tracks, list(audio.values()) or [[]], marks)
