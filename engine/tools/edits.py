@@ -9,14 +9,14 @@ from media import scan_images, variant_tag
 TOP_KEYS = ("env", "voice-stale", "model", "voice-pick", "off")  # scene-level lines right under the header
 
 
-IMG_KEYS = ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off")
+IMG_KEYS = ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off", "style")
 
 
-def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None):
+def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None, style=None):
     idx = next((i for i, l in enumerate(lines) if l.strip() == f"[{img_id}]"), None)
     if idx is None:
         raise ValueError("image not in story")
-    j, cur = idx + 1, dict(status="", note="", note_done="", title="", stale=False, fx="", pick="", off=False)
+    j, cur = idx + 1, dict(status="", note="", note_done="", title="", stale=False, fx="", pick="", off=False, style="")
     while j < len(lines):
         kv = KEYLINE.match(lines[j].strip())
         if not kv or kv.group(1) not in IMG_KEYS:
@@ -46,9 +46,11 @@ def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick
         cur["pick"] = pick
     if off is not None:
         cur["off"] = bool(off)
+    if style is not None:
+        cur["style"] = style.strip()
     new = ([f"status: {cur['status']}"] if cur["status"] else []) + ([f"pick: {cur['pick']}"] if cur["pick"] else []) \
         + (["off: yes"] if cur["off"] else []) + (["image-stale: yes"] if cur["stale"] else []) \
-        + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"note-done: {cur['note_done']}"] if cur["note_done"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else [])
+        + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"note-done: {cur['note_done']}"] if cur["note_done"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else [])         + ([f"style: {cur['style']}"] if cur["style"] else [])
     lines[idx + 1:j] = new
 
 

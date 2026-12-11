@@ -36,6 +36,7 @@ python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercont
 ```
 
 ## نکته‌ها
+- چند سبک تصویری توی یه پروژه: `styles/<name>.md` بساز، زیر هر `[IMG###]` بنویس `style: <name>` و `python engine/tools/styles.py apply` رو بزن؛ سبک‌های آماده‌ی کیت رو با `styles.py list` ببین.
 - سناریو و پرامپت‌ها فایل متنی‌ان؛ می‌تونی با هر ادیتوری هم ویرایششون کنی و با گیت نگهشون داری.
 - دستیار هوش مصنوعی خودش از `CLAUDE.md` و راهنمای `skills/` یاد می‌گیره چطور با پروژه کار کنه؛ قانون‌های مخصوص پروژه‌ت (لحن راوی، شخصیت‌ها، سبک) رو توی `CLAUDE.md` بنویس.
 - اگه پروژهٔ قدیمی داری: `python engine/tools/migrate.py` (اول فقط گزارش می‌ده).

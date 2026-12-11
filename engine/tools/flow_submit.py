@@ -42,6 +42,8 @@ def extract_prompt_body(text: str) -> str:
             continue
         if re.match(r"^\[OUTPUT NAME:[^\]]*\]$", stripped, re.I):
             continue
+        if re.match(r"^\[(STYLE:[^\]]*|/STYLE)\]$", stripped, re.I):  # the style header / footer written by styles.py apply (the text between them stays)
+            continue
         cleaned_lines.append(line)
     return "\n".join(cleaned_lines).strip()
 

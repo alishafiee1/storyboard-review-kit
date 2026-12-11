@@ -237,7 +237,7 @@ def build_model(texts):
                     s = shot(im["id"], sid)
                     f = s["fields"]
                     f.update({"status": im["status"], "note": im["note"], "note-done": im["note_done"], "title": im["title"], "image-stale": str(im["stale"]),
-                              "fx": im["fx"], "pick": im["pick"], "off": str(im["off"])})
+                              "fx": im["fx"], "pick": im["pick"], "off": str(im["off"]), "style": im["style"]})
                     if im["note"]:
                         s["open"].append("note: " + im["note"])
                     if im["status"] == "redo":

@@ -102,7 +102,7 @@ def parse_scene(raw_lines, book="story"):
             continue
         mk = mr.match(s)
         if mk:
-            last_img = last_obj = dict(id=mk.group(1), status="", note="", note_done="", title="", fx="", stale=False, pick="", off=False, ln=i, end=len(raw_lines), issues=[])
+            last_img = last_obj = dict(id=mk.group(1), status="", note="", note_done="", title="", fx="", style="", stale=False, pick="", off=False, ln=i, end=len(raw_lines), issues=[])
             if sc["blocks"] and sc["blocks"][-1]["images"]:
                 sc["blocks"][-1]["images"][0]["end"] = i
             cur = dict(images=[last_img], items=[])
@@ -138,7 +138,7 @@ def parse_scene(raw_lines, book="story"):
                 warn(s, i)
             else:
                 last_speech[key], last_obj = (parse_voice_map(val) if key == "voice" else sorted(parse_langs(val))), last_speech
-        elif key in ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off"):
+        elif key in ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off", "style"):
             if last_img is None:
                 warn(s, i)
             else:
@@ -155,6 +155,8 @@ def parse_scene(raw_lines, book="story"):
                     last_img["fx"] = val.replace("\\n", "\n")
                 elif key == "pick":
                     last_img["pick"] = val
+                elif key == "style":
+                    last_img["style"] = val
                 elif key == "off":
                     last_img["off"] = val.lower() in ("yes", "true", "1")
                 else:
