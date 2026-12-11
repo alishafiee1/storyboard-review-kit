@@ -63,6 +63,7 @@ def path_url(path, xml_dir, absolute):
 def timeline(lang):
     """[{id, name, image: path|None, start, dur (seconds), fx, scene: {id, title, fx}|None (first picture of a scene), voices: [{id, path, start, dur, speaker}]}] in story order, pictures set aside left out."""
     scan, idx, out, t, gap = scan_images(), audio_index(lang), [], 0.0, audioplan.voice_gap(ROOT)
+    shot_gap, prev_spoken = audioplan.shot_gap(ROOT), False
     spoken_scenes = set()
     for sc in story_scenes(read_lines(STORY)):
         if sc["off"]:
@@ -84,6 +85,13 @@ def timeline(lang):
                         voices.append(dict(id=it["id"], path=v["path"], start=at, dur=dur, speaker=it["sp"]))
                     at += dur
                     n_say += 1 if dur else 0
+                if n_say and prev_spoken and shot_gap:  # silence between the last line of the previous shot and the first line of this one (shot_gap_s): the previous shot is longer
+                    out[-1]["dur"] += shot_gap
+                    t += shot_gap
+                    at += shot_gap
+                    for v in voices:
+                        v["start"] += shot_gap
+                prev_spoken = bool(n_say)
                 pic = resolve("image", im["id"], im["pick"], scan=scan)
                 first = sc["id"] not in spoken_scenes and not re.fullmatch(r"scene-0+", sc["id"])
                 spoken_scenes.add(sc["id"])
