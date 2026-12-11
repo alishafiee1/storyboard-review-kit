@@ -96,7 +96,7 @@ class WithGit(Base):
         res = review.status(self.root)
         self.assertEqual(res["summary"]["changes"], 0)
         self.assertEqual(res["summary"]["media"], 0)
-        opens = {i: " | ".join(s["open"]) for i, s in res["shots"].items()}
+        opens = {i: " | ".join(s["open"]) for i, s in res["shots"].items() if s["open"]}
         self.assertIn("note: رنگ‌ها شاد باشه", opens["IMG001"])
         self.assertIn("voice-stale", opens["IMG001"])
         self.assertIn("image-stale", opens["IMG002"])

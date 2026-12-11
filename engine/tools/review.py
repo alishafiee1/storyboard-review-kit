@@ -24,9 +24,11 @@ if HERE not in sys.path:
 from kitcore import BOOK_RULES, IMG_EXT, ROOT as KIT_ROOT, VID_EXT, read_lines, write_lines  # noqa: E402
 from story import parse_prompts, parse_scene, scene_ranges  # noqa: E402
 from edits import patch_image  # noqa: E402
+import styles  # noqa: E402
 
 GITDIR = ".kit/review.git"
 MEDIA = ".kit/review-media.json"
+STYLE_USED = ".kit/style-used.json"
 SNAP = ".kit/review-snapshot"
 TEXT_EXT = (".txt", ".md", ".json")
 MEDIA_DIRS = ("images", "videos")
@@ -304,6 +306,64 @@ def diff_media(old, new):
     return out
 
 
+# ---------- style flags ----------
+def style_hash(text):
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def load_style_used(root):
+    try:
+        with open(_p(root, STYLE_USED), encoding="utf-8") as fh:
+            return json.load(fh).get("pictures", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save_style_used(root, pics):
+    os.makedirs(_p(root, ".kit"), exist_ok=True)
+    tmp = _p(root, STYLE_USED) + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(dict(version=1, pictures=pics), fh, ensure_ascii=False, indent=1, sort_keys=True)
+    os.replace(tmp, _p(root, STYLE_USED))
+
+
+def style_flags(root, model, media):
+    """{shot_id: {level: 'red'|'yellow', why}} and the updated {id: {style, hash, image}} record, for every picture in the story.
+    The record keeps the hash of the resolved style text as of the moment the picture file was seen (new file or changed file = rebuilt = stamped with
+    the style of now). red = no picture, or image-stale. yellow = the style text changed since the stamp, or no / missing style (only reported)."""
+    used, new_used, flags = load_style_used(root), {}, {}
+    imgs = {}
+    for rel, m in media.items():
+        if rel.lower().endswith(tuple(IMG_EXT)) and rel.startswith("images/"):
+            imgs.setdefault(media_shot(rel), []).append(m["sha1"])
+    for i, s in model.items():
+        f = s["fields"]
+        if "image-stale" not in f:  # not a picture of the story (scene / refs / prompt-only entries)
+            continue
+        name = f.get("style") or ""
+        text, src = styles.resolve(name, root)
+        h = style_hash(text) if text else ""
+        image = ",".join(sorted(imgs.get(i, [])))
+        prev = used.get(i)
+        if prev and prev.get("image") == image and prev.get("style") == name:
+            rec = prev
+        else:  # first time seen, picture rebuilt, or another style chosen: stamp with the style of now
+            rec = dict(style=name, hash=h, image=image)
+        new_used[i] = rec
+        why = None
+        if not image:
+            why = ("red", "no picture file")
+        elif f["image-stale"] == "True":
+            why = ("red", "image-stale")
+        elif not text:
+            why = ("yellow", "style %s: %s" % (name or "-", src))
+        elif rec["hash"] and rec["hash"] != h:
+            why = ("yellow", "style text changed since the picture was built (%s)" % (name or styles.LEGACY))
+        if why:
+            flags[i] = dict(level=why[0], why=why[1])
+    return flags, new_used
+
+
 # ---------- the three commands ----------
 def status(root):
     be = backend_of(root)
@@ -315,9 +375,14 @@ def status(root):
     changes = diff_models(old, new)
     media = [] if created else diff_media(load_manifest(root), scan_media(root, load_manifest(root)))
     shots = {}
+    media_now = scan_media(root, load_manifest(root))
+    flags, used = style_flags(root, new, media_now)
+    save_style_used(root, used)
     for i, s in new.items():
         if s["open"]:
             shots.setdefault(i, dict(scene=s["scene"], changes=[], media=[], open=[]))["open"] = s["open"]
+    for i, fl in flags.items():
+        shots.setdefault(i, dict(scene=(new.get(i) or {}).get("scene", ""), changes=[], media=[], open=[]))["style_flag"] = fl
     for i, ch in changes.items():
         shots.setdefault(i, dict(scene=(new.get(i) or old.get(i))["scene"], changes=[], media=[], open=[]))["changes"] = ch
     for rel, how in media:
@@ -325,7 +390,8 @@ def status(root):
         shots.setdefault(i, dict(scene=(new.get(i) or {}).get("scene", ""), changes=[], media=[], open=[]))["media"].append(dict(path=rel, change=how))
     return dict(backend=be, created=created, shots=shots,
                 summary=dict(shots=len(shots), changes=sum(len(v["changes"]) for v in shots.values()), media=len(media),
-                             open=sum(len(v["open"]) for v in shots.values()), open_shots=sum(1 for v in shots.values() if v["open"])))
+                             open=sum(len(v["open"]) for v in shots.values()), open_shots=sum(1 for v in shots.values() if v["open"]),
+                             style_red=sum(1 for f in flags.values() if f["level"] == "red"), style_yellow=sum(1 for f in flags.values() if f["level"] == "yellow")))
 
 
 def _natural(s):
@@ -370,8 +436,13 @@ def render(res):
             lines.append("  مدیا / media %s: %s" % (m["change"], m["path"]))
         for o in s["open"]:
             lines.append("  باز / open: " + _clip(o, 90))
+        fl = s.get("style_flag")
+        if fl:
+            lines.append("  %s سبک / style %s: %s" % ("🔴" if fl["level"] == "red" else "🟡", fl["level"], fl["why"]))
     sm = res["summary"]
     lines += ["", "جمع / total: %d shots · %d changes · %d media · %d open (listed above: %d lines, in %d shots)" % (sm["shots"], sm["changes"], sm["media"], sm["open"], sum(len(x["open"]) for x in res["shots"].values()), sm["open_shots"])]
+    if sm.get("style_red") or sm.get("style_yellow"):
+        lines.append("سبک / style: %d red · %d yellow" % (sm["style_red"], sm["style_yellow"]))
     if not res["shots"]:
         lines.insert(1, "هیچ تغییر و مورد بازی نیست. / nothing changed, nothing open.")
     return "\n".join(lines)
