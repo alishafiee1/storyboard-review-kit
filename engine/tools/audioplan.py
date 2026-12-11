@@ -7,7 +7,7 @@ import json, os, re
 
 DEFAULTS = dict(
     music=dict(main="main_jellyfish-in-space.mp3", gain_db={}, fade_in=2.0, fade_out=3.0, crossfade=2.0, duck_db=12.0, start_shot=None, sections=[]),
-    voice_gap_s=0.6, voice_db=0.0, sfx_db=-6.0, sfx={}, dissolve_whoosh=dict(file="whoosh_soft", gain_db=-10.0, offset=-0.15),
+    voice_gap_s=0.6, shot_gap_s=0.8, voice_db=0.0, sfx_db=-6.0, sfx={}, dissolve_whoosh=dict(file="whoosh_soft", gain_db=-10.0, offset=-0.15),
     ignore=["موسیقی", "بدون افکت", "فید", "اختیاری"],
 )
 CONFIG_REL = os.path.join("scenario", "audio.json")
@@ -288,3 +288,12 @@ def premiere_audio(tl, root, transitions=None):
     durs = {x["path"]: (pe.mp3_seconds(x["path"]) or 2.0) for x in p["sfx"]}
     durs.update({m["path"]: (pe.mp3_seconds(m["path"]) or 1e9) for m in p["music"]})
     return premiere_tracks(p, durs)
+
+
+def shot_gap(root):
+    """Seconds of silence between the last narrator line of a shot and the first of the next: `shot_gap_s` of scenario/audio.json (default 0.8; the previous shot gets longer). Same source for the render and the Premiere XML."""
+    try:
+        v = float(load_config(root)[0].get("shot_gap_s"))
+    except (TypeError, ValueError):
+        return DEFAULTS["shot_gap_s"]
+    return v if v >= 0 else DEFAULTS["shot_gap_s"]
