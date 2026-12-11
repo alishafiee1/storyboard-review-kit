@@ -62,7 +62,7 @@ def path_url(path, xml_dir, absolute):
 
 def timeline(lang):
     """[{id, name, image: path|None, start, dur (seconds), fx, scene: {id, title, fx}|None (first picture of a scene), voices: [{id, path, start, dur, speaker}]}] in story order, pictures set aside left out."""
-    scan, idx, out, t = scan_images(), audio_index(lang), [], 0.0
+    scan, idx, out, t, gap = scan_images(), audio_index(lang), [], 0.0, audioplan.voice_gap(ROOT)
     spoken_scenes = set()
     for sc in story_scenes(read_lines(STORY)):
         if sc["off"]:
@@ -71,16 +71,19 @@ def timeline(lang):
             for im in b["images"]:
                 if im["off"] or re.fullmatch(r"IMG0+", im["id"]):  # set aside, or the thumbnail picture (IMG000): not part of the film
                     continue
-                voices, at = [], t
+                voices, at, n_say = [], t, 0
                 for it in b["items"]:
                     if it["k"] != "say":
                         continue
                     v = resolve("voice", it["id"], sc["voice_pick"].get(f"{it['id']}.{lang}", ""), lang, idx=idx)
                     text = it["fa"] if lang == "fa" else it["en"]
                     dur = (mp3_seconds(v["path"]) if v else None) or (estimate(text) if clean_spoken(text or "") else 0.0)
+                    if dur and n_say:
+                        at += gap  # silence between two narrator lines of one shot (voice_gap_s)
                     if v:
                         voices.append(dict(id=it["id"], path=v["path"], start=at, dur=dur, speaker=it["sp"]))
                     at += dur
+                    n_say += 1 if dur else 0
                 pic = resolve("image", im["id"], im["pick"], scan=scan)
                 first = sc["id"] not in spoken_scenes and not re.fullmatch(r"scene-0+", sc["id"])
                 spoken_scenes.add(sc["id"])

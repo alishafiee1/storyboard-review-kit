@@ -7,7 +7,7 @@ import json, os, re
 
 DEFAULTS = dict(
     music=dict(main="main_jellyfish-in-space.mp3", gain_db={}, fade_in=2.0, fade_out=3.0, crossfade=2.0, duck_db=12.0, start_shot=None, sections=[]),
-    voice_db=0.0, sfx_db=-6.0, sfx={}, dissolve_whoosh=dict(file="whoosh_soft", gain_db=-10.0, offset=-0.15),
+    voice_gap_s=0.6, voice_db=0.0, sfx_db=-6.0, sfx={}, dissolve_whoosh=dict(file="whoosh_soft", gain_db=-10.0, offset=-0.15),
     ignore=["موسیقی", "بدون افکت", "فید", "اختیاری"],
 )
 CONFIG_REL = os.path.join("scenario", "audio.json")
@@ -40,6 +40,15 @@ def load_config(root):
         elif k in cfg or not k.startswith("_"):
             cfg[k] = v
     return cfg, True
+
+
+def voice_gap(root):
+    """Seconds of silence between two narrator lines in the same shot: `voice_gap_s` of scenario/audio.json (default 0.6). The ONE source for the render and the Premiere XML."""
+    try:
+        v = float(load_config(root)[0].get("voice_gap_s"))
+    except (TypeError, ValueError):
+        return DEFAULTS["voice_gap_s"]
+    return v if v >= 0 else DEFAULTS["voice_gap_s"]
 
 
 def sound_parts(fx_text):
