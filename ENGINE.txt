@@ -164,6 +164,7 @@ engine/tools/fx/eff_heat_haze.py
 engine/tools/fx/eff_kenburns.py
 engine/tools/fx/eff_leaves_fall.py
 engine/tools/fx/eff_papers_fly.py
+engine/tools/fx/eff_photo_drop.py
 engine/tools/fx/eff_rotate_drift.py
 engine/tools/fx/eff_shake.py
 engine/tools/fx/eff_shimmer.py

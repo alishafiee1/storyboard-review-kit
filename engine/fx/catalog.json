@@ -923,6 +923,81 @@
       }
     },
     {
+      "id": "photo_drop",
+      "category": "particles",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "افتادن عکس کاغذی",
+      "title_en": "Photo drop",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "image": {
+          "type": "text",
+          "default": "",
+          "max_len": 200,
+          "label_fa": "عکس (مسیر داخل پروژه)"
+        },
+        "x": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "مرکز (افقی)"
+        },
+        "y": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "مرکز (عمودی)"
+        },
+        "width": {
+          "type": "float",
+          "min": 0.05,
+          "max": 0.9,
+          "default": 0.3,
+          "label_fa": "عرض عکس (کسری از کادر)"
+        },
+        "rotation": {
+          "type": "float",
+          "min": -30.0,
+          "max": 30.0,
+          "default": 5.0,
+          "label_fa": "چرخش نهایی (درجه)"
+        },
+        "border": {
+          "type": "float",
+          "min": 0.0,
+          "max": 0.15,
+          "default": 0.04,
+          "label_fa": "حاشیهٔ سفید (کسری از عرض)"
+        },
+        "shadow": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "شدت سایه"
+        },
+        "drop": {
+          "type": "float",
+          "min": 0.1,
+          "max": 1.5,
+          "default": 0.35,
+          "label_fa": "مدت افتادن (ثانیه)"
+        },
+        "red_frame": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.0,
+          "label_fa": "کادر قرمز نازک (۰ = ندارد)"
+        }
+      },
+      "sample": {}
+    },
+    {
       "id": "rotate_drift",
       "category": "motion",
       "type": "live",

@@ -76,6 +76,7 @@ Then:
 - smoke: live particles, smoke or steam puffs
 - wind_streaks: live particles, streaks of wind
 - papers_fly: live particles, swirling sheets of paper
+- photo_drop: live overlay, a picture with a white border and soft shadow falls from above, shakes once and settles rotated (param `image` = project-relative path; start = the second it lands)
 - callout: live text, thin leader lines from points of the picture to Persian labels in frosted-glass boxes
 - numbered: live text, numbered markers on the picture + a glass legend panel (number -> label)
 - title: live text, a glass title card (centre, bottom or any position)
