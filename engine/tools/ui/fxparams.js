@@ -50,7 +50,8 @@ export function formHtml(cat, scene) {
     return `<div class="fxrow"><label><input type="checkbox" data-eff="${ e.id }" data-kind="${ e.category === 'transition' ? 'tr' : 'fx' }"${ vals ? ' checked' : '' }> ${ esc(e.title_fa) } <span class="badge ${ e.type }">${ BADGE[e.type] }</span></label><div class="fxpar"${ vals ? '' : ' hidden' }>${ inner }</div></div>`;
   }).join('') + '</fieldset>').join('');
   const styles = `<label class="fld">سبک پروژه<select data-testid="fx-style"><option value="">—</option>${ cat.styles.map(s => `<option value="${ esc(s.id) }">${ esc(s.title_fa) }</option>`).join('') }</select></label>`;
-  return `${ styles }<div data-testid="fx-list">${ groups }</div>
+  const hold = `<label class="fld" data-help="fxhold">مکث بعد از آخرین متن (ثانیه) <small class="muted" dir="ltr">0..8 / auto</small><input type="text" data-testid="fx-hold" inputmode="decimal" value="${ esc(scene.hold_s === 'auto' ? 'auto' : scene.hold_s || 0) }"></label>`;
+  return `${ styles }${ hold }<div data-testid="fx-list">${ groups }</div>
 <p class="muted" data-testid="fx-empty"${ (scene.effects || []).length || scene.transition_out ? ' hidden' : '' }>هنوز افکتی برای این نما انتخاب نشده.</p>
 <div class="row"><button type="button" class="quiet" data-testid="fx-save" data-help="fxsave" style="min-height:40px">ذخیره</button><button type="button" class="quiet" data-testid="fx-suggest" data-help="fxsuggest" style="min-height:40px">پیشنهاد هوش مصنوعی</button></div>`;
 }
@@ -87,7 +88,18 @@ export function readForm(host, cat, old) {
     else
       effects.push({ id: 'e' + (effects.length + 1), effect: e.id, type: e.type, params, start: 0, end: null });
   });
-  return bad ? { error: bad } : { scene: { ...old, effects, transition_out: tr } };
+  const hi = host.querySelector('[data-testid="fx-hold"]');
+  let hold = 0;
+  if (hi) {
+    const raw = hi.value.trim().toLowerCase().replace(',', '.');
+    hold = raw === 'auto' ? 'auto' : raw === '' ? 0 : Number(raw);
+    hi.classList.remove('bad');
+    if (hold !== 'auto' && !(hold >= 0 && hold <= 8)) {
+      hi.classList.add('bad');
+      bad = bad || 'مکث بعد از آخرین متن باید عددی بین ۰ و ۸ یا auto باشد';
+    }
+  }
+  return bad ? { error: bad } : { scene: { ...old, hold_s: hold, effects, transition_out: tr } };
 }
 export function mountForm(host, shot, d, cat, msg, onSaved) {
   host.innerHTML = formHtml(cat, d.scene);

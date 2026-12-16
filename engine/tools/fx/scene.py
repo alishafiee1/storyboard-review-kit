@@ -8,7 +8,7 @@ from . import base
 
 SHOT_RE = re.compile(r"^IMG\d{3,}$")
 FX_DIR = os.path.join("scenario", "fx")
-KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "effects", "transition_out")
+KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "transition_out")
 EFFECT_KEYS = ("id", "effect", "type", "params", "start", "end")
 
 
@@ -35,13 +35,13 @@ def request_hash(fx_text):
 
 
 def empty_scene(shot, fx_text=""):
-    return {"v": 1, "shot": check_shot(shot), "request_hash": request_hash(fx_text) if (fx_text or "").strip() else "", "style": "", "speed": 1.0, "effects": [], "transition_out": None}
+    return {"v": 1, "shot": check_shot(shot), "request_hash": request_hash(fx_text) if (fx_text or "").strip() else "", "style": "", "speed": 1.0, "hold_s": 0, "effects": [], "transition_out": None}
 
 
 def canonical(scene):
     """The scene with its keys in the fixed order (params sorted): what is written to disk and hashed."""
     out = {}
-    fill = {"request_hash": "", "style": "", "speed": 1.0, "v": 1}
+    fill = {"request_hash": "", "style": "", "speed": 1.0, "hold_s": 0, "v": 1}
     for k in KEY_ORDER:
         if k == "effects":
             out[k] = [{ek: (dict(sorted(e.get("params", {}).items())) if ek == "params" else e.get(ek, 0.0 if ek == "start" else None)) for ek in EFFECT_KEYS} for e in scene.get("effects", [])]
@@ -84,6 +84,9 @@ def validate(scene, catalog):
     sp = scene.get("speed", 1.0)
     if not _num(sp) or not 0.1 <= sp <= 8:
         raise SceneError("speed", "must be a number between 0.1 and 8")
+    hold = scene.get("hold_s", 0)
+    if hold != "auto" and (not _num(hold) or not 0 <= hold <= 8):
+        raise SceneError("hold_s", "must be a number between 0 and 8, or \"auto\" / مکث باید بین ۰ و ۸ ثانیه یا auto باشد")
     effs = scene.get("effects")
     if not isinstance(effs, list):
         raise SceneError("effects", "must be a list")
@@ -197,3 +200,36 @@ def legacy_to_scene(root, shot, catalog):
     """The mimo scenario/fx-layers.json entry of this shot as an in-memory scene (read only: nothing is written, the old file stays). None when absent."""
     from . import legacy
     return legacy.convert(root, check_shot(shot), catalog)
+
+
+# ----------------------------------------------------------------------------- hold_s: the pause after the last text of a shot
+READ_PER_CHAR, READ_MIN = 0.08, 1.5  # seconds of reading time per letter, and the least reading time
+
+
+def _texts(e):
+    """[(seconds after the effect starts, text)] of the labels a text effect shows, in order (callout / numbered: one by one, `stagger` apart; title: at once)."""
+    p = e.get("params", {})
+    if e.get("effect") == "title":
+        return [(0.0, (p.get("text") or "") + (p.get("subtitle") or ""))]
+    if e.get("effect") in ("callout", "numbered"):
+        step = p.get("stagger", 0.6 if e["effect"] == "callout" else 0.35)
+        return [(i * step, it.get("text", "")) for i, it in enumerate(p.get("items") or [])]
+    return []
+
+
+def last_text_end(scene):
+    """When the reading of the last text of the shot ends: its start + max(1.5 s, 0.08 s per letter). 0 when the shot has no text."""
+    end = 0.0
+    for e in scene.get("effects", []):
+        for at, text in _texts(e):
+            if text:
+                end = max(end, (e.get("start") or 0.0) + at + max(READ_MIN, READ_PER_CHAR * len(text)))
+    return end
+
+
+def hold_for(scene, dur):
+    """Seconds to add to a shot of length `dur`: hold_s as a number, or for "auto" what is missing until the last text could be read."""
+    h = (scene or {}).get("hold_s", 0)
+    if h == "auto":
+        return max(0.0, last_text_end(scene) - dur)
+    return float(h) if _num(h) and 0 <= h <= 8 else 0.0
