@@ -105,6 +105,16 @@ class ShapingTests(unittest.TestCase):
         self.assertNotEqual(good.tobytes(), naive.tobytes())
         self.assertNotEqual(good.size, naive.size)  # connected letters are narrower than the isolated ones
 
+    def test_persian_descender_not_cut(self):
+        f = glass.font(48)
+        tile = glass.text_tile([persian.visual("یجژ")], f, (255, 255, 255))
+        self.assertIsNone(tile.getchannel("A").crop((0, tile.height - 1, tile.width, tile.height)).getbbox())
+
+    def test_line_height_at_least_125(self):
+        for size in (24, 48, 96):
+            f = glass.font(size)
+            self.assertGreaterEqual(glass.measure(["یجژ"], f)[2], 1.25 * size - 1)
+
 
 class PositionTests(unittest.TestCase):
     def test_presets_english_and_persian(self):
