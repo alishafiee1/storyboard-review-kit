@@ -114,6 +114,7 @@ engine/tools/flow_sync.py
 engine/tools/flow_selectors.json
 engine/VERSION
 engine/skills/how-to-write-prompts-for-flow.md
+engine/skills/kit-map.md
 engine/tools/projects.py
 engine/tools/scenarioapi.py
 engine/tools/toolsapi.py

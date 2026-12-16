@@ -1,5 +1,7 @@
 # SKILL: editing scene.json (effects of one shot)
 
+Map of the kit and the three effect categories: `engine/skills/kit-map.md`.
+
 For any AI (or person) that edits `scenario/fx/IMG###.scene.json`. Everything here is data: you never write Python for a shot.
 
 ## 1. What you read
