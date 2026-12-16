@@ -43,7 +43,7 @@ def get():
     d = config().get("downloads")
     return dict(key_set=bool(src), key_source=src, watch=watch_enabled(), downloads=downloads_dir(),
                 downloads_custom=d.strip() if isinstance(d, str) else "", version=version(),
-                image_provider=config().get("image_provider") or "flow")
+                image_provider=config().get("image_provider") or "flow", style_default=config().get("style_default") or "")
 
 
 def _set_key(key, env="OPENROUTER_API_KEY", path=None):
@@ -94,6 +94,12 @@ def save(d):
             raise ValueError("سرویس ناشناخته است")
         patch_ip = d["image_provider"]
     patch = {"image_provider": patch_ip} if "image_provider" in d else {}
+    if "style_default" in d:
+        import styles
+        n = str(d["style_default"] or "").strip()
+        if n and not styles.resolve(n)[0]:
+            raise ValueError("این سبک پیدا نشد: " + n)
+        patch["style_default"] = n or None
     if "downloads" in d:
         p = str(d["downloads"] or "").strip()
         if p:

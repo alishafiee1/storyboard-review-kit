@@ -15,6 +15,7 @@ import time
 import flowname
 import kitcore
 import story
+import styles
 from flow_state import (compute_prompt_hash, generate_attempt_id, load_state,
                         record_item_state, save_state, time_step)
 
@@ -222,6 +223,7 @@ def compute_queue(project_dir: str, only_name=None, force: bool = False) -> tupl
             "status": status,
             "refs": refs,
             "raw_prompt": raw_prompt,
+            "style": styles.prefix_for(key, project_dir),
             "has_image": has_image,
             "has_approved_pick": has_approved_pick,
             "is_stale": is_stale,

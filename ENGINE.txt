@@ -64,6 +64,7 @@ engine/tools/imagegen/openrouter.py
 engine/tools/picstore.py
 engine/tools/backups.py
 engine/tools/story.py
+engine/tools/styles.py
 engine/tools/flowname.py
 engine/tools/media.py
 engine/tools/edits.py
@@ -114,6 +115,9 @@ engine/tools/flow_sync.py
 engine/tools/flow_selectors.json
 engine/VERSION
 engine/skills/how-to-write-prompts-for-flow.md
+engine/styles/watercolor.md
+engine/styles/flat-vector.md
+engine/styles/cinematic.md
 engine/tools/projects.py
 engine/tools/scenarioapi.py
 engine/tools/toolsapi.py
@@ -133,6 +137,7 @@ engine/starter/prompts/video-prompts.txt
 engine/starter/scenario/reference.txt
 engine/starter/scenario/story.txt
 engine/starter/skills/image-style-skill.txt
+engine/starter/styles/example.md
 engine/starter/skills/project-scripts.md
 engine/starter/subtitles/.gitkeep
 engine/starter/videos/clips/.gitkeep
