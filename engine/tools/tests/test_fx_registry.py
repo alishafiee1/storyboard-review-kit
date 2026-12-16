@@ -150,6 +150,21 @@ class RegistryTests(unittest.TestCase):
             catalog.validate_style(s)
             self.assertEqual((s["version"], s["status"]), (1, "active"), sid)
 
+    def test_glass_style_valid(self):
+        s = catalog.styles()["submarine_glass_cards"]
+        catalog.validate_style(s)
+        self.assertEqual(s["rules"], "submarine_glass_cards.md")
+
+    def test_glass_style_rules_sections(self):
+        with open(os.path.join(catalog.STYLES_DIR, "submarine_glass_cards.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("## قانون‌ها", text)
+        self.assertIn("## اشتباه‌ها", text)
+        mistakes = text.split("## اشتباه‌ها")[1]
+        for key in ("مختصات حدسی", "۴ تا ۱۳", "بریده شدن", "kenburns", "حباب", "لرزش آب",
+                    "قبل از خواندن", "کارت روی سوژه", "Bold"):
+            self.assertIn(key, mistakes)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,17 @@
+{
+  "id": "submarine_glass_cards",
+  "version": 1,
+  "status": "active",
+  "title_fa": "کارت‌های شیشه‌ای زیردریایی",
+  "title_en": "Submarine glass cards",
+  "rules": "submarine_glass_cards.md",
+  "defaults": [
+    {"effect": "color_grade", "params": {"contrast": 1.05, "saturation": 1.05}},
+    {"effect": "vignette", "params": {"strength": 0.35}},
+    {"effect": "kenburns", "params": {"zoom_from": 1.0, "zoom_to": 1.06, "ease": "smooth"}},
+    {"effect": "numbered", "params": {"legend": "top-right", "digits": "persian"}},
+    {"effect": "callout", "params": {"digits": "persian"}}
+  ],
+  "transition_default": "dissolve",
+  "avoid": ["shake", "shimmer", "bubbles_up"]
+}
