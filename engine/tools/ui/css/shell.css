@@ -1024,7 +1024,7 @@ body.gal.gstat-hide #gstat {
   left:42px;
   font:700 11px/12px 'Vazirmatn',sans-serif;
   font-style:normal;
-  color:#000;
+  color:#fff;
   background:var(--warn);
   padding:0 4px;
   border-radius:2px;
