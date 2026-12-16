@@ -177,6 +177,32 @@ def badge_tile(number_text, r, tn, fnt, scale=1.0, alpha=1.0):
     return img, s / 2
 
 
+@functools.lru_cache(maxsize=32)
+def _label_tile(text, h):
+    """Small translucent dark pill with the shot id (preview only)."""
+    from PIL import Image, ImageDraw
+    f = font(max(10, h * 0.026), True)
+    pad = max(4, int(h * 0.012))
+    w = int(f.getlength(text)) + 2 * pad
+    hh = int(f.size * 1.3) + pad
+    img = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, w - 1, hh - 1), radius=hh // 4, fill=(0, 0, 0, 140))
+    d.text((pad, pad * 0.5), text, font=f, fill=(255, 255, 255, 220))
+    return img
+
+
+def label_frame(frame, text):
+    """Return a copy of an h x w x 3 uint8 frame with the shot id in the top-right corner."""
+    from PIL import Image
+    np = backend.need_pil_np()[0]
+    im = Image.fromarray(frame).convert("RGBA")
+    tile = _label_tile(text, im.height)
+    margin = max(4, int(im.height * 0.02))
+    paste(im, tile, (im.width - tile.width - margin, margin))
+    return np.asarray(im.convert("RGB"), dtype=np.uint8).copy()
+
+
 def new_canvas(size):
     from PIL import Image
     return Image.new("RGBA", size, (0, 0, 0, 0))

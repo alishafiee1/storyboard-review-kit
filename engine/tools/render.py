@@ -10,7 +10,7 @@ import argparse, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audioplan  # noqa: E402
 import kitcore  # noqa: E402
-from fx import backend, cache, catalog, compose, media, project, scene as sc  # noqa: E402
+from fx import backend, cache, catalog, compose, glass, media, project, scene as sc  # noqa: E402
 from fx.compile import FxError  # noqa: E402
 
 QUALITY = {"preview": dict(size=(960, 540), crf=27, preset="veryfast", name="preview_540p"), "final": dict(size=(1920, 1080), crf=16, preset="medium", name="film_1080p")}
@@ -74,11 +74,11 @@ def _h264(ffmpeg, size, fps, q, out):
             "-crf", str(q["crf"]), "-pix_fmt", "yuv420p", "-an", out]
 
 
-def shot_clip(root, s, size, fps, q, ffmpeg):
+def shot_clip(root, s, size, fps, q, ffmpeg, label=False):
     """(path, cache key, rendered?) of the shot's silent clip (head + shot + tail frames), from the cache when nothing changed."""
     sha = cache.file_sha256(s["path"]) if s["path"] else None
     key = cache.make_key(dict(v=cache.FX_VERSION, what="render-shot", scene=sc.canonical_hash(s["scene"]), input=sha, kind=s["kind"], size=list(size), fps=fps, n=s["L"], head=s["head"], tail=s["tail"],
-                              crf=q["crf"], preset=q["preset"]))
+                              crf=q["crf"], preset=q["preset"], label=bool(label)))
     made = []
 
     def make(tmp):
@@ -94,7 +94,8 @@ def shot_clip(root, s, size, fps, q, ffmpeg):
             r = compose.ShotRenderer(s["scene"], s["kind"], s["path"], s["L"] / fps, size, fps, ffmpeg)
             try:
                 for i in range(s["head"] + s["L"] + s["tail"]):
-                    yield r.frame((i - s["head"]) / fps)
+                    f = r.frame((i - s["head"]) / fps)
+                    yield glass.label_frame(f, s["e"]["id"]) if label else f
             finally:
                 r.close()
         media.pipe(_h264(ffmpeg, size, fps, q, tmp), frames())
@@ -145,7 +146,7 @@ def render(lang="fa", preview=True, shots=None, scenes=None, fps=25, out=None, a
     if video:
         clips, keys = [], []
         for i, s in enumerate(sh):
-            path, key, did = shot_clip(root, s, size, fps, q, ffmpeg)
+            path, key, did = shot_clip(root, s, size, fps, q, ffmpeg, label=preview)
             clips.append(path)
             keys.append(key)
             (rendered if did else cached).append(s["e"]["id"])
