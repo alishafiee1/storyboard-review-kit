@@ -134,7 +134,7 @@ def _check_rich(t, spec, value):
     if not isinstance(value, list):
         return "must be a list"
     if len(value) > spec.get("max_items", 8):
-        return "at most %d items" % spec.get("max_items", 8)
+        return "حداکثر %d مورد مجاز است / at most %d items" % ((spec.get("max_items", 8),) * 2)
     for i, it in enumerate(value):
         w = "items[%d]" % i
         if not isinstance(it, dict):

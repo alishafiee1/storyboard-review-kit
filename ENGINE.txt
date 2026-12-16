@@ -185,6 +185,7 @@ engine/fx/styles/calm_documentary.json
 engine/fx/styles/warm_cinematic.json
 engine/fx/styles/watercolor_storybook.json
 engine/tools/fx/eff_callout.py
+engine/tools/fx/eff_checklist.py
 engine/tools/fx/eff_numbered.py
 engine/tools/fx/eff_title.py
 engine/tools/fx/glass.py

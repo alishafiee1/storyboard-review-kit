@@ -348,6 +348,34 @@ class RenderTests(unittest.TestCase):
 
 
 @unittest.skipUnless(FFMPEG, "ffmpeg is not installed")
+class ChecklistTests(unittest.TestCase):
+    SIZE = (640, 360)
+
+    def layer(self, t, n=3, dur=8.0):
+        mod = registry.get("checklist")
+        items = [{"text": "کار %d" % i, "x": 0.5, "y": 0.5} for i in range(n)]
+        return mod.layer_rgba(t, base.fill(mod.META, {"items": items}), self.SIZE, backdrop=None, dur=dur)
+
+    def test_checklist_registered(self):
+        self.assertEqual((CAT["checklist"]["category"], CAT["checklist"]["type"]), ("text", "live"))
+
+    def test_checklist_max_three(self):
+        items = [{"text": "الف", "x": 0.5, "y": 0.5}] * 4
+        with self.assertRaises(S.SceneError) as cm:
+            S.validate(scene_with("IMG001", "checklist", {"items": items}), CAT)
+        self.assertIn("حداکثر", str(cm.exception))
+        S.validate(scene_with("IMG001", "checklist", {"items": items[:3]}), CAT)
+
+    def test_checklist_tick_green(self):
+        out = self.layer(4.0)  # all three ticks are fully drawn
+        r, g, b, a = [out[..., i].astype(int) for i in range(4)]
+        self.assertGreater(int(((a > 200) & (g > r + 60) & (g > b + 40)).sum()), 300)
+
+    def test_checklist_overlay_alpha(self):
+        self.assertEqual(int(self.layer(0.0)[..., 3].max()), 0)  # before the first card appears: fully transparent
+        self.assertGreater(int(self.layer(4.0)[..., 3].max()), 100)
+
+
 class ExportTests(unittest.TestCase):
     FPS, SIZE = 10, (320, 180)
 
