@@ -62,6 +62,18 @@ class SkillTests(unittest.TestCase):
         self.assertIn("catalog", text)
         self.assertIsNotNone(re.search(r"transition_out", text))
 
+    def test_ref_rule_text(self):
+        text = read(ENGINE, "skills", "how-to-write-prompts-for-flow.md")
+        self.assertNotIn("سقف ۱۰", text)
+        self.assertIn("حداکثر ۵", text)
+
+    def test_no_style_anchor_in_skills(self):
+        base = os.path.join(ENGINE, "skills")
+        for root, _, files in os.walk(base):
+            for fn in files:
+                if fn.endswith(".md"):
+                    self.assertNotIn("STYLE_ANCHOR", read(root, fn), fn)
+
 
 if __name__ == "__main__":
     unittest.main()
