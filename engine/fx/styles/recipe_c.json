@@ -1,0 +1,16 @@
+{
+  "id": "recipe_c",
+  "version": 1,
+  "status": "active",
+  "title_fa": "معرفی محصول نرم‌افزاری به سبک اسلک (دستور C)",
+  "title_en": "SaaS product launch, Slack-style",
+  "rules": "recipe_c.md",
+  "defaults": [
+    {"effect": "color_grade", "params": {"saturation": 0.95, "contrast": 1.05}},
+    {"effect": "vignette", "params": {"strength": 0.2}},
+    {"effect": "film_grain", "params": {"strength": 0.06}},
+    {"effect": "kenburns", "params": {"zoom_from": 1.0, "zoom_to": 1.05, "ease": "smooth"}}
+  ],
+  "transition_default": "dissolve",
+  "avoid": ["shake", "papers_fly", "smoke", "fire_sparks", "heat_haze"]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "recipe_a",
+  "version": 1,
+  "status": "active",
+  "title_fa": "ریل تاکینگ‌هد با زیرنویس پریمیوم (دستور A)",
+  "title_en": "Premium talking-head caption reel",
+  "rules": "recipe_a.md",
+  "defaults": [
+    {"effect": "color_grade", "params": {"warmth": 0.2, "saturation": 1.05, "contrast": 1.05}},
+    {"effect": "vignette", "params": {"strength": 0.25}},
+    {"effect": "film_grain", "params": {"strength": 0.08}}
+  ],
+  "transition_default": "dissolve",
+  "avoid": ["papers_fly", "smoke", "wind_streaks", "heat_haze"]
+}
