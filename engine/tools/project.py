@@ -81,11 +81,16 @@ def project(book="story"):
         r["video"] = video_for(r["name"], vids)
     ref_src = {r["name"]: r["src"] for r in refs}
     ref_vid = {r["name"]: r["video"] for r in refs}
+    sflags = {}
+    if book == "story":  # the yellow badge: the style text changed after the picture was built (also stamps new pictures)
+        import review
+        sflags = review.story_style_flags(kitcore.ROOT, {im["id"]: dict(style=im["style"], stale=im["stale"])
+                                                 for sc in story_scenes(lines, book=book) for b in sc["blocks"] for im in b["images"]})
     scenes = []
     for sc in story_scenes(lines, book=book):
         for b in sc["blocks"]:
             b["images"] = [dict(im, **image_state(im, images.get(im["id"], {})),
-                                prompt=prompts.get(im["id"], {}).get("prompt", ""),
+                                prompt=prompts.get(im["id"], {}).get("prompt", ""), style_flag=sflags.get(im["id"], {}).get("level", ""),
                                 vprompt=vprompts.get(im["id"], {}).get("prompt", ""), video=video_for(im["id"], vids), archived=archived_images(im["id"]),
                                 refs=[dict(name=n, src=ref_src.get(n), video=ref_vid.get(n)) for n in prompts.get(im["id"], {}).get("refs", [])])
                            for im in b["images"]]
