@@ -61,6 +61,18 @@ def validate_style(style, cat=None):
     for k in ("id", "title_fa", "title_en", "defaults", "transition_default", "avoid"):
         if k not in style:
             raise ValueError("style.%s: missing" % k)
+    v = style.get("version")
+    if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+        raise ValueError("style.version: must be an integer >= 1")
+    if style.get("status") not in ("active", "retired"):
+        raise ValueError("style.status: must be 'active' or 'retired'")
+    rules = style.get("rules")
+    if rules is not None and (not isinstance(rules, str) or not rules.endswith(".md")
+                              or not os.path.isfile(os.path.join(STYLES_DIR, rules))):
+        raise ValueError("style.rules: %r is not an existing .md file next to the style" % (rules,))
+    sample = style.get("sample")
+    if sample is not None and (not isinstance(sample, str) or not sample.strip()):
+        raise ValueError("style.sample: must be a video path")
     for i, d in enumerate(style["defaults"]):
         e = cat.get(d.get("effect"))
         if e is None or e["category"] == "transition":

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """R2/R3: the effects library as data: every effect file is complete and consistent, the committed catalog is exactly what META says."""
-import glob, os, sys, unittest
+import glob, json, os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fx_testkit as K  # noqa: E402
@@ -115,6 +115,40 @@ class RegistryTests(unittest.TestCase):
             mutate(bad)
             with self.assertRaises(ValueError):
                 catalog.validate_style(bad, cat)
+
+    def _style(self, **kw):
+        s = dict(catalog.styles()["warm_cinematic"])
+        s.update(kw)
+        return s
+
+    def test_style_requires_version_status(self):
+        s = self._style()
+        del s["version"]
+        with self.assertRaisesRegex(ValueError, "version"):
+            catalog.validate_style(s)
+
+    def test_style_bad_status(self):
+        with self.assertRaisesRegex(ValueError, "status"):
+            catalog.validate_style(self._style(status="old"))
+
+    def test_style_rules_path_must_exist(self):
+        with self.assertRaisesRegex(ValueError, "rules"):
+            catalog.validate_style(self._style(rules="no_such_file.md"))
+
+    def test_retired_style_listed(self):
+        path = os.path.join(catalog.STYLES_DIR, "zz_retired_tmp.json")
+        s = self._style(id="zz_retired_tmp", status="retired")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(s, f)
+        try:
+            self.assertEqual(catalog.styles()["zz_retired_tmp"]["status"], "retired")
+        finally:
+            os.remove(path)
+
+    def test_current_styles_pass_validate_style(self):
+        for sid, s in catalog.styles().items():
+            catalog.validate_style(s)
+            self.assertEqual((s["version"], s["status"]), (1, "active"), sid)
 
 
 if __name__ == "__main__":
