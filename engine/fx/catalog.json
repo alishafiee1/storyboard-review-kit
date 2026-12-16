@@ -659,14 +659,14 @@
       "params": {
         "zoom_from": {
           "type": "float",
-          "min": 0.5,
+          "min": 1.0,
           "max": 2.5,
           "default": 1.0,
           "label_fa": "زوم اول"
         },
         "zoom_to": {
           "type": "float",
-          "min": 0.5,
+          "min": 1.0,
           "max": 2.5,
           "default": 1.12,
           "label_fa": "زوم آخر"
