@@ -7,3 +7,7 @@ Clean flat vector illustration, 16:9, bold simple shapes, smooth solid color fil
 ## Notes
 - Describe objects by shape and color, not by brand.
 - For people use simple faces and proportions; keep every character in the same style.
+
+## Meta
+- version: 1
+- status: active

@@ -7,3 +7,7 @@ Cinematic photographic still, 16:9, natural film color grade, dramatic motivated
 ## Notes
 - Name the lens or shot size in the scene description (wide shot, close-up) for steadier results.
 - Avoid famous people or real brand logos.
+
+## Meta
+- version: 1
+- status: active

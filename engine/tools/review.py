@@ -5,7 +5,7 @@
   python engine/tools/review.py resolve IMG012 [--keep-note]   clear «status: redo», archive «note:» as «note-done:»
 The baseline lives in a hidden git dir  .kit/review.git  (work-tree = the project folder), used ONLY with
   git --git-dir=.kit/review.git --work-tree=.
-so it never touches the parent repo. Only text is tracked (scenario/, prompts/, skills/image-style-skill.txt). Pictures and videos are not in
+so it never touches the parent repo. Only text is tracked (scenario/, prompts/, styles/). Pictures and videos are not in
 git: .kit/review-media.json keeps path -> size, sha1. Without git the text is copied to .kit/review-snapshot/ instead.
 Nothing here runs by itself: the checkpoint moves only when you run `done` (or the first `status`)."""
 import argparse
@@ -45,14 +45,12 @@ def _p(root, rel):
 
 
 def text_files(root):
-    """Posix relative paths of the tracked text: everything in scenario/ and prompts/, plus the style skill."""
+    """Posix relative paths of the tracked text: everything in scenario/ and prompts/, and styles/."""
     out = []
-    for top in ("scenario", "prompts"):
+    for top in ("scenario", "prompts", "styles"):
         for d, dirs, files in os.walk(_p(root, top)):
             dirs[:] = [x for x in dirs if not x.startswith(".") and x != "__pycache__"]
             out += [os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for f in files if f.lower().endswith(TEXT_EXT) and not f.endswith(".tmp")]
-    if os.path.isfile(_p(root, "skills/image-style-skill.txt")):
-        out.append("skills/image-style-skill.txt")
     return sorted(out)
 
 

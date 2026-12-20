@@ -7,3 +7,7 @@ Hand-painted watercolor storybook illustration, 16:9, visible paper texture, sof
 ## Notes
 - Works best with simple readable compositions; keep one clear subject per picture.
 - Do not mix with photo words (photorealistic, 8K) in the scene description.
+
+## Meta
+- version: 1
+- status: active
