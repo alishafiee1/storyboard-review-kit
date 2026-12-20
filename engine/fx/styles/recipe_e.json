@@ -1,0 +1,17 @@
+{
+  "id": "recipe_e",
+  "version": 1,
+  "status": "active",
+  "title_fa": "مستند اسکرپ‌بوک تاریخ (دستور E)",
+  "title_en": "Scrapbook history documentary",
+  "rules": "recipe_e.md",
+  "defaults": [
+    {"effect": "kenburns", "params": {"zoom_from": 1.0, "zoom_to": 1.08, "ease": "smooth"}},
+    {"effect": "color_grade", "params": {"warmth": 0.3, "saturation": 0.85, "contrast": 0.95}},
+    {"effect": "vignette", "params": {"strength": 0.4}},
+    {"effect": "film_grain", "params": {"strength": 0.12}},
+    {"effect": "dust", "params": {"count": 40, "opacity": 0.6}}
+  ],
+  "transition_default": "dissolve",
+  "avoid": ["shake", "glow_pulse", "bubbles_up"]
+}

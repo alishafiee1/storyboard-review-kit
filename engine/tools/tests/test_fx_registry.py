@@ -164,6 +164,13 @@ class RegistryTests(unittest.TestCase):
         for key in ("مختصات حدسی", "۴ تا ۱۳", "بریده شدن", "kenburns", "حباب", "لرزش آب",
                     "قبل از خواندن", "کارت روی سوژه", "Bold"):
             self.assertIn(key, mistakes)
+    def test_recipe_styles_present(self):
+        ids = {"recipe_a", "recipe_b", "recipe_c", "recipe_d", "recipe_e", "glass_talking_head"}
+        styles = catalog.styles()
+        self.assertTrue(ids <= set(styles))
+        for sid in ids:
+            catalog.validate_style(styles[sid])
+            self.assertTrue(os.path.isfile(os.path.join(catalog.STYLES_DIR, styles[sid]["rules"])), sid)
 
 
 if __name__ == "__main__":
