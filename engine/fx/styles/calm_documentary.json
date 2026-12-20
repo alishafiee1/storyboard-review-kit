@@ -1,5 +1,7 @@
 {
   "id": "calm_documentary",
+  "version": 1,
+  "status": "active",
   "title_fa": "مستند آرام",
   "title_en": "Calm documentary",
   "defaults": [

@@ -1,5 +1,7 @@
 {
   "id": "warm_cinematic",
+  "version": 1,
+  "status": "active",
   "title_fa": "سینمایی گرم",
   "title_en": "Warm cinematic",
   "defaults": [
