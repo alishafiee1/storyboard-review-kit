@@ -44,6 +44,11 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(f, "effects[0].effect")
         self.assertIn("effects[0].effect", msg)
 
+    def test_scene_validate_rejects_kenburns_pan_too_large(self):
+        f, msg = field_of(make([{"id": "e1", "effect": "kenburns", "type": "live", "params": {"zoom_to": 1.1, "pan_x": 0.4}, "start": 0.0, "end": None}]))
+        self.assertEqual(f, "effects[0].params.pan_x")
+        self.assertIn("جابه‌جایی", msg)
+
     def test_scene_validate_rejects_out_of_range_param(self):
         f, msg = field_of(make([{"id": "e1", "effect": "kenburns", "type": "live", "params": {"zoom_to": 9.0}, "start": 0.0, "end": None}]))
         self.assertEqual(f, "effects[0].params.zoom_to")

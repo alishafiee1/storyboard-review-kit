@@ -114,6 +114,11 @@ def validate(scene, catalog):
             bad = base.check_param(name, c["params"][name], v)
             if bad:
                 raise SceneError("%s.params.%s" % (w, name), bad)
+        if e["effect"] == "kenburns":
+            room = (max(params.get("zoom_from", 1.0), params.get("zoom_to", 1.12)) - 1.0) / 2
+            for ax in ("pan_x", "pan_y"):
+                if abs(params.get(ax, 0.0)) > room + 1e-9:
+                    raise SceneError("%s.params.%s" % (w, ax), "جابه‌جایی بیشتر از حد مجاز است (حداکثر %.3f با این زوم)؛ لبهٔ سیاه می‌آید / pan too large for this zoom" % room)
         st, en = e.get("start", 0.0), e.get("end")
         if not _num(st) or st < 0:
             raise SceneError(w + ".start", "must be a number, 0 or more")

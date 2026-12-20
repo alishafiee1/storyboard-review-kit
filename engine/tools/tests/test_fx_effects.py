@@ -173,7 +173,7 @@ class MotionAndTransitionTests(unittest.TestCase):
     def test_kenburns_keyframes_monotonic_in_range(self):
         mod = registry.get("kenburns")
         for ease in ("linear", "smooth", "in"):
-            for z0, z1 in ((1.0, 1.3), (1.4, 1.0)):
+            for z0, z1 in ((1.0, 1.3), (1.4, 1.1)):
                 k = mod.keyframes(dict(params(mod, False), zoom_from=z0, zoom_to=z1, ease=ease, pan_x=0.1), 3.0, FPS)
                 sc = [x for x in k if x["param"] == "scale"]
                 when = [x["when"] for x in sc]
@@ -188,8 +188,43 @@ class MotionAndTransitionTests(unittest.TestCase):
                 self.assertAlmostEqual(v[-1], z1)
                 self.assertTrue(all(x["interp"] == "linear" for x in k))
                 px = [x["value"] for x in k if x["param"] == "center_x"]
-                self.assertAlmostEqual(px[-1], 0.1)
+                self.assertAlmostEqual(px[-1], min(0.1, (z1 - 1) / 2))
         self.assertFalse([x for x in mod.keyframes(params(mod, False), 2.0, FPS) if x["param"] != "scale"])  # no pan asked: no position keys
+
+    def test_kenburns_no_zoom_below_one(self):
+        mod = registry.get("kenburns")
+        self.assertTrue(base.check_param("zoom_to", mod.META["params"]["zoom_to"], 0.8))
+        self.assertTrue(base.check_param("zoom_from", mod.META["params"]["zoom_from"], 0.8))
+        self.assertFalse(base.check_param("zoom_to", mod.META["params"]["zoom_to"], 1.0))
+
+    def test_kenburns_pan_clamped(self):
+        mod = registry.get("kenburns")
+        k = mod.keyframes(dict(params(mod, False), zoom_from=1.0, zoom_to=1.1, pan_x=0.3, pan_y=-0.3), 3.0, FPS)
+        pans = [x["value"] for x in k if x["param"] in ("center_x", "center_y")]
+        self.assertTrue(pans)
+        self.assertTrue(all(abs(v) <= 0.05 + 1e-9 for v in pans), max(abs(v) for v in pans))
+        for x in k:  # at every moment the shift stays inside that moment's own room
+            if x["param"] != "scale":
+                z = [y["value"] for y in k if y["param"] == "scale" and y["when"] == x["when"]][0]
+                self.assertLessEqual(abs(x["value"]), (z - 1) / 2 + 1e-9)
+
+    def test_kenburns_no_black_edge(self):
+        import tempfile
+        from fx import compose, scene as S
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "pic.png")
+            Image.new("RGB", (640, 360), (200, 180, 160)).save(path)
+            sc = S.empty_scene("IMG001")
+            sc["effects"] = [{"id": "e1", "effect": "kenburns", "type": "live", "params": {"zoom_to": 1.1, "pan_x": 0.05, "pan_y": 0.05}, "start": 0.0, "end": None}]
+            r = compose.ShotRenderer(sc, "image", path, 2.0, (640, 360), FPS)
+            try:
+                for t in (0.0, 1.0, 2.0):
+                    f = r.frame(t)
+                    for y, x in ((0, 0), (0, 639), (359, 0), (359, 639)):
+                        self.assertGreater(int(f[y, x].sum()), 0, "black corner at t=%s (%s,%s)" % (t, y, x))
+            finally:
+                r.close()
 
     def test_shake_keyframes_seeded(self):
         mod = registry.get("shake")
