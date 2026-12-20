@@ -62,7 +62,7 @@ def build(proj):
     for i in range(1, 51):
         pr += ["=== IMG%03d ===" % i]
         if i == 45:
-            pr += ["[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO]", PROMPT]
+            pr += ["[REFS TO ATTACH: CH_MIMO]", PROMPT]
         else:
             pr += ["Prompt of picture %d." % i]
         pr += [""]
@@ -74,7 +74,7 @@ def build(proj):
     now = time.time()
     put = lambda rel, age: (os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True), open(os.path.join(root, rel), "wb").write(still),
                             os.utime(os.path.join(root, rel), (now - age, now - age)))
-    for rel in ("images/refs/CH/CH_MIMO.png", "images/refs/STYLE/STYLE_ANCHOR.png"):
+    for rel in ("images/refs/CH/CH_MIMO.png", "images/refs/LOC/LOC_CAVE.png"):
         put(rel, 900)
     for i in range(1, 51):
         if i != 45 and i != 49:  # picture 49 has no file: the empty slot of the gallery

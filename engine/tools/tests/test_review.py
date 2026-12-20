@@ -106,6 +106,14 @@ class WithGit(Base):
         self.assertIn("IMG003", out)
         self.assertIn("git", out)
 
+    def test_refs_over_five_warns(self):
+        def put(n):
+            refs = "| ".join("CH_R%d" % k for k in range(n))
+            write(self.root, "prompts/prompts.txt", "=== IMG002 ===\n[REFS TO ATTACH: %s]\nPrompt.\n" % refs)
+            return " | ".join(review.status(self.root)["shots"].get("IMG002", {}).get("open", []))
+        self.assertIn("IMG002: 6 مرجع؛ حداکثر 5", put(6))
+        self.assertNotIn("مرجع؛ حداکثر", put(5))
+
     def test_status_does_not_move_the_checkpoint(self):
         review.status(self.root)
         write(self.root, "prompts/prompts.txt", read(os.path.join(self.root, "prompts", "prompts.txt")).replace("picture 1.", "picture 1, changed."))

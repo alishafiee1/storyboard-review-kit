@@ -23,11 +23,11 @@ say: A | hello
 [IMG051]
 """
 PROMPTS = """=== IMG001 ===
-[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO]
+[REFS TO ATTACH: CH_MIMO]
 Prompt one.
 
 === IMG045 ===
-[REFS TO ATTACH: STYLE_ANCHOR| LOC_CAVE| CH_NOFILE]
+[REFS TO ATTACH: LOC_CAVE| CH_NOFILE]
 [OUTPUT NAME: IMG045_cave_wall]
 Prompt of the cave wall.
 
@@ -233,6 +233,12 @@ class Folders(Base):
         self.assertEqual({(f["name"], f["kind"], f["size"]) for f in res["i"]}, {("IMG046_stray_aaaa1111.jpg", "image", 4), ("sub/voice note.mp3", "audio", 2), ("brief.docx", "text", 1)})
         self.assertEqual(res["s"], ["IMG001"])
 
+    def test_style_anchor_not_special(self):
+        write(self.p("inbox/STYLE_ANCHOR.png"), b"1234")
+        res = self.sub("import json, media; print(json.dumps(dict(k=media.ref_kind_of('STYLE_ANCHOR'), s=sorted(media.scan_images()))))")
+        self.assertEqual(res["k"], "")
+        self.assertEqual(res["s"], ["IMG001"])
+
     def sub(self, code):
         tools = os.path.join(self.root, "engine", "tools")
         if not os.path.isdir(tools):
@@ -253,7 +259,7 @@ class Batch(Folders):
         t = r.stdout
         self.assertEqual([l for l in t.split("\n") if l.startswith("=== ")], ["=== IMG041 ===", "=== IMG045 ===", "=== IMG046 ===", "=== IMG050 ==="])  # IMG051 is b06, in order, no gaps invented
         i45 = t[t.index("=== IMG045 ==="):t.index("=== IMG046 ===")]
-        self.assertIn("[REFS TO ATTACH: STYLE_ANCHOR| LOC_CAVE| CH_NOFILE]", i45)  # reference base names; a missing ref is still warned on stderr
+        self.assertIn("[REFS TO ATTACH: LOC_CAVE| CH_NOFILE]", i45)  # reference base names; a missing ref is still warned on stderr
         self.assertIn("[OUTPUT NAME: IMG045_cave_wall]\nPrompt of the cave wall.", i45)
         self.assertTrue(i45.rstrip().endswith("Output name: IMG045_cave_wall"))
         self.assertIn("[REFS TO ATTACH: CH_MIMO]", t[t.index("=== IMG041 ==="):t.index("=== IMG045 ===")])
@@ -265,10 +271,10 @@ class Batch(Folders):
 
     def test_full_batch_of_ten(self):
         write(self.p("scenario/story.txt"), "=== scene-01 | T | 0:00-0:10 ===\n" + "".join("[IMG%03d]\n" % n for n in range(41, 51)))
-        write(self.p("prompts/prompts.txt"), "".join("=== IMG%03d ===\n[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO]\n[OUTPUT NAME: IMG%03d_s%d]\nP%d\n\n" % (n, n, n, n) for n in range(41, 51)))
+        write(self.p("prompts/prompts.txt"), "".join("=== IMG%03d ===\n[REFS TO ATTACH: CH_MIMO]\n[OUTPUT NAME: IMG%03d_s%d]\nP%d\n\n" % (n, n, n, n) for n in range(41, 51)))
         t = self.cli("b05").stdout
         self.assertEqual(t.count("=== IMG"), 10)
-        self.assertEqual(t.count("[REFS TO ATTACH: STYLE_ANCHOR| CH_MIMO]"), 10)
+        self.assertEqual(t.count("[REFS TO ATTACH: CH_MIMO]"), 10)
         self.assertIn("Output name: IMG049_s49", t)
 
 

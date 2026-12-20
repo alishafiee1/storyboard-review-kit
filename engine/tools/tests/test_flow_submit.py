@@ -133,27 +133,27 @@ class TestPromptSegmentation(unittest.TestCase):
         self.assertEqual(segments[5], {"type": "text", "value": " at midnight."})
 
     def test_segmenting_with_non_inline_refs(self):
-        raw = "[REFS TO ATTACH: STYLE_ANCHOR| LOC_CAVE]\nA dark and eerie subterranean room."
-        refs = ["STYLE_ANCHOR", "LOC_CAVE"]
+        raw = "[REFS TO ATTACH: CH_KIM| LOC_CAVE]\nA dark and eerie subterranean room."
+        refs = ["CH_KIM", "LOC_CAVE"]
         segments = flow_submit.segment_prompt(raw, refs=refs)
-        self.assertEqual(segments[0], {"type": "ref", "value": "STYLE_ANCHOR"})
+        self.assertEqual(segments[0], {"type": "ref", "value": "CH_KIM"})
         self.assertEqual(segments[1], {"type": "ref", "value": "LOC_CAVE"})
         self.assertEqual(segments[2], {"type": "text", "value": "A dark and eerie subterranean room."})
 
     def test_segmenting_strips_output_name_directive(self):
-        raw = "[OUTPUT NAME: IMG045_cave_wall]\n[REFS TO ATTACH: STYLE_ANCHOR]\nCave wall texture."
-        segments = flow_submit.segment_prompt(raw, refs=["STYLE_ANCHOR"])
-        self.assertEqual(segments[0], {"type": "ref", "value": "STYLE_ANCHOR"})
+        raw = "[OUTPUT NAME: IMG045_cave_wall]\n[REFS TO ATTACH: CH_KIM]\nCave wall texture."
+        segments = flow_submit.segment_prompt(raw, refs=["CH_KIM"])
+        self.assertEqual(segments[0], {"type": "ref", "value": "CH_KIM"})
         self.assertEqual(segments[1], {"type": "text", "value": "Cave wall texture."})
         self.assertNotIn("OUTPUT NAME", "".join(s["value"] for s in segments))
 
     def test_segmenting_with_bracketed_and_at_tokens(self):
-        raw = "A portrait of [CH_NIBBLES] wearing sunglasses and @STYLE_ANCHOR aesthetic."
-        segments = flow_submit.segment_prompt(raw, refs=["CH_NIBBLES", "STYLE_ANCHOR"])
+        raw = "A portrait of [CH_NIBBLES] wearing sunglasses and @CH_KIM aesthetic."
+        segments = flow_submit.segment_prompt(raw, refs=["CH_NIBBLES", "CH_KIM"])
         self.assertEqual(segments[0], {"type": "text", "value": "A portrait of "})
         self.assertEqual(segments[1], {"type": "ref", "value": "CH_NIBBLES"})
         self.assertEqual(segments[2], {"type": "text", "value": " wearing sunglasses and "})
-        self.assertEqual(segments[3], {"type": "ref", "value": "STYLE_ANCHOR"})
+        self.assertEqual(segments[3], {"type": "ref", "value": "CH_KIM"})
         self.assertEqual(segments[4], {"type": "text", "value": " aesthetic."})
 
 

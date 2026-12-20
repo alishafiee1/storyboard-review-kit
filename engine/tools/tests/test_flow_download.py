@@ -65,7 +65,7 @@ class TestFlowNameHelpers(unittest.TestCase):
     """Test flowname output stem resolution and _alt formatting."""
 
     def test_resolve_output_stem_with_directive(self):
-        prompt = "[OUTPUT NAME: IMG045_cave_wall]\n[REFS TO ATTACH: STYLE_ANCHOR]\nCave interior."
+        prompt = "[OUTPUT NAME: IMG045_cave_wall]\n[REFS TO ATTACH: LOC_CAVE]\nCave interior."
         stem = flowname.resolve_output_stem(prompt, "IMG045")
         self.assertEqual(stem, "IMG045_cave_wall")
 
@@ -109,9 +109,6 @@ class TestTargetDirectoryResolution(unittest.TestCase):
 
         target_loc = flow_download.resolve_target_directory("LOC_CAVE_take1", project_dir=self.tmp)
         self.assertEqual(target_loc, os.path.join(self.tmp, "images", "refs", "LOC"))
-
-        target_style = flow_download.resolve_target_directory("STYLE_ANCHOR", project_dir=self.tmp)
-        self.assertEqual(target_style, os.path.join(self.tmp, "images", "refs", "STYLE"))
 
 
 class TestNonOverwritingAndAltPreservation(unittest.TestCase):

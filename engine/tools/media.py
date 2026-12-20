@@ -21,9 +21,7 @@ def _version(v):
 
 
 def ref_kind_of(id_):
-    """images/refs/<KIND>/ subfolder: using flowname.REF_KINDS, and STYLE_ANCHOR -> STYLE."""
-    if id_ == "STYLE_ANCHOR" or id_.startswith("STYLE_"):
-        return "STYLE"
+    """images/refs/<KIND>/ subfolder: using flowname.REF_KINDS."""
     head = id_.split("_")[0]
     return head if head in REF_KINDS else ""
 

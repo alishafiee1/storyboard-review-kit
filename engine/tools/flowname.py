@@ -69,7 +69,7 @@ def batch_of(base):
 
 
 OUTPUT_NAME = re.compile(r"\[OUTPUT NAME:\s*([^\]\s]+)\s*\]", re.I)
-REF_KINDS = ("CH", "LOC", "PROP", "STYLE", "GRP", "CAR")  # the prefixes of reference names (images/refs/<KIND>/)
+REF_KINDS = ("CH", "LOC", "PROP", "GRP", "CAR")  # the prefixes of reference names (images/refs/<KIND>/)
 
 
 def output_slug(prompt, base):

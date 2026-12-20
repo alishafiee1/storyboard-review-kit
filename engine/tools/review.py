@@ -211,6 +211,9 @@ def baseline_texts(root):
     return out
 
 
+MAX_REFS = 5  # more references than this on one picture -> a warning in status
+
+
 # ---------- reading the text into a per-shot model ----------
 def build_model(texts):
     """{shot_id: {scene, fields: {name: text}, open: [text]}} from {rel: text}."""
@@ -264,6 +267,11 @@ def build_model(texts):
         if rel in texts:
             for i, d in parse_prompts(texts[rel].split("\n")).items():
                 shot(i)["fields"][key] = d["prompt"]
+                refs = [r for r in d["refs"] if r]
+                if len(refs) > MAX_REFS and re.match(r"IMG\d", i):
+                    msg = "%s: %d مرجع؛ حداکثر %d" % (i, len(refs), MAX_REFS)
+                    if msg not in shot(i)["open"]:
+                        shot(i)["open"].append(msg)
     return shots
 
 
@@ -291,7 +299,7 @@ def media_shot(rel):
     m = re.match(r"(?:IMG|VID)(\d{3,4})(?!\d)", name)
     if m:
         return "IMG" + m.group(1)
-    m = re.match(r"((?:STYLE_ANCHOR)|(?:[A-Z][A-Z0-9]*_[A-Z0-9]+(?:_[A-Z0-9]+)*))", name)
+    m = re.match(r"([A-Z][A-Z0-9]*_[A-Z0-9]+(?:_[A-Z0-9]+)*)", name)
     return m.group(1) if m else "(other)"
 
 

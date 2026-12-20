@@ -105,7 +105,7 @@ class TestFlowState(unittest.TestCase):
         att_id = flow_state.generate_attempt_id()
         flow_state.record_item_state(
             state,
-            output_name="STYLE_ANCHOR",
+            output_name="LOC_CAVE",
             prompt_hash="hash123",
             status="dry_run_verified",
             attempt_id=att_id,
@@ -119,9 +119,9 @@ class TestFlowState(unittest.TestCase):
 
         loaded = flow_state.load_state(project_dir=self.tmp)
         self.assertEqual(loaded["schemaVersion"], 2)
-        self.assertIn("STYLE_ANCHOR", loaded["items"])
-        item = loaded["items"]["STYLE_ANCHOR"]
-        self.assertEqual(item["output_name"], "STYLE_ANCHOR")
+        self.assertIn("LOC_CAVE", loaded["items"])
+        item = loaded["items"]["LOC_CAVE"]
+        self.assertEqual(item["output_name"], "LOC_CAVE")
         self.assertEqual(item["prompt_hash"], "hash123")
         self.assertEqual(item["attempt_id"], att_id)
         self.assertEqual(item["status"], "dry_run_verified")
@@ -153,7 +153,7 @@ class TestHashStability(unittest.TestCase):
         self.assertEqual(len(h1), 64)
 
     def test_prompt_hash_strips_refs_directive(self):
-        raw = "[REFS TO ATTACH: STYLE_ANCHOR| CH_ALI]\nCinematic portrait of Ali"
+        raw = "[REFS TO ATTACH: CH_ALI]\nCinematic portrait of Ali"
         stripped = "Cinematic portrait of Ali"
         self.assertEqual(flow_state.compute_prompt_hash(raw), flow_state.compute_prompt_hash(stripped))
 
@@ -171,7 +171,7 @@ class TestQueueCalculation(unittest.TestCase):
         os.makedirs(os.path.join(self.tmp, "prompts"), exist_ok=True)
         os.makedirs(os.path.join(self.tmp, "scenario"), exist_ok=True)
         os.makedirs(os.path.join(self.tmp, "images", "scenes", "b01"), exist_ok=True)
-        os.makedirs(os.path.join(self.tmp, "images", "refs", "STYLE"), exist_ok=True)
+        os.makedirs(os.path.join(self.tmp, "images", "refs", "LOC"), exist_ok=True)
         os.makedirs(os.path.join(self.tmp, ".kit"), exist_ok=True)
 
     def tearDown(self):
@@ -186,10 +186,10 @@ class TestQueueCalculation(unittest.TestCase):
             fh.write(content)
 
     def test_queue_ordering_references_first_then_scenes(self):
-        # Prompts in mixed order: IMG001, then STYLE_ANCHOR, then IMG002
+        # Prompts in mixed order: IMG001, then LOC_CAVE, then IMG002
         prompts = (
-            "=== IMG001 ===\n[REFS TO ATTACH: STYLE_ANCHOR]\nScene 1 prompt\n\n"
-            "=== STYLE_ANCHOR ===\nStyle prompt\n\n"
+            "=== IMG001 ===\n[REFS TO ATTACH: CH_ALI]\nScene 1 prompt\n\n"
+            "=== LOC_CAVE ===\nStyle prompt\n\n"
             "=== IMG002 ===\nScene 2 prompt\n"
         )
         self._write_prompts(prompts)
@@ -197,7 +197,7 @@ class TestQueueCalculation(unittest.TestCase):
 
         queue, summary = flow_sync.compute_queue(self.tmp)
         names = [item["output_name"] for item in queue]
-        self.assertEqual(names, ["STYLE_ANCHOR", "IMG001", "IMG002"])
+        self.assertEqual(names, ["LOC_CAVE", "IMG001", "IMG002"])
         self.assertEqual(summary["total"], 3)
 
     def test_skip_rule_existing_image_and_matching_hash_and_not_stale(self):
@@ -301,7 +301,7 @@ class TestQueueCalculation(unittest.TestCase):
         self.assertTrue(scene_re.match("IMG001"))
         self.assertTrue(scene_re.match("IMG045"))
         self.assertTrue(scene_re.match("IMG1000"))
-        self.assertFalse(scene_re.match("STYLE_ANCHOR"))
+        self.assertFalse(scene_re.match("LOC_CAVE"))
         self.assertFalse(scene_re.match("CH_ALI"))
         self.assertFalse(scene_re.match("REF_01"))
 
