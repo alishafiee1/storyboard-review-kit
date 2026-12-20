@@ -171,6 +171,23 @@ class CompileLogicTests(unittest.TestCase):
             self.assertTrue(np.array_equal(fr[n - h1][..., 0], fr[n - h1][..., 1]))  # the window opens exactly on the (gray) previous shot ...
             self.assertFalse(np.array_equal(mid[..., 0], mid[..., 1]))  # ... and has turned colourful half-way through
 
+    def test_preview_has_label(self):
+        with K.project() as root:
+            p = C.make_plan(root, "IMG002", handles=1)
+            plain = list(C.frames(p, None))[0]
+            lab = next(C.frames(p, None, label=True))
+            h, w = plain.shape[:2]
+            corner = (slice(0, h // 8), slice(w * 3 // 4, w))
+            self.assertFalse(np.array_equal(plain[corner], lab[corner]))
+
+    def test_final_has_no_label(self):
+        with K.project() as root:
+            p = C.make_plan(root, "IMG002", handles=1)
+            a = next(C.frames(p, None))
+            b = next(C.frames(p, None, label=False))
+            h, w = a.shape[:2]
+            self.assertTrue(np.array_equal(a[:h // 8, w * 3 // 4:], b[:h // 8, w * 3 // 4:]))
+
     def test_cache_hit_skips_ffmpeg(self):
         with K.project() as root, Fake(root):
             a = C.compile_shot(root, "IMG002", handles=1)

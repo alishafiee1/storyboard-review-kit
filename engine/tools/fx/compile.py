@@ -4,7 +4,7 @@ before it and the next shot's head after it, each with its own scene, and the tr
 Nothing outside .kit/fx-cache is written. ffmpeg is always started with an argument list (never a shell)."""
 import os, shutil, subprocess
 
-from . import backend, cache, compose, project, registry, scene as sc
+from . import backend, cache, compose, glass, project, registry, scene as sc
 from .base import fill
 
 FPS, MAX_W, CRF = 25, 640, "28"
@@ -70,7 +70,7 @@ def make_plan(root, shot, handles=2, lang="fa", width=MAX_W, fps=FPS):
 
 
 def plan_key(root, plan):
-    parts = dict(v=cache.FX_VERSION, fps=plan["fps"], size=list(plan["size"]), frames=[plan["n_pre"], plan["n_main"], plan["n_post"]], shots={})
+    parts = dict(v=cache.FX_VERSION, label=1, fps=plan["fps"], size=list(plan["size"]), frames=[plan["n_pre"], plan["n_main"], plan["n_post"]], shots={})
     for role, s in plan["shots"].items():
         parts["shots"][role] = None if s is None else dict(id=s["id"], scene=s["hash"], kind=s["kind"], input=cache.file_sha256(s["path"]), dur=round(s["dur"], 4))
     return cache.make_key(parts)
@@ -81,7 +81,7 @@ def _blend(tr, a, b, p):
     return mod.blend(a, b, p, fill(mod.META, tr.get("params")))
 
 
-def frames(plan, ffmpeg, progress=None):
+def frames(plan, ffmpeg, progress=None, label=False):
     """Yield every frame (uint8 h x w x 3) of the compile result in order."""
     size, fps = plan["size"], plan["fps"]
     n_pre, n_main, n_post = plan["n_pre"], plan["n_main"], plan["n_post"]
@@ -112,7 +112,8 @@ def frames(plan, ffmpeg, progress=None):
                 f = rs["cur"].frame((i - n_pre) / fps)
             else:
                 f = rs["next"].frame((i - cut2) / fps)
-            yield f
+            role = "prev" if i < n_pre else ("cur" if i < cut2 else "next")
+            yield glass.label_frame(f, plan["shots"][role]["id"]) if label else f
             if progress:
                 progress(i + 1, total)
     finally:
@@ -155,7 +156,7 @@ def compile_shot(root, shot, handles=2, lang="fa", width=MAX_W, fps=FPS, progres
     os.makedirs(d, exist_ok=True)
     tmp = os.path.join(d, "preview.tmp.mp4")
     try:
-        encode(frames(plan, ffmpeg, progress), plan["size"], plan["fps"], tmp, ffmpeg)
+        encode(frames(plan, ffmpeg, progress, label=True), plan["size"], plan["fps"], tmp, ffmpeg)
         os.replace(tmp, os.path.join(d, "preview.mp4"))
     finally:
         if os.path.exists(tmp):
