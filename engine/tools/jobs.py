@@ -205,7 +205,8 @@ def api_linevoice(d):
 
 def api_subtitles(d):
     import subtitles
-    return subtitles.make_all()
+    langs = (d or {}).get("langs")
+    return subtitles.make_all(langs if langs is not None else ("fa", "en"))
 
 
 def api_tonesample(d):

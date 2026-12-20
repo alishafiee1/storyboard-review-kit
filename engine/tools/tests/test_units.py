@@ -601,6 +601,25 @@ class RefsModeTests(unittest.TestCase):
         self.assertIn("سلام", fa_srt)
         self.assertNotIn("متن تستی رفرنس", fa_srt)
 
+    def test_subtitles_only_fa(self):
+        import subtitles
+        subtitles.make_all(["fa"])
+        self.assertTrue(os.path.exists(os.path.join(self.subs_dir, "fa.srt")))
+        self.assertFalse(os.path.exists(os.path.join(self.subs_dir, "en.srt")))
+
+    def test_subtitles_both(self):
+        import subtitles
+        subtitles.make_all()
+        self.assertTrue(os.path.exists(os.path.join(self.subs_dir, "fa.srt")))
+        self.assertTrue(os.path.exists(os.path.join(self.subs_dir, "en.srt")))
+
+    def test_subtitles_bad_lang(self):
+        import subtitles
+        with self.assertRaises(ValueError):
+            subtitles.make_all(["de"])
+        with self.assertRaises(ValueError):
+            subtitles.make_all([])
+
 
 if __name__ == "__main__":
     unittest.main()

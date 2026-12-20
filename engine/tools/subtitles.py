@@ -103,8 +103,16 @@ def build(lang):
     return dict(file=os.path.relpath(path, ROOT).replace("\\", "/"), cues=len(cues), length=round(t, 1), estimated=estimated)
 
 
-def make_all():
-    res = {lg: build(lg) for lg in ("fa", "en")}
+def make_all(langs=("fa", "en")):
+    if isinstance(langs, str) or not langs:
+        raise ValueError("حداقل یک زبان لازم است (fa یا en)")
+    seen = []
+    for lg in langs:
+        if lg not in ("fa", "en"):
+            raise ValueError(f"زبان نامعتبر: {lg}")
+        if lg not in seen:
+            seen.append(lg)
+    res = {lg: build(lg) for lg in seen}
     est = sum(len(r["estimated"]) for r in res.values())
     msg = " · ".join(f"{r['file']}: {r['cues']} تکه، {int(r['length'] // 60)}:{int(r['length'] % 60):02d}" for r in res.values())
     if est:

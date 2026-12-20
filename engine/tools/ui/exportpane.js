@@ -8,6 +8,12 @@ try {
   CLIPS = localStorage.getItem('srk.export.clips') === '1';
 } catch (e) {
 }
+const SRT = { fa: true, en: true };
+try {
+  for (const k of ['fa', 'en'])
+    SRT[k] = localStorage.getItem('srk.export.srt.' + k) !== '0';
+} catch (e) {
+}
 const MSG = { px: '', sub: '', zip: '' };
 export function buildExport(root) {
   const isRefs = S.book === 'refs';
@@ -17,6 +23,7 @@ export function buildExport(root) {
     <div class="srow act"><button type="button" class="outline" data-ex="px-fa">ساخت XML فارسی</button><button type="button" class="outline" data-ex="px-en">ساخت XML انگلیسی</button><button type="button" class="quiet" data-ex="pchk">بررسی فایل‌های XML</button></div>
     <p data-r="px" class="muted" role="status"></p>
     <h4>زیرنویس (SRT)</h4>
+    <div class="srow" data-help="srtticks"><label><input type="checkbox" data-testid="srt-fa"> <span>فارسی</span></label> <label><input type="checkbox" data-testid="srt-en"> <span>انگلیسی</span></label></div>
     <div class="srow"><span class="st"><small class="muted">فایل‌های <bdi dir="ltr">subtitles/fa.srt</bdi> و <bdi dir="ltr">en.srt</bdi></small></span><button type="button" class="outline" data-ex="subs">ساخت زیرنویس</button></div>
     <p data-r="sub" class="muted" role="status"></p>
     <h4>زیپ برای ادیتور</h4>
@@ -34,6 +41,18 @@ export function buildExport(root) {
     } catch (e) {
     }
   });
+  for (const k of ['fa', 'en']) {
+    const c = root.querySelector(`[data-testid="srt-${ k }"]`);
+    c.checked = SRT[k];
+    c.addEventListener('change', () => {
+      SRT[k] = c.checked;
+      try {
+        localStorage.setItem('srk.export.srt.' + k, c.checked ? '1' : '0');
+      } catch (e) {
+      }
+      paint();
+    });
+  }
   paint();
   root.addEventListener('click', e => {
     const b = e.target.closest('button[data-ex]');
@@ -50,7 +69,7 @@ function paint() {
     if (el)
       el.innerHTML = MSG[k];
   }
-  CUR.querySelectorAll('button[data-ex]').forEach(b => b.disabled = busy);
+  CUR.querySelectorAll('button[data-ex]').forEach(b => b.disabled = busy || b.dataset.ex === 'subs' && !SRT.fa && !SRT.en);
 }
 function say(k, html) {
   MSG[k] = html;
@@ -68,7 +87,7 @@ async function exportAct(root, act, btn) {
       say('zip', `آماده شد: <bdi dir="ltr">${ esc(r.path) }</bdi><br>${ fa(r.files) } فایل · ${ fa(r.mb) } مگابایت${ r.package ? ' · بستهٔ پریمیر: <bdi dir="ltr">' + esc(r.package) + '</bdi>' : ' · بستهٔ پریمیر پیدا نشد' }${ r.missing.length ? '<br>هشدار: ' + r.missing.map(esc).join('، ') : '' }`);
     } else if (act === 'subs') {
       say('sub', 'در حال ساخت زیرنویس…');
-      const r = await api('/api/subtitles', {});
+      const r = await api('/api/subtitles', { langs: ['fa', 'en'].filter(k => SRT[k]) });
       say('sub', esc(r.message || 'ساخته شد'));
     } else if (act === 'px-fa' || act === 'px-en') {
       say('px', 'در حال ساخت XML…');
