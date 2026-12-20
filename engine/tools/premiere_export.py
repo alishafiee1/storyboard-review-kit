@@ -60,6 +60,16 @@ def path_url(path, xml_dir, absolute):
     return "file://localhost/" + ((m.group(1) + "%3a" + urllib.parse.quote(m.group(2), safe="/")) if m else urllib.parse.quote(p.lstrip("/"), safe="/"))
 
 
+def shot_hold(shot, dur):
+    """Seconds the shot stays longer (hold_s of its scene.json, a number or "auto"); 0 when the shot has no scene or the scene is damaged."""
+    from fx import scene as sc
+    try:
+        s = sc.load(ROOT, shot)
+    except sc.SceneError:
+        return 0.0
+    return sc.hold_for(s, dur) if s else 0.0
+
+
 def timeline(lang):
     """[{id, name, image: path|None, start, dur (seconds), fx, scene: {id, title, fx}|None (first picture of a scene), voices: [{id, path, start, dur, speaker}]}] in story order, pictures set aside left out."""
     scan, idx, out, t, gap = scan_images(), audio_index(lang), [], 0.0, audioplan.voice_gap(ROOT)
@@ -92,12 +102,14 @@ def timeline(lang):
                     for v in voices:
                         v["start"] += shot_gap
                 prev_spoken = bool(n_say)
+                base = (at - t) or STILL_DEFAULT
+                dur = base + shot_hold(im["id"], base)  # hold_s: the picture stays after its last text so it can be read (the voices are not moved)
                 pic = resolve("image", im["id"], im["pick"], scan=scan)
                 first = sc["id"] not in spoken_scenes and not re.fullmatch(r"scene-0+", sc["id"])
                 spoken_scenes.add(sc["id"])
-                out.append(dict(id=im["id"], image=pic["path"] if pic else None, start=t, dur=(at - t) or STILL_DEFAULT, voices=voices, fx=im["fx"],
+                out.append(dict(id=im["id"], image=pic["path"] if pic else None, start=t, dur=dur, voices=voices, fx=im["fx"],
                                 scene=dict(id=sc["id"], title=sc["title"], fx=sc["fx"]) if first else None))
-                t += (at - t) or STILL_DEFAULT
+                t += dur
     return out
 
 
