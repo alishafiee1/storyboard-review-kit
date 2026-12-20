@@ -128,6 +128,27 @@ class ApiTests(unittest.TestCase):
         self.assertEqual({s["id"] for s in r["styles"]} >= {"warm_cinematic", "calm_documentary", "watercolor_storybook"}, True)
         self.assertEqual(set(r["libs"]), {"ffmpeg", "pillow_numpy", "opencv"})
 
+    def test_suggest_sends_picture(self):
+        with K.project() as root:
+            self.mock_ai(root, json.dumps({"speed": 1.0, "effects": [], "transition_out": None}))
+            r = fxapi.fx_suggest({"shot": "IMG001"})
+            imgs = aicore.MOCK_CALLS[-1]["images"]
+            self.assertEqual(len(imgs), 1)
+            self.assertTrue(imgs[0].endswith("IMG001_pic.png"))
+            self.assertNotIn("warning", r)
+
+    def test_suggest_without_picture(self):
+        with K.project() as root:
+            os.remove(os.path.join(root, "images", "scenes", "IMG001_pic.png"))
+            self.mock_ai(root, json.dumps({"speed": 1.0, "effects": [], "transition_out": None}))
+            r = fxapi.fx_suggest({"shot": "IMG001"})
+            self.assertEqual(aicore.MOCK_CALLS[-1]["images"], [])
+            self.assertIn("warning", r)
+
+    def test_fx_md_mentions_xy(self):
+        with open(os.path.join(os.path.dirname(fxapi.__file__), "..", "skills", "ai", "fx.md"), encoding="utf-8") as f:
+            self.assertIn("x, y", f.read())
+
     def test_suggest_uses_mock_and_saves_nothing(self):
         with K.project() as root:
             S.set_style(root, "warm_cinematic", set(catalog.styles()))

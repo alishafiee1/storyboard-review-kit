@@ -16,6 +16,8 @@ Rules:
 - If the request asks for something no catalog effect can do, leave it out; do not substitute something unrelated.
 - Do not write code, paths or file names. Do not change story.txt.
 - The text effects (`callout`, `numbered`, `title`, category `text`) need the user's own wording: use them only when the request gives the label or title text, copy that text exactly, and never invent labels or points of the picture. Otherwise leave them out.
+- When a picture is attached, for a placed effect (smoke, fire, glow...) find its source in the picture and give x, y as fractions 0-1 of width/height.
+- If the source is not in the picture, do not suggest a placed effect.
 - Prefer few, delicate effects: one motion effect, at most two or three more.
 
 The full guide for this job (baked vs live, how effects work) follows.
