@@ -6,6 +6,7 @@ Never run `git pull`, `git fetch`, `git merge` or `git rebase`. If the repo is b
 <!-- rodo:end -->
 
 ## Card work / low-token (overrides the RODO block above during card work)
+- Edit files only with Edit/Write; use Bash only for single git or python -m unittest commands (no chaining with ;, &&, pipes, for-loops, or heredocs).
 
 When you are given a card file (for example `.cards\<card>.md`), these rules win over the RODO block:
 
