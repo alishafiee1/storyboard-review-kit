@@ -1,4 +1,3 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/044-edit-style-picker/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۲۳: دیدن نمونه‌ها و انتخاب سبک ادیت در صفحهٔ ریویو"
@@ -21,4 +20,4 @@ scope:
 
 ## Refs
 
-- [simple.md](rodo/storyboard-review-kit/cycles/044-edit-style-picker/simple.md)
+- [توضیح ساده](/rodo/storyboard-review-kit/cycles/044-edit-style-picker/simple.md)

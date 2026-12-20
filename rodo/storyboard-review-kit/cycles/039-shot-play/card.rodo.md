@@ -1,4 +1,3 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/039-shot-play/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۱۸: پخش هر نما از آخر نمای قبل تا آخر همین نما با صدا"
@@ -23,4 +22,4 @@ scope:
 
 ## Refs
 
-- [simple.md](rodo/storyboard-review-kit/cycles/039-shot-play/simple.md)
+- [توضیح ساده](/rodo/storyboard-review-kit/cycles/039-shot-play/simple.md)

@@ -1,4 +1,3 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/037-scene-fx-defaults/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۱۶: اعمال پیش‌فرض سبک ادیت و خط fx صحنه روی همهٔ نماها"
@@ -24,4 +23,4 @@ scope:
 
 ## Refs
 
-- [simple.md](rodo/storyboard-review-kit/cycles/037-scene-fx-defaults/simple.md)
+- [توضیح ساده](/rodo/storyboard-review-kit/cycles/037-scene-fx-defaults/simple.md)

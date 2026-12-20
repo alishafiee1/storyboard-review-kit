@@ -1,4 +1,3 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/042-remove-legacy/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۲۱: حذف مسیرهای سازگاری قدیمی از کد"
@@ -20,4 +19,4 @@ scope:
 
 ## Refs
 
-- [simple.md](rodo/storyboard-review-kit/cycles/042-remove-legacy/simple.md)
+- [توضیح ساده](/rodo/storyboard-review-kit/cycles/042-remove-legacy/simple.md)
