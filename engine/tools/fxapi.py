@@ -161,8 +161,14 @@ def fx_suggest(d):
     style_id = sc.get_style(project.root())
     user = json.dumps(dict(shot=shot, fx_request=info["fx"], style=catalog.styles().get(style_id), catalog=_compact(catalog.build())), ensure_ascii=False)
     system = _read("skills", "ai", "fx.md") + "\n\n" + _read("fx", "SKILL.md")
-    r = aicore.chat("ask", [{"role": "system", "content": system}, {"role": "user", "content": user}], json_mode=True)
-    return dict(ok=True, scene=scene_from_ai(r["text"], shot, info["fx"], style_id, cat), source="ai", saved=False)
+    import aijobs, media
+    res = media.resolve("image", shot, book="story")
+    paths = [aijobs._proj_rel(res)] if res else []
+    r = aicore.chat("ask", [{"role": "system", "content": system}, {"role": "user", "content": user}], image_paths=paths, json_mode=True)
+    out = dict(ok=True, scene=scene_from_ai(r["text"], shot, info["fx"], style_id, cat), source="ai", saved=False)
+    if not res:
+        out["warning"] = "این نما تصویر ندارد؛ پیشنهاد بدون دیدن تصویر است"
+    return out
 
 
 @route("/api/fx/compile")
