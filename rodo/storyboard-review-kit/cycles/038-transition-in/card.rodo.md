@@ -1,4 +1,4 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: cycles/038-transition-in/simple.md -->
+<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/038-transition-in/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۱۷: انتخاب ترنزیشن شروع و پایان برای هر تصویر"
@@ -23,4 +23,4 @@ scope:
 
 ## Refs
 
-- [simple.md](cycles/038-transition-in/simple.md)
+- [simple.md](rodo/storyboard-review-kit/cycles/038-transition-in/simple.md)

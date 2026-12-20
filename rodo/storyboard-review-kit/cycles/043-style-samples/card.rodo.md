@@ -1,4 +1,4 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: cycles/043-style-samples/simple.md -->
+<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/043-style-samples/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۲۲: ویدیوی نمونهٔ ۱۰ ثانیه‌ای برای هر سبک ادیت"
@@ -21,4 +21,4 @@ scope:
 
 ## Refs
 
-- [simple.md](cycles/043-style-samples/simple.md)
+- [simple.md](rodo/storyboard-review-kit/cycles/043-style-samples/simple.md)

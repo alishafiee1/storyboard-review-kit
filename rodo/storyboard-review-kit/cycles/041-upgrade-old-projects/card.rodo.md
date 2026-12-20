@@ -1,4 +1,4 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: cycles/041-upgrade-old-projects/simple.md -->
+<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/041-upgrade-old-projects/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۲۰: قانون و ابزار تبدیل پروژهٔ قدیمی به قانون‌های تازه با پشتیبان"
@@ -21,4 +21,4 @@ scope:
 
 ## Refs
 
-- [simple.md](cycles/041-upgrade-old-projects/simple.md)
+- [simple.md](rodo/storyboard-review-kit/cycles/041-upgrade-old-projects/simple.md)

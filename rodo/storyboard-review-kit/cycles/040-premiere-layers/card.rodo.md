@@ -1,4 +1,4 @@
-<!-- RODO_ERROR: REF_PATH_INVALID: cycles/040-premiere-layers/simple.md -->
+<!-- RODO_ERROR: REF_PATH_INVALID: rodo/storyboard-review-kit/cycles/040-premiere-layers/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۱۹: چک لایه‌های جدا و ترنزیشن‌ها در خروجی Premiere"
@@ -21,4 +21,4 @@ scope:
 
 ## Refs
 
-- [simple.md](cycles/040-premiere-layers/simple.md)
+- [simple.md](rodo/storyboard-review-kit/cycles/040-premiere-layers/simple.md)
