@@ -1,9 +1,10 @@
+<!-- RODO_ERROR: REF_PATH_INVALID: cycles/044-edit-style-picker/simple.md -->
 ---
 schemaVersion: 2
 title: "کارت ۲۳: دیدن نمونه‌ها و انتخاب سبک ادیت در صفحهٔ ریویو"
 status: todo
 priority: medium
-workflow: minor
+workflow: standard
 members: []
 scope:
   allowed:
@@ -20,4 +21,4 @@ scope:
 
 ## Refs
 
-- [simple.md](simple.md)
+- [simple.md](cycles/044-edit-style-picker/simple.md)
