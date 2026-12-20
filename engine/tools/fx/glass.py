@@ -55,7 +55,8 @@ def lines_of(text, fnt, max_w, digits="persian"):
 
 def measure(lines, fnt, gap=1.25):
     """(width, height, line height) of the drawn lines."""
-    lh = int(round(fnt.size * gap))
+    asc, desc = fnt.getmetrics()
+    lh = int(round(max(asc + desc, fnt.size * gap)))
     return int(max([fnt.getlength(s) for s in lines] + [0])) + 1, lh * len(lines), lh
 
 
@@ -65,9 +66,11 @@ def text_tile(lines, fnt, color, align="center", pad=0):
     w, h, lh = measure(lines, fnt)
     tile = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
     d = ImageDraw.Draw(tile)
+    asc, desc = fnt.getmetrics()
     for i, s in enumerate(lines):
         x = pad + {"left": 0, "center": (w - fnt.getlength(s)) / 2, "right": w - fnt.getlength(s)}[align]
-        d.text((x, pad + i * lh + (lh - fnt.size) / 2 - fnt.size * 0.12), s, font=fnt, fill=tuple(color) + (255,))
+        base = pad + i * lh + (lh - asc - desc) / 2 + asc
+        d.text((x, base), s, font=fnt, fill=tuple(color) + (255,), anchor="ls")
     return tile
 
 

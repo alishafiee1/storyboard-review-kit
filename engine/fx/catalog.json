@@ -209,6 +209,81 @@
       }
     },
     {
+      "id": "checklist",
+      "category": "text",
+      "type": "live",
+      "kind": "particle",
+      "title_fa": "فهرست با تیک سبز",
+      "title_en": "Checklist with green ticks",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "items": {
+          "type": "items",
+          "default": [],
+          "max_items": 3,
+          "max_len": 60,
+          "label_fa": "متن‌ها (حداکثر ۳)"
+        },
+        "position": {
+          "type": "position",
+          "default": "top-right",
+          "label_fa": "جایگاه"
+        },
+        "stagger": {
+          "type": "float",
+          "min": 0.1,
+          "max": 3.0,
+          "default": 0.6,
+          "label_fa": "فاصلهٔ ظاهر شدن (ثانیه)"
+        },
+        "text_size": {
+          "type": "float",
+          "min": 0.5,
+          "max": 2.0,
+          "default": 1.0,
+          "label_fa": "اندازهٔ متن"
+        },
+        "tone": {
+          "type": "choice",
+          "choices": [
+            "dark",
+            "light"
+          ],
+          "default": "dark",
+          "label_fa": "حالت شیشه"
+        },
+        "digits": {
+          "type": "choice",
+          "choices": [
+            "persian",
+            "keep"
+          ],
+          "default": "persian",
+          "label_fa": "رقم‌ها"
+        }
+      },
+      "sample": {
+        "items": [
+          {
+            "text": "پیش‌نمایش ساخته شد",
+            "x": 0.5,
+            "y": 0.5
+          },
+          {
+            "text": "متن‌ها بازبینی شد",
+            "x": 0.5,
+            "y": 0.5
+          },
+          {
+            "text": "خروجی پریمیر آماده است",
+            "x": 0.5,
+            "y": 0.5
+          }
+        ]
+      }
+    },
+    {
       "id": "color_grade",
       "category": "light_color",
       "type": "baked",

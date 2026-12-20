@@ -82,6 +82,7 @@ Then:
 - callout: live text, thin leader lines from points of the picture to Persian labels in frosted-glass boxes
 - numbered: live text, numbered markers on the picture + a glass legend panel (number -> label)
 - title: live text, a glass title card (centre, bottom or any position)
+- checklist: live text, up to 3 stacked glass cards (`items` = 1 to 3 texts, `position`, `stagger`), each with a green circle whose tick is drawn one after another
 
 ## 8. Text effects (callout, numbered, title)
 The project's pictures carry NO text: every label, number and title is added here, as data. Use them only when the shot's `fx:` request (or the user) asks for labels or a title, and NEVER invent label wording: copy the Persian words the user wrote.
