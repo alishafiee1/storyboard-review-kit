@@ -1,6 +1,6 @@
 import { $, api, esc } from './core.js';
 import { curImg } from './player.js';
-import { mountForm } from './fxparams.js';
+import { mountForm, endPick } from './fxparams.js';
 /* Effects panel of the drawer (card 034): choose effects (fxparams.js), compile the picture on show and play the result.
    The still picture stays where it is; Play is added beside it. Play is hidden until the shot has a compiled output or a video in videos/clips. */
 const SRC = d => (d.output && d.output.url) || (d.video ? '/' + d.video.split('/').map(encodeURIComponent).join('/') : '');
@@ -12,6 +12,7 @@ const LIBS = [
   ['pillow_numpy', 'Pillow و numpy نصب نیستند؛ بدون آن‌ها افکت‌ها اعمال نمی‌شوند (pip install pillow numpy)']
 ];
 export async function buildFx() {
+  endPick();
   const P = $('#pFx'), c = curImg();
   if (!c) {
     P.innerHTML = '<p class="muted">این بخش از متن به تصویری وصل نیست.</p>';

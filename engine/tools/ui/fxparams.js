@@ -1,4 +1,6 @@
 import { api, esc } from './core.js';
+import { ic } from './icons.js';
+import { curImg } from './player.js';
 /* The effects form of the pane (card 034): project style, the checklist of effects grouped by category (Baked / Live badge, parameter inputs with min/max hints),
    Save and Suggest with AI. Suggest fills the form only; nothing is written until Save. Every control has an ASCII data-testid. */
 const BADGE = { baked: 'پخته', live: 'زنده' };
@@ -27,6 +29,20 @@ export function positionValue(txt) {
   const m = txt.trim().match(/^(-?[\d.]+)\s*[,،]\s*(-?[\d.]+)$/);
   return m ? [Number(m[1]), Number(m[2])] : txt.trim();
 }
+/* click point -> 0..1 on the picture box, clamped, 2 decimals (card 15) */
+export function pickXY(cx, cy, rect) {
+  const f = (v, o, s) => Math.round(Math.min(1, Math.max(0, s ? (v - o) / s : 0)) * 100) / 100;
+  return { x: f(cx, rect.left, rect.width), y: f(cy, rect.top, rect.height) };
+}
+const isNumP = p => !!p && p.type !== 'choice' && p.type !== 'bool' && p.type !== 'text' && p.type !== 'position' && p.type !== 'items';
+let stopPick = null;
+export function endPick(removeDot = true) {
+  if (stopPick)
+    stopPick();
+  stopPick = null;
+  if (removeDot)
+    document.querySelectorAll('.fxdot').forEach(d => d.remove());
+}
 function paramHtml(eid, name, p, val) {
   const lab = esc(p.label_fa || name), tip = p.type === 'choice' ? '' : ` title="${ p.min }..${ p.max }"`;
   if (p.type === 'text')
@@ -47,7 +63,7 @@ export function formHtml(cat, scene) {
     on[scene.transition_out.effect] = scene.transition_out.params || {};
   const groups = cat.categories.map(c => `<fieldset><legend>${ esc(c.title_fa) }</legend>` + cat.effects.filter(e => e.category === c.id).map(e => {
     const vals = on[e.id], inner = Object.entries(e.params).map(([n, p]) => paramHtml(e.id, n, p, vals && n in vals ? vals[n] : p.default)).join('');
-    return `<div class="fxrow"><label><input type="checkbox" data-eff="${ e.id }" data-kind="${ e.category === 'transition' ? 'tr' : 'fx' }"${ vals ? ' checked' : '' }> ${ esc(e.title_fa) } <span class="badge ${ e.type }">${ BADGE[e.type] }</span></label><div class="fxpar"${ vals ? '' : ' hidden' }>${ inner }</div></div>`;
+    return `<div class="fxrow"><label><input type="checkbox" data-eff="${ e.id }" data-kind="${ e.category === 'transition' ? 'tr' : 'fx' }"${ vals ? ' checked' : '' }> ${ esc(e.title_fa) } <span class="badge ${ e.type }">${ BADGE[e.type] }</span></label><div class="fxpar"${ vals ? '' : ' hidden' }>${ inner }${ isNumP(e.params.x) && isNumP(e.params.y) ? `<button type="button" class="quiet" data-testid="fx-pick-${ e.id }" data-help="fxpick" style="min-height:40px">${ ic('target') } انتخاب جا روی تصویر</button>` : '' }</div></div>`;
   }).join('') + '</fieldset>').join('');
   const styles = `<label class="fld">سبک پروژه<select data-testid="fx-style"><option value="">—</option>${ cat.styles.map(s => `<option value="${ esc(s.id) }">${ esc(s.title_fa) }</option>`).join('') }</select></label>`;
   const hold = `<label class="fld" data-help="fxhold">مکث بعد از آخرین متن (ثانیه) <small class="muted" dir="ltr">0..8 / auto</small><input type="text" data-testid="fx-hold" inputmode="decimal" value="${ esc(scene.hold_s === 'auto' ? 'auto' : scene.hold_s || 0) }"></label>`;
@@ -102,6 +118,7 @@ export function readForm(host, cat, old) {
   return bad ? { error: bad } : { scene: { ...old, hold_s: hold, effects, transition_out: tr } };
 }
 export function mountForm(host, shot, d, cat, msg, onSaved) {
+  endPick();
   host.innerHTML = formHtml(cat, d.scene);
   const q = s => host.querySelector(`[data-testid="${ s }"]`);
   q('fx-style').value = d.style || '';
@@ -111,6 +128,45 @@ export function mountForm(host, shot, d, cat, msg, onSaved) {
     } catch (e) {
       msg(String(e.message || e));
     }
+  };
+  host.onclick = ev => {
+    const b = ev.target.closest('[data-testid^="fx-pick-"]'), c = curImg();
+    if (!b || !c)
+      return;
+    const id = b.dataset.testid.slice(8), f = c.f;
+    endPick(false);
+    f.classList.add('fxpicking');
+    f.style.cursor = 'crosshair';
+    const onKey = e => { if (e.key === 'Escape') endPick(false); };
+    const onPick = e => {
+      const r = pickXY(e.clientX, e.clientY, f.getBoundingClientRect());
+      e.preventDefault();
+      e.stopPropagation();
+      for (const n of ['x', 'y']) {
+        const inp = host.querySelector(`[data-p="${ id }.${ n }"]`);
+        if (inp) {
+          inp.value = r[n];
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      f.querySelectorAll('.fxdot').forEach(x => x.remove());
+      const dot = document.createElement('span');
+      dot.className = 'fxdot';
+      dot.style.cssText = `position:absolute;left:${ r.x * 100 }%;top:${ r.y * 100 }%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);pointer-events:none`;
+      if (getComputedStyle(f).position === 'static')
+        f.style.position = 'relative';
+      f.appendChild(dot);
+      endPick(false);
+    };
+    f.addEventListener('click', onPick, true);
+    document.addEventListener('keydown', onKey);
+    stopPick = () => {
+      f.removeEventListener('click', onPick, true);
+      document.removeEventListener('keydown', onKey);
+      f.classList.remove('fxpicking');
+      f.style.cursor = '';
+    };
   };
   host.onchange = ev => {
     const cb = ev.target.closest('[data-eff]');
