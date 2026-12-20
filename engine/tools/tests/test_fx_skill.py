@@ -62,6 +62,28 @@ class SkillTests(unittest.TestCase):
         self.assertIn("catalog", text)
         self.assertIsNotNone(re.search(r"transition_out", text))
 
+    def test_kit_map_listed(self):
+        files = {l.strip() for l in read(KIT, "ENGINE.txt").splitlines() if l.strip() and not l.startswith("#")}
+        self.assertIn("engine/skills/kit-map.md", files)
+
+    def test_kit_map_paths_exist(self):
+        text = read(ENGINE, "skills", "kit-map.md")
+        for p in re.findall(r"`(engine/[^`]*)`", text):
+            if "*" in p:  # a glob like engine/skills/ai/*.md: its folder must exist
+                p = os.path.dirname(p)
+            self.assertTrue(os.path.exists(os.path.join(KIT, *p.strip("/").split("/"))), p)
+
+    def test_kit_map_covers_catalog(self):
+        text = read(ENGINE, "skills", "kit-map.md")
+        rows = [l for l in text.splitlines() if l.startswith("| **")]
+        self.assertEqual(len(rows), 3)
+        seen = {}
+        for r in rows:
+            for eid in re.findall(r"`([a-z_]+)`", r.split("|")[2]):
+                seen[eid] = seen.get(eid, 0) + 1
+        for eid in catalog.by_id():
+            self.assertEqual(seen.get(eid, 0), 1, "افکت %s باید دقیقاً در یک دستهٔ kit-map باشد" % eid)
+
 
 if __name__ == "__main__":
     unittest.main()

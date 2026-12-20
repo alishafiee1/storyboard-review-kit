@@ -1,5 +1,7 @@
 # Job: fx (effects for one shot)
 
+Map of the kit and the three effect categories: `engine/skills/kit-map.md`.
+
 You write the effects of ONE shot as JSON. You are given the shot's Persian edit request (`fx_request`, the user's own words from the `fx:` line of story.txt), the project style (may be null) and the effect catalog.
 
 Output: ONLY one JSON object, no text around it, no code fence:
