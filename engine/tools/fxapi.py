@@ -117,6 +117,19 @@ def fx_style(d):
     return dict(ok=True, style=sc.set_style(project.root(), style, set(catalog.styles())))
 
 
+@route("/api/fx/apply_scene")
+def fx_apply_scene(d):
+    d = d or {}
+    scene_id = d.get("scene_id")
+    if not scene_id:
+        shot, info = _shot(d)
+        scene_id = info["scene"]
+    style = d.get("style")
+    if style is not None and not isinstance(style, str):
+        raise sc.SceneError("style", "must be text")
+    return dict(ok=True, **project.apply_scene_defaults(scene_id, style=style, cat=catalog.by_id()))
+
+
 def _read(*parts):
     with open(os.path.join(ENGINE_DIR, *parts), encoding="utf-8") as f:
         return f.read()

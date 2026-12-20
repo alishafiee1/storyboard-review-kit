@@ -72,6 +72,42 @@ def scene_for(shot, fx_text="", cat=None, project_root=None):
     return sc.empty_scene(shot, fx_text), "empty"
 
 
+def apply_scene_defaults(scene_id, style=None, project_root=None, cat=None):
+    """Write scene.json for the shots of a scene that have none, from the style defaults. Shots that already have one are never touched."""
+    import story
+    from . import catalog
+    r = project_root or root()
+    cat = cat or catalog.by_id()
+    path = os.path.join(r, "scenario", "story.txt")
+    found = None
+    if os.path.isfile(path):
+        for s in story.story_scenes(kitcore.read_lines(path)):
+            if s["id"] == scene_id:
+                found = s
+                break
+    if found is None:
+        raise ValueError("صحنه %s در سناریو پیدا نشد / scene %s is not in the story" % (scene_id, scene_id))
+    scene_fx = found.get("fx", "")
+    shots = [(im["id"], im.get("fx", "")) for b in found["blocks"] for im in b["images"]]
+    style_id = style if style is not None else sc.get_style(r)
+    st = catalog.styles().get(style_id) if style_id else None
+    if not st:
+        raise sc.SceneError("style", "سبک انتخاب نشده یا ناشناخته است / no such style")
+    filled, skipped = [], []
+    for shot, im_fx in shots:
+        if sc.load(r, shot) is not None:
+            skipped.append(shot)
+            continue
+        s = sc.empty_scene(shot, im_fx or scene_fx)
+        s["style"] = style_id
+        s["effects"] = [dict(id="e%d" % (i + 1), effect=d["effect"], type=cat[d["effect"]]["type"], params=dict(d.get("params") or {}), start=0.0, end=None) for i, d in enumerate(st["defaults"])]
+        if st.get("transition_default"):
+            s["transition_out"] = {"effect": st["transition_default"], "dur": 0.6}
+        sc.save(r, s, cat)
+        filled.append(shot)
+    return {"scene": scene_id, "style": style_id, "filled": filled, "skipped": skipped}
+
+
 def input_of(entry):
     """('video', path) when the shot has a clip, else ('image', path); None when it has neither."""
     if entry.get("video"):

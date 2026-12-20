@@ -190,6 +190,27 @@ class SceneTests(unittest.TestCase):
                 S.load(root, "IMG001")
             self.assertEqual(cm.exception.field, "file")
 
+    def test_apply_scene_fills_empty(self):
+        from fx import project
+        with K.project() as root:
+            res = [project.apply_scene_defaults(s, style="calm_documentary") for s in ("scene-01", "scene-02")]
+            self.assertEqual(res[0]["filled"] + res[1]["filled"], ["IMG001", "IMG002", "IMG003"])
+            st = catalog.styles()["calm_documentary"]
+            for shot in K.SHOTS:
+                s = S.load(root, shot)
+                self.assertEqual([e["effect"] for e in s["effects"]], [d["effect"] for d in st["defaults"]])
+                self.assertEqual(s["style"], "calm_documentary")
+                self.assertEqual(s["transition_out"]["effect"], st["transition_default"])
+
+    def test_apply_scene_keeps_manual(self):
+        from fx import project
+        with K.project() as root:
+            path = S.save(root, make(), CAT)
+            before = open(path, "rb").read()
+            r = project.apply_scene_defaults("scene-01", style="calm_documentary")
+            self.assertEqual((r["filled"], r["skipped"]), (["IMG002"], ["IMG001"]))
+            self.assertEqual(open(path, "rb").read(), before)
+
 
 if __name__ == "__main__":
     unittest.main()

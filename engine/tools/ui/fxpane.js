@@ -24,7 +24,8 @@ export async function buildFx() {
 <div data-testid="fx-notes"></div><div data-testid="fx-form"></div>
 <label class="fld">نمای قبل و بعد (handles)<input type="number" min="0" max="5" value="2" data-testid="fx-handles"></label>
 <div class="row"><button type="button" class="quiet" data-testid="fx-compile" data-help="fxcompile" style="min-height:40px">ساخت پیش‌نمایش این نما</button>
-<button type="button" class="quiet" data-testid="fx-play" title="پخش پیش‌نمایش یا ویدیوی این نما" style="min-height:40px" hidden>پخش</button></div>
+<button type="button" class="quiet" data-testid="fx-play" title="پخش پیش‌نمایش یا ویدیوی این نما" style="min-height:40px" hidden>پخش</button>
+<button type="button" class="quiet" data-testid="fx-apply-scene" data-help="fxapplyscene" style="min-height:40px">اعمال سبک روی همهٔ نماهای این صحنه</button></div>
 <p class="muted" data-testid="fx-msg" aria-live="polite"></p>
 <video data-testid="fx-player" controls playsinline hidden style="max-width:100%"></video>`;
   const q = s => P.querySelector(`[data-testid="${ s }"]`), msg = t => q('fx-msg').textContent = t;
@@ -65,6 +66,16 @@ export async function buildFx() {
     msg(String(e.message || e));
   }
   sync();
+  q('fx-apply-scene').onclick = async () => {
+    try {
+      const r = await api('/api/fx/apply_scene', { shot });
+      msg(`${ r.filled.length } نما پر شد، ${ r.skipped.length } نما از قبل داشت و دست نخورد`);
+      if (r.filled.includes(shot))
+        buildFx();
+    } catch (e) {
+      msg(String(e.message || e));
+    }
+  };
   q('fx-play').onclick = () => {
     const v = q('fx-player'), s = SRC(d);
     if (!s)

@@ -301,6 +301,12 @@ class ApiTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fxapi.fx_convert({"shot": "IMG003"})  # nothing to convert
 
+    def test_apply_scene_api(self):
+        with K.project() as root:
+            S.save(root, good_scene(), catalog.by_id())  # IMG002 is manual
+            r = fxapi.fx_apply_scene({"shot": "IMG001", "style": "calm_documentary"})
+            self.assertEqual((r["ok"], r["filled"], r["skipped"]), (True, ["IMG001"], ["IMG002"]))
+
     def test_damaged_scene_file_shows_problem_not_a_crash(self):
         with K.project() as root:
             p = S.scene_path(root, "IMG002")
