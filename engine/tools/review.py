@@ -24,9 +24,12 @@ if HERE not in sys.path:
 from kitcore import BOOK_RULES, IMG_EXT, ROOT as KIT_ROOT, VID_EXT, read_lines, write_lines  # noqa: E402
 from story import parse_prompts, parse_scene, scene_ranges  # noqa: E402
 from edits import patch_image  # noqa: E402
+from flowname import config  # noqa: E402
+import styles  # noqa: E402
 
 GITDIR = ".kit/review.git"
 MEDIA = ".kit/review-media.json"
+STYLE_USED = ".kit/style-used.json"
 SNAP = ".kit/review-snapshot"
 TEXT_EXT = (".txt", ".md", ".json")
 MEDIA_DIRS = ("images", "videos")
@@ -237,7 +240,7 @@ def build_model(texts):
                     s = shot(im["id"], sid)
                     f = s["fields"]
                     f.update({"status": im["status"], "note": im["note"], "note-done": im["note_done"], "title": im["title"], "image-stale": str(im["stale"]),
-                              "fx": im["fx"], "pick": im["pick"], "off": str(im["off"])})
+                              "fx": im["fx"], "pick": im["pick"], "off": str(im["off"]), "style": im["style"]})
                     if im["note"]:
                         s["open"].append("note: " + im["note"])
                     if im["status"] == "redo":
@@ -304,6 +307,68 @@ def diff_media(old, new):
     return out
 
 
+# ---------- style flags ----------
+def style_hash(text):
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def load_style_used(root):
+    try:
+        with open(_p(root, STYLE_USED), encoding="utf-8") as fh:
+            return json.load(fh).get("pictures", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def save_style_used(root, pics):
+    os.makedirs(_p(root, ".kit"), exist_ok=True)
+    tmp = _p(root, STYLE_USED) + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(dict(version=1, pictures=pics), fh, ensure_ascii=False, indent=1, sort_keys=True)
+    os.replace(tmp, _p(root, STYLE_USED))
+
+
+def style_flags(root, pics, media):
+    """({id: {level, why}}, new record) for every picture of the story. `pics` = {id: dict(style=<name from story.txt>, stale=bool)}.
+    The record {id: {style, hash, image}} keeps the hash of the style text (name = the picture's own style, else style_default) as of the moment the
+    picture file was first seen or changed (= built), so a later edit of the style file shows.
+    red = no picture file, or image-stale.  yellow = the style text changed after the picture was built."""
+    used, new_used, flags = load_style_used(root), {}, {}
+    imgs = {}
+    for rel, m in media.items():
+        if rel.startswith("images/") and rel.lower().endswith(tuple(IMG_EXT)):
+            imgs.setdefault(media_shot(rel), []).append("%s:%s" % (m["size"], m["mtime"]))
+    default = str(config(root).get("style_default") or "")
+    for i, p in pics.items():
+        name = p.get("style") or default
+        text = styles.resolve(name, root)[0]
+        h = style_hash(text) if text else ""
+        image = ",".join(sorted(imgs.get(i, [])))
+        prev = used.get(i)
+        rec = prev if prev and prev.get("image") == image and prev.get("style") == name else dict(style=name, hash=h, image=image)
+        new_used[i] = rec
+        if not image:
+            flags[i] = dict(level="red", why="no picture file")
+        elif p.get("stale"):
+            flags[i] = dict(level="red", why="image-stale")
+        elif text and rec["hash"] and rec["hash"] != h:
+            flags[i] = dict(level="yellow", why="style text changed since the picture was built (%s)" % name)
+    return flags, new_used
+
+
+def story_style_flags(root, pics):
+    """style_flags for the pictures on disk, and the record saved (the stamp is written here, when a picture shows up)."""
+    media = {}
+    for d, dirs, files in os.walk(_p(root, "images")):  # size + mtime only: the page must not read every picture
+        dirs[:] = [x for x in dirs if not x.startswith(".")]
+        for f in files:
+            st = os.stat(os.path.join(d, f))
+            media[os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")] = dict(size=st.st_size, mtime=st.st_mtime_ns)
+    flags, used = style_flags(root, pics, media)
+    save_style_used(root, used)
+    return flags
+
+
 # ---------- the three commands ----------
 def status(root):
     be = backend_of(root)
@@ -315,9 +380,13 @@ def status(root):
     changes = diff_models(old, new)
     media = [] if created else diff_media(load_manifest(root), scan_media(root, load_manifest(root)))
     shots = {}
+    flags = story_style_flags(root, {i: dict(style=s["fields"]["style"], stale=s["fields"]["image-stale"] == "True")
+                                     for i, s in new.items() if "image-stale" in s["fields"]})
     for i, s in new.items():
         if s["open"]:
             shots.setdefault(i, dict(scene=s["scene"], changes=[], media=[], open=[]))["open"] = s["open"]
+    for i, fl in flags.items():
+        shots.setdefault(i, dict(scene=(new.get(i) or {}).get("scene", ""), changes=[], media=[], open=[]))["style_flag"] = fl
     for i, ch in changes.items():
         shots.setdefault(i, dict(scene=(new.get(i) or old.get(i))["scene"], changes=[], media=[], open=[]))["changes"] = ch
     for rel, how in media:
@@ -325,7 +394,8 @@ def status(root):
         shots.setdefault(i, dict(scene=(new.get(i) or {}).get("scene", ""), changes=[], media=[], open=[]))["media"].append(dict(path=rel, change=how))
     return dict(backend=be, created=created, shots=shots,
                 summary=dict(shots=len(shots), changes=sum(len(v["changes"]) for v in shots.values()), media=len(media),
-                             open=sum(len(v["open"]) for v in shots.values()), open_shots=sum(1 for v in shots.values() if v["open"])))
+                             open=sum(len(v["open"]) for v in shots.values()), open_shots=sum(1 for v in shots.values() if v["open"]),
+                             style_red=sum(1 for f in flags.values() if f["level"] == "red"), style_yellow=sum(1 for f in flags.values() if f["level"] == "yellow")))
 
 
 def _natural(s):
@@ -370,8 +440,13 @@ def render(res):
             lines.append("  مدیا / media %s: %s" % (m["change"], m["path"]))
         for o in s["open"]:
             lines.append("  باز / open: " + _clip(o, 90))
+        fl = s.get("style_flag")
+        if fl:
+            lines.append("  %s سبک / style %s: %s" % ("🔴" if fl["level"] == "red" else "🟡", fl["level"], fl["why"]))
     sm = res["summary"]
     lines += ["", "جمع / total: %d shots · %d changes · %d media · %d open (listed above: %d lines, in %d shots)" % (sm["shots"], sm["changes"], sm["media"], sm["open"], sum(len(x["open"]) for x in res["shots"].values()), sm["open_shots"])]
+    if sm.get("style_red") or sm.get("style_yellow"):
+        lines.append("سبک / style: %d red · %d yellow" % (sm["style_red"], sm["style_yellow"]))
     if not res["shots"]:
         lines.insert(1, "هیچ تغییر و مورد بازی نیست. / nothing changed, nothing open.")
     return "\n".join(lines)

@@ -46,7 +46,7 @@ def extract_prompt_body(text: str) -> str:
     return "\n".join(cleaned_lines).strip()
 
 
-def segment_prompt(raw_prompt: str, refs: list = None) -> list:
+def segment_prompt(raw_prompt: str, refs: list = None, style: str = "") -> list:
     """Segment a prompt into sequential text chunks and reference attachment points.
 
     Returns a list of dicts:
@@ -56,8 +56,14 @@ def segment_prompt(raw_prompt: str, refs: list = None) -> list:
     References in `refs` that do not appear in the prompt body text are attached
     at the start. References appearing inline (or bracketed/at-prefixed) split the
     prompt body so that the runner can type text, attach the reference by name,
-    and continue typing.
+    and continue typing. A non-empty `style` (the style text of styles.prefix_for) is typed first.
     """
+    segs = _segment_body(raw_prompt, refs)
+    style = (style or "").strip()
+    return ([{"type": "text", "value": style + " "}] if style and segs else []) + segs
+
+
+def _segment_body(raw_prompt: str, refs: list = None) -> list:
     body = extract_prompt_body(raw_prompt)
     if not body and not refs:
         return []
@@ -280,7 +286,7 @@ def submit_single_prompt(page, item: dict, selectors: dict, timeout_s: float = 1
     """
     raw_prompt = item.get("raw_prompt", "")
     refs = item.get("refs", [])
-    segments = segment_prompt(raw_prompt, refs)
+    segments = segment_prompt(raw_prompt, refs, item.get("style", ""))
 
     prompt_box_sel = selectors.get("prompt_box", "div[role=\"textbox\"][aria-label=\"What do you want to create?\"]")
     submit_btn_sel = selectors.get("submit_button", "button[aria-label=\"Start generation\"]")
