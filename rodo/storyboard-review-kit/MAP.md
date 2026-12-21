@@ -45,6 +45,10 @@
 - [032-self-update-tags](cycles/032-self-update-tags/card.rodo.md) — به‌روزرسانی از پنل و نسخه از برچسب گیت
 - [033-hands-on-polish](cycles/033-hands-on-polish/card.rodo.md) — بازبینی دستی و صیقل امکانات تازه
 - [034-premiere-fx-p1](cycles/034-premiere-fx-p1/card.rodo.md) — افکت‌های هر نما، پیش‌نمایش و خروجی پریمیر با افکت
+- [035-ai-suggest-image](cycles/035-ai-suggest-image/card.rodo.md) — کارت ۱۴: دیدن تصویر نما موقع پیشنهاد افکت
+- [036-click-fx-position](cycles/036-click-fx-position/card.rodo.md) — کارت ۱۵: جای افکت با کلیک روی تصویر
+- [037-scene-fx-defaults](cycles/037-scene-fx-defaults/card.rodo.md) — کارت ۱۶: پیش‌فرض سبک ادیت و fx صحنه
+- [047-srt-ticks](cycles/047-srt-ticks/card.rodo.md) — کارت ۲۶: تیک جدای fa.srt و en.srt
 
 ## لغوشده
 

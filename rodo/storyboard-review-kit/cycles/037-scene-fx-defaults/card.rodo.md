@@ -1,7 +1,7 @@
 ---
 schemaVersion: 2
 title: "کارت ۱۶: اعمال پیش‌فرض سبک ادیت و خط fx صحنه روی همهٔ نماها"
-status: todo
+status: done
 priority: medium
 workflow: standard
 members: []
