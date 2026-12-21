@@ -2,9 +2,9 @@
   "schemaVersion": 2,
   "projectSlug": "storyboard-review-kit",
   "name": "Storyboard Review Kit",
-  "serverUrl": null,
-  "boardId": null,
-  "repoFingerprint": null,
+  "serverUrl": "https://nykya.com",
+  "boardId": "cmxwusxsz00e7qq01rjwtkbl6",
+  "repoFingerprint": "sha256:3e55ff0122f9c7376d1fcf2370f472705ddd4835a95f91754fb632ecd7d7c5f5",
   "language": { "simple": "fa", "technical": "en" },
   "testCommand": "python -m unittest discover -s engine/tools/tests -p 'test_*.py'",
   "stepsDirs": []

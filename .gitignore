@@ -9,3 +9,5 @@ graphify-out/
 rodo/*/.rodo/
 rodo/*/inbox/
 .cards/
+
+rodo/**/*.rodo.md
