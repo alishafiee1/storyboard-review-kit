@@ -6,11 +6,39 @@
   "title_en": "Cinematic storyteller documentary edit",
   "rules": "recipe_b.md",
   "defaults": [
-    {"effect": "color_grade", "params": {"warmth": 0.25, "contrast": 1.15, "saturation": 1.0}},
-    {"effect": "vignette", "params": {"strength": 0.5}},
-    {"effect": "film_grain", "params": {"strength": 0.25}},
-    {"effect": "kenburns", "params": {"zoom_from": 1.0, "zoom_to": 1.08, "ease": "smooth"}}
+    {
+      "effect": "color_grade",
+      "params": {
+        "warmth": 0.25,
+        "contrast": 1.15,
+        "saturation": 1.0
+      }
+    },
+    {
+      "effect": "vignette",
+      "params": {
+        "strength": 0.5
+      }
+    },
+    {
+      "effect": "film_grain",
+      "params": {
+        "strength": 0.25
+      }
+    },
+    {
+      "effect": "kenburns",
+      "params": {
+        "zoom_from": 1.0,
+        "zoom_to": 1.08,
+        "ease": "smooth"
+      }
+    }
   ],
   "transition_default": "wipe",
-  "avoid": ["fog", "bubbles_up"]
+  "avoid": [
+    "fog",
+    "bubbles_up"
+  ],
+  "sample": "samples/recipe_b.mp4"
 }

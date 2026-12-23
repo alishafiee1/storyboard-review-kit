@@ -6,10 +6,40 @@
   "title_en": "Brand-agency kinetic promo",
   "rules": "recipe_d.md",
   "defaults": [
-    {"effect": "color_grade", "params": {"contrast": 1.2, "saturation": 1.0}},
-    {"effect": "film_grain", "params": {"strength": 0.05}},
-    {"effect": "glow_pulse", "params": {"x": 0.5, "y": 1.0, "r": 0.4, "alpha": 0.6, "red": 255, "green": 106, "blue": 26, "opacity": 0.7}}
+    {
+      "effect": "color_grade",
+      "params": {
+        "contrast": 1.2,
+        "saturation": 1.0
+      }
+    },
+    {
+      "effect": "film_grain",
+      "params": {
+        "strength": 0.05
+      }
+    },
+    {
+      "effect": "glow_pulse",
+      "params": {
+        "x": 0.5,
+        "y": 1.0,
+        "r": 0.4,
+        "alpha": 0.6,
+        "red": 255,
+        "green": 106,
+        "blue": 26,
+        "opacity": 0.7
+      }
+    }
   ],
   "transition_default": "wipe",
-  "avoid": ["leaves_fall", "dust", "fog", "smoke", "papers_fly"]
+  "avoid": [
+    "leaves_fall",
+    "dust",
+    "fog",
+    "smoke",
+    "papers_fly"
+  ],
+  "sample": "samples/recipe_d.mp4"
 }
