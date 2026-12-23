@@ -211,6 +211,24 @@ def fx_compile(d):
     return dict(ok=True, state="running", handles=handles)
 
 
+@route("/api/shot/play")
+def shot_play(d):
+    """Play one shot with sound: {"shot": "IMG001"} -> the cached mp4 at once, else a background job (poll with the same call or /api/fx/status)."""
+    import render
+    shot, _info = _shot(d)
+    root = project.root()
+    j = jobs.FXJOBS.get(shot + ":play")
+    if j and j["state"] == "running":
+        return dict(ok=True, state="running", done=j["done"], total=j["total"])
+    if j and j["state"] == "done" and j["result"] and cache.lookup(root, j["result"]["key"], "shot-play.mp4"):
+        return dict(ok=True, state="done", url=_file_url(j["result"]["file"]))
+    if j and j["state"] == "failed":
+        jobs.FXJOBS.pop(shot + ":play", None)
+        return dict(ok=False, state="failed", error=j["error"])
+    jobs.start_fx_job(shot + ":play", lambda progress: render.render_shot_play(shot, "fa", root))
+    return dict(ok=True, state="running", done=0, total=0)
+
+
 @route("/api/fx/status")
 def fx_status(d):
     shot, _info = _shot(d)

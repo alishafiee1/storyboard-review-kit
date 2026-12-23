@@ -25,6 +25,7 @@ export async function buildFx() {
 <label class="fld">نمای قبل و بعد (handles)<input type="number" min="0" max="5" value="2" data-testid="fx-handles"></label>
 <div class="row"><button type="button" class="quiet" data-testid="fx-compile" data-help="fxcompile" style="min-height:40px">ساخت پیش‌نمایش این نما</button>
 <button type="button" class="quiet" data-testid="fx-play" title="پخش پیش‌نمایش یا ویدیوی این نما" style="min-height:40px" hidden>پخش</button>
+<button type="button" class="quiet" data-testid="fx-play-audio" data-help="fxplayaudio" style="min-height:40px">پخش با صدا</button>
 <button type="button" class="quiet" data-testid="fx-apply-scene" data-help="fxapplyscene" style="min-height:40px">اعمال سبک روی همهٔ نماهای این صحنه</button>
 <button type="button" class="quiet" data-testid="fx-pick-style" data-help="fxpickstyle" style="min-height:40px">انتخاب سبک ادیت</button></div>
 <p class="muted" data-testid="fx-style-cur"></p>
@@ -88,6 +89,27 @@ export async function buildFx() {
     v.src = s;
     v.hidden = false;
     v.play().catch(() => {});
+  };
+  q('fx-play-audio').onclick = async () => {
+    msg('در حال ساخت نمای صدادار…');
+    try {
+      for (let i = 0; i < 1200; i++) {
+        const s = await api('/api/shot/play', { shot });
+        if (s.state === 'running') {
+          await new Promise(r => setTimeout(r, 500));
+          continue;
+        }
+        if (s.state === 'failed')
+          return msg(s.error || 'ساخت ناموفق بود');
+        const v = q('fx-player');
+        v.src = s.url;
+        v.hidden = false;
+        msg('');
+        return v.play().catch(() => {});
+      }
+    } catch (e) {
+      msg(String(e.message || e));
+    }
   };
   q('fx-compile').onclick = async () => {
     msg('در حال ساخت…');

@@ -190,6 +190,68 @@ def render(lang="fa", preview=True, shots=None, scenes=None, fps=25, out=None, a
     return dict(out=out, seconds=total, rendered=rendered, cached=cached, unmapped=pl["unmapped"], missing=pl["missing"], plan=pl, config_present=present)
 
 
+def shot_play_plan(tl, shot, root, fps=25):
+    """(start_s, end_s, music_offset_s) of one shot in the whole film: it starts half a transition before the cut into it. music_offset_s = that moment in the full film (the music is NOT restarted at 0)."""
+    sh = prepare(tl, fps, catalog.by_id(), root)
+    i = next((k for k, s in enumerate(sh) if s["e"]["id"] == shot), None)
+    if i is None:
+        raise FxError("هیچ نمایی با این نام نیست / no such shot or scene")
+    st = float(tl[i]["start"])
+    d = sh[i - 1]["tr"][1] / fps if i and sh[i - 1]["tr"] else 0.0
+    start = max(0.0, st - d / 2) if d else st
+    return start, st + float(tl[i]["dur"]), start
+
+
+def render_shot_play(shot, lang="fa", root=None, fps=25):
+    """One shot WITH sound (voice, music at its true film time, sfx, picture effects) from the cut into it to its end, cached in .kit/fx-cache/<key>/shot-play.mp4. -> dict(path, key, file, cached)."""
+    root = root or project.root()
+    ffmpeg = media.need_ffmpeg()
+    q = QUALITY["preview"]
+    tl = tag_scenes(project.timeline(lang, root))
+    start, end, music_off = shot_play_plan(tl, shot, root, fps)
+    i = [e["id"] for e in tl].index(shot)
+    sh = prepare(tl, fps, catalog.by_id(), root)
+    total = (sh[-1]["sf"] + sh[-1]["L"]) / fps
+    cfg, _present = audioplan.load_config(root)
+    pl = audioplan.plan(tl, cfg, root, {s["e"]["id"]: (s["tr"][0], s["tr"][1] / fps) for s in sh if s["tr"]}, total)
+
+    def sha(p):
+        return cache.file_sha256(p) if p and os.path.isfile(p) else None
+    files = {x["path"]: sha(x["path"]) for k in ("voices", "music", "sfx") for x in pl[k]}
+    near = [sh[k] for k in (i - 1, i) if k >= 0]
+    key = cache.make_key(dict(v=cache.FX_VERSION, what="shot-play", shot=shot, scenes=[sc.canonical_hash(s["scene"]) for s in near], inputs=[sha(s["path"]) for s in near], range=[start, end, music_off],
+                              plan=json.dumps(pl, sort_keys=True, default=str), files=files, cfg=json.dumps(cfg, sort_keys=True, default=str), fps=fps))
+    name = "shot-play.mp4"
+    path = os.path.join(cache.entry_dir(root, key), name)
+    if cache.lookup(root, key, name):
+        return dict(path=path, key=key, file=cache.rel_path(key, name), cached=True)
+    tmp = os.path.join(root, TMP_REL)
+    os.makedirs(tmp, exist_ok=True)
+    first = tl[i - 1]["id"] if i else shot
+    vid = os.path.join(tmp, "shotplay_video_%s.mp4" % key[:16])
+    aud = os.path.join(tmp, "shotplay_audio_%s.m4a" % key[:16])
+    render(lang, True, shots=[first, shot], fps=fps, out=vid, audio=False, root=root, log=lambda *_: None)
+    inputs, graph, label = audioplan.mix_graph(pl, cfg, {x["path"]: 2.0 for x in pl["sfx"]} | {m["path"]: 1e9 for m in pl["music"]})
+    script = os.path.join(tmp, "shotplay_graph_%s.txt" % key[:16])
+    with open(script, "w", encoding="utf-8", newline="\n") as f:
+        f.write(graph)
+    cmd = [ffmpeg, "-y", "-loglevel", "error"]
+    for p in inputs:
+        cmd += ["-i", p]
+    run(cmd + ["-/filter_complex", script, "-map", label, "-c:a", "aac", "-b:a", "192k", "-t", "%.3f" % total, aud], "shot-play mix")
+
+    def make(out):
+        run([ffmpeg, "-y", "-loglevel", "error", "-ss", "%.3f" % (start - tl[i - 1]["start"] if i else 0.0), "-i", vid, "-ss", "%.3f" % start, "-i", aud, "-t", "%.3f" % (end - start),
+             "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", q["preset"], "-crf", str(q["crf"]), "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", out], "shot-play cut")
+    try:
+        media._cached(root, key, name, make)
+    finally:
+        for f in (vid, aud, script):
+            if os.path.exists(f):
+                os.remove(f)
+    return dict(path=path, key=key, file=cache.rel_path(key, name), cached=False)
+
+
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
