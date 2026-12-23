@@ -57,24 +57,25 @@ function paramHtml(eid, name, p, val) {
     return `<label class="fld"><input type="checkbox" data-p="${ eid }.${ name }"${ val ? ' checked' : '' }> ${ lab }</label>`;
   return `<label class="fld">${ lab } <small class="muted" dir="ltr">${ p.min }..${ p.max }</small><input type="number" data-p="${ eid }.${ name }" min="${ p.min }" max="${ p.max }" step="${ p.type === 'int' ? 1 : 'any' }" value="${ val }"${ tip }></label>`;
 }
-export function formHtml(cat, scene) {
+export function formHtml(cat, scene, cutIn) {
   const on = Object.fromEntries((scene.effects || []).map(e => [e.effect, e.params || {}]));
-  if (scene.transition_in)
-    on[scene.transition_in.effect] = scene.transition_in.params || {};
+  const tin = cutIn !== undefined ? cutIn : (scene.transition_in && scene.transition_in !== 'none' ? scene.transition_in : null);
+  if (tin)
+    on[tin.effect] = tin.params || {};
   const groups = cat.categories.map(c => `<fieldset><legend>${ esc(c.title_fa) }</legend>` + cat.effects.filter(e => e.category === c.id).map(e => {
     const vals = on[e.id], inner = Object.entries(e.params).map(([n, p]) => paramHtml(e.id, n, p, vals && n in vals ? vals[n] : p.default)).join('');
     return `<div class="fxrow"><label><input type="checkbox" data-eff="${ e.id }" data-kind="${ e.category === 'transition' ? 'tr' : 'fx' }"${ vals ? ' checked' : '' }> ${ esc(e.title_fa) } <span class="badge ${ e.type }">${ BADGE[e.type] }</span></label><div class="fxpar"${ vals ? '' : ' hidden' }>${ inner }${ isNumP(e.params.x) && isNumP(e.params.y) ? `<button type="button" class="quiet" data-testid="fx-pick-${ e.id }" data-help="fxpick" style="min-height:40px">${ ic('target') } انتخاب جا روی تصویر</button>` : '' }</div></div>`;
   }).join('') + '</fieldset>').join('');
   const styles = `<label class="fld">سبک پروژه<select data-testid="fx-style"><option value="">—</option>${ cat.styles.map(s => `<option value="${ esc(s.id) }">${ esc(s.title_fa) }</option>`).join('') }</select></label>`;
   const hold = `<label class="fld" data-help="fxhold">مکث بعد از آخرین متن (ثانیه) <small class="muted" dir="ltr">0..8 / auto</small><input type="text" data-testid="fx-hold" inputmode="decimal" value="${ esc(scene.hold_s === 'auto' ? 'auto' : scene.hold_s || 0) }"></label>`;
-  const trDur = `<label class="fld" data-testid="fx-tr-in" data-help="fxtrin">ترنزیشن شروع این نما: مدت (ثانیه) <small class="muted" dir="ltr">0.1..3</small><input type="number" data-testid="fx-tr-in-dur" min="0.1" max="3" step="any" value="${ scene.transition_in ? scene.transition_in.dur : 0.8 }"></label>`;
+  const trDur = `<label class="fld" data-testid="fx-tr-in" data-help="fxtrin">ترنزیشن شروع این نما: مدت (ثانیه) <small class="muted" dir="ltr">0.1..3</small><input type="number" data-testid="fx-tr-in-dur" min="0.1" max="3" step="any" value="${ tin ? tin.dur : 0.8 }"></label>`;
   return `${ styles }${ hold }${ trDur }<div data-testid="fx-list">${ groups }</div>
-<p class="muted" data-testid="fx-empty"${ (scene.effects || []).length || scene.transition_in ? ' hidden' : '' }>هنوز افکتی برای این نما انتخاب نشده.</p>
+<p class="muted" data-testid="fx-empty"${ (scene.effects || []).length || tin ? ' hidden' : '' }>هنوز افکتی برای این نما انتخاب نشده.</p>
 <div class="row"><button type="button" class="quiet" data-testid="fx-save" data-help="fxsave" style="min-height:40px">ذخیره</button><button type="button" class="quiet" data-testid="fx-suggest" data-help="fxsuggest" style="min-height:40px">پیشنهاد هوش مصنوعی</button></div>`;
 }
 function trDur(host, old) {
   const i = host.querySelector('[data-testid="fx-tr-in-dur"]'), v = i ? Number(i.value) : NaN;
-  return v >= 0.1 && v <= 3 ? v : old.transition_in ? old.transition_in.dur : 0.8;
+  return v >= 0.1 && v <= 3 ? v : old.transition_in && old.transition_in.dur ? old.transition_in.dur : 0.8;
 }
 /* the form -> a scene (checked rows only); returns {scene} or {error} (a value outside its min/max is refused here, next to the input) */
 export function readForm(host, cat, old) {
@@ -120,11 +121,11 @@ export function readForm(host, cat, old) {
       bad = bad || 'مکث بعد از آخرین متن باید عددی بین ۰ و ۸ یا auto باشد';
     }
   }
-  return bad ? { error: bad } : { scene: { ...old, hold_s: hold, effects, transition_in: tr } };
+  return bad ? { error: bad } : { scene: { ...old, hold_s: hold, effects, transition_in: tr || 'none' } };
 }
 export function mountForm(host, shot, d, cat, msg, onSaved) {
   endPick();
-  host.innerHTML = formHtml(cat, d.scene);
+  host.innerHTML = formHtml(cat, d.scene, d.cut_in === undefined ? undefined : d.cut_in);
   const q = s => host.querySelector(`[data-testid="${ s }"]`);
   q('fx-style').value = d.style || '';
   q('fx-style').onchange = async () => {

@@ -77,7 +77,15 @@ def fx_get(d):
     except sc.SceneError as e:  # a damaged or hand-edited file: show the plain reason and an empty form (saving replaces the file)
         scene, source, problem = sc.empty_scene(shot, info["fx"]), "empty", str(e)
     video = project.video_for_shot(shot)
-    return dict(ok=True, shot=shot, request=info["fx"], scene=scene, source=source, legacy=source == "legacy", problem=problem, stale=sc.is_stale(scene, info["fx"]), style=sc.get_style(root),
+    ids = [s["id"] for s in project.story_shots()]
+    cut_in = None
+    if shot in ids and ids.index(shot) > 0:  # read only: the real cut into this shot (own transition_in, else the old transition_out of the shot before)
+        try:
+            prev, _src = project.scene_for(ids[ids.index(shot) - 1], "", cat)
+            cut_in = sc.cut_transition(prev, scene)
+        except sc.SceneError:
+            cut_in = None
+    return dict(ok=True, shot=shot, request=info["fx"], scene=scene, source=source, legacy=source == "legacy", problem=problem, cut_in=cut_in, stale=sc.is_stale(scene, info["fx"]), style=sc.get_style(root),
                 compile=_job_state(shot), output=_output(root, shot, sc.canonical_hash(scene)), video=os.path.relpath(video, root).replace("\\", "/") if video else None, libs=_libs())
 
 
