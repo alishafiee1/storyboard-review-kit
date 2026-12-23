@@ -213,7 +213,21 @@ class SceneTests(unittest.TestCase):
                 s = S.load(root, shot)
                 self.assertEqual([e["effect"] for e in s["effects"]], [d["effect"] for d in st["defaults"]])
                 self.assertEqual(s["style"], "calm_documentary")
-                self.assertEqual(s["transition_out"]["effect"], st["transition_default"])
+                self.assertEqual(s["transition_in"]["effect"], st["transition_default"])
+                self.assertIsNone(s["transition_out"])
+
+    def test_old_out_is_next_in_and_none_overrides(self):
+        a, b = make(), make()
+        a["transition_out"] = {"effect": "dissolve", "dur": 0.5}
+        self.assertEqual(S.cut_transition(a, b)["effect"], "dissolve")
+        b["transition_in"] = "none"
+        S.validate(dict(b, shot="IMG002"), CAT)
+        self.assertEqual(S.canonical(b)["transition_in"], "none")
+        self.assertIsNone(S.cut_transition(a, b))
+        with K.project() as root:
+            b["shot"] = "IMG002"
+            S.save(root, b, CAT)
+            self.assertIsNone(S.cut_transition(a, S.load(root, "IMG002")))
 
     def test_apply_scene_keeps_manual(self):
         from fx import project

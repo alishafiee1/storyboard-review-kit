@@ -113,6 +113,34 @@ class ApiTests(unittest.TestCase):
             fxapi.fx_save({"shot": "IMG001", "scene": g["scene"]})  # saving again acknowledges the new text
             self.assertFalse(fxapi.fx_get({"shot": "IMG001"})["stale"])
 
+    def test_cut_in_uses_old_transition_out_and_none_wins(self):
+        with K.project() as root:
+            a = scene_of("IMG001", [("dust", {})])
+            a["transition_out"] = {"effect": "dissolve", "dur": 0.5}
+            fxapi.fx_save({"shot": "IMG001", "scene": a})
+            self.assertIsNone(fxapi.fx_get({"shot": "IMG001"})["cut_in"])
+            g = fxapi.fx_get({"shot": "IMG002"})
+            self.assertEqual((g["cut_in"]["effect"], g["cut_in"]["dur"]), ("dissolve", 0.5))
+            self.assertIsNone(g["scene"]["transition_in"])  # reading changes no file
+            fxapi.fx_save({"shot": "IMG002", "scene": dict(g["scene"], transition_in="none")})
+            g = fxapi.fx_get({"shot": "IMG002"})
+            self.assertEqual(g["scene"]["transition_in"], "none")
+            self.assertIsNone(g["cut_in"])
+
+    def test_cut_in_first_shot_without_img000(self):
+        story = K.STORY.replace("=== scene-00 | تامبنیل | - ===\n[IMG000]\nact: x\n\n", "")
+        self.assertNotIn("IMG000", story)
+        with K.project(story=story) as root:
+            a = scene_of("IMG001", [("dust", {})])
+            a["transition_in"] = {"effect": "dissolve", "dur": 0.5}
+            fxapi.fx_save({"shot": "IMG001", "scene": a})
+            g = fxapi.fx_get({"shot": "IMG001"})
+            self.assertEqual((g["cut_in"]["effect"], g["cut_in"]["dur"]), ("dissolve", 0.5))
+            fxapi.fx_save({"shot": "IMG001", "scene": dict(a, transition_in="none", transition_out={"effect": "dissolve", "dur": 0.5})})
+            self.assertIsNone(fxapi.fx_get({"shot": "IMG001"})["cut_in"])
+            g2 = fxapi.fx_get({"shot": "IMG002"})  # the cut into IMG002 still comes from the shot before it
+            self.assertEqual((g2["cut_in"]["effect"], g2["cut_in"]["dur"]), ("dissolve", 0.5))
+
     def test_save_invalid_returns_field_error(self):
         with K.project() as root:
             bad = good_scene()

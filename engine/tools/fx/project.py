@@ -102,7 +102,7 @@ def apply_scene_defaults(scene_id, style=None, project_root=None, cat=None):
         s["style"] = style_id
         s["effects"] = [dict(id="e%d" % (i + 1), effect=d["effect"], type=cat[d["effect"]]["type"], params=dict(d.get("params") or {}), start=0.0, end=None) for i, d in enumerate(st["defaults"])]
         if st.get("transition_default"):
-            s["transition_out"] = {"effect": st["transition_default"], "dur": 0.6}
+            s["transition_in"] = {"effect": st["transition_default"], "dur": 0.6}
         sc.save(r, s, cat)
         filled.append(shot)
     return {"scene": scene_id, "style": style_id, "filled": filled, "skipped": skipped}

@@ -47,7 +47,7 @@ def canonical(scene):
             out[k] = [{ek: (dict(sorted(e.get("params", {}).items())) if ek == "params" else e.get(ek, 0.0 if ek == "start" else None)) for ek in EFFECT_KEYS} for e in scene.get("effects", [])]
         elif k in ("transition_in", "transition_out"):
             t = scene.get(k)
-            out[k] = None if not t else {kk: t[kk] for kk in ("effect", "dur", "params") if kk in t}
+            out[k] = "none" if (k == "transition_in" and t == "none") else None if not t else {kk: t[kk] for kk in ("effect", "dur", "params") if kk in t}
             if out[k] and "params" in out[k]:
                 out[k]["params"] = dict(sorted(out[k]["params"].items()))
         else:
@@ -126,7 +126,7 @@ def validate(scene, catalog):
             raise SceneError(w + ".end", "must be empty or later than start")
     for key in ("transition_in", "transition_out"):
         t = scene.get(key)
-        if t is None:
+        if t is None or (key == "transition_in" and t == "none"):
             continue
         c = catalog.get(t.get("effect")) if isinstance(t, dict) else None
         if c is None or c["category"] != "transition":
@@ -142,6 +142,8 @@ def validate(scene, catalog):
 def cut_transition(prev_scene, cur_scene):
     """The transition on the cut between two shots: the later shot's transition_in, else the earlier shot's old transition_out, else None."""
     t = (cur_scene or {}).get("transition_in")
+    if t == "none":
+        return None
     if t:
         return t
     return (prev_scene or {}).get("transition_out") or None
