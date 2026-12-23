@@ -200,7 +200,9 @@ export function mountForm(host, shot, d, cat, msg, onSaved) {
     msg('در حال پرسیدن از هوش مصنوعی…');
     try {
       const s = await api('/api/fx/suggest', { shot });
-      mountForm(host, shot, { ...d, scene: s.scene }, cat, msg, onSaved);
+      const ti = s.scene && s.scene.transition_in;
+      const cutIn = ti && typeof ti === 'object' ? ti : ti === 'none' ? null : d.cut_in;
+      mountForm(host, shot, { ...d, scene: s.scene, cut_in: cutIn }, cat, msg, onSaved);
       msg('پیشنهاد در فرم آمد؛ تا «ذخیره» را نزنی چیزی نوشته نمی‌شود');
     } catch (e) {
       msg(String(e.message || e));
