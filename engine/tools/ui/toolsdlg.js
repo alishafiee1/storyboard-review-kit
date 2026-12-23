@@ -81,7 +81,35 @@ async function uploadScenario(p, inp) {
     fail(er);
   }
 }
+const stylePane = async p => {
+  p.innerHTML = '<h3>سبک ادیت</h3><p class="muted" data-testid="style-msg" role="status">…</p><div data-testid="style-list"></div>';
+  const msg = p.querySelector('[data-testid="style-msg"]'), list = p.querySelector('[data-testid="style-list"]');
+  const draw = (styles, cur) => {
+    list.innerHTML = styles.filter(s => s.status === 'active').map(s => `<div class="vcard" data-style="${ esc(s.id) }"><div class="pkrow vr"><b class="grow">${ esc(s.title_fa) }<br><span class="muted">${ esc(s.description_fa || s.title_en || '') }</span></b><button type="button" class="vpill${ s.id === cur ? ' o' : '' }" data-testid="style-pick-${ esc(s.id) }" data-help="tdPickStyle" data-pick="${ esc(s.id) }">${ s.id === cur ? '✓ انتخاب‌شده' : 'انتخاب' }</button></div>${ s.sample_url ? `<video controls muted playsinline preload="metadata" src="${ esc(s.sample_url) }" style="max-width:100%"></video>` : '' }</div>`).join('');
+    msg.textContent = cur ? '' : 'هنوز سبکی برای پروژه انتخاب نشده';
+  };
+  try {
+    const cat = await api('/api/fx/catalog', {});
+    let cur = cat.edit_style || '';
+    draw(cat.styles, cur);
+    p.onclick = async e => {
+      const b = e.target.closest('[data-pick]');
+      if (!b)
+        return;
+      try {
+        cur = (await api('/api/fx/edit_style', { style: b.dataset.pick })).edit_style;
+        draw(cat.styles, cur);
+        toast('سبک ادیت ذخیره شد');
+      } catch (er) {
+        fail(er);
+      }
+    };
+  } catch (er) {
+    msg.textContent = String(er.message || er);
+  }
+};
 const TABS = [
+  { id: 'style', label: 'سبک ادیت', help: 'tdTabStyle', render: stylePane },
   { id: 'projects', label: 'پروژه‌ها', help: 'tdTabProjects', render: projectsPane },
   { id: 'flow', label: 'ساخت با Flow', help: 'tdTabFlow', render: flowPane },
   { id: 'export', label: 'خروجی برای ادیتور', help: 'tdTabExport', render: buildExport },

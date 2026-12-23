@@ -3,7 +3,7 @@
 Every error is a plain message with the field name (SceneError -> 400 {"error", "field"}); never a traceback. Shot ids and paths are validated."""
 import json, os, re, urllib.parse
 
-import jobs, kitcore
+import jobs, kitcore, settings
 from api import route
 from fx import backend, cache, catalog, project, scene as sc
 from fx import compile as fxcompile
@@ -62,7 +62,8 @@ def _job_state(shot):
 @route("/api/fx/catalog")
 def fx_catalog(d):
     cat = catalog.build()
-    return dict(ok=True, categories=cat["categories"], effects=cat["effects"], styles=list(catalog.styles().values()), libs=_libs())
+    styles = [dict(st, sample_url="/api/fx/sample/%s.mp4" % st["id"]) if st.get("status") == "active" and st.get("sample") else st for st in catalog.styles().values()]
+    return dict(ok=True, categories=cat["categories"], effects=cat["effects"], styles=styles, libs=_libs(), edit_style=settings.get().get("edit_style", ""))
 
 
 @route("/api/fx/get")
@@ -115,6 +116,16 @@ def fx_style(d):
     if not isinstance(style, str):
         raise sc.SceneError("style", "must be text")
     return dict(ok=True, style=sc.set_style(project.root(), style, set(catalog.styles())))
+
+
+@route("/api/fx/edit_style")
+def fx_edit_style(d):
+    """Remember the project's edit style (kit-config.json «edit_style»); only an active style is accepted."""
+    sid = (d or {}).get("style", "")
+    st = catalog.styles().get(sid) if isinstance(sid, str) else None
+    if not st or st.get("status") != "active":
+        raise sc.SceneError("style", "این سبک فعال نیست / not an active style")
+    return dict(ok=True, edit_style=settings.save({"edit_style": sid})["edit_style"])
 
 
 @route("/api/fx/apply_scene")
@@ -218,6 +229,21 @@ def send_file(handler):
         path = cache.safe_path(project.root(), (q.get("p") or [""])[0])
     except ValueError as e:
         return handler._json(404, {"error": str(e)})
+    return _serve_mp4(handler, path)
+
+
+def send_sample(handler):
+    """GET /api/fx/sample/<style id>.mp4: the 10-second sample of an active style (only a style that is in the catalog; anything else is a 404)."""
+    name = urllib.parse.urlparse(handler.path).path.rpartition("/")[2]
+    sid = name[:-4] if name.endswith(".mp4") else ""
+    st = catalog.styles().get(sid)
+    path = os.path.join(catalog.STYLES_DIR, *str((st or {}).get("sample") or "").split("/"))
+    if not st or st.get("status") != "active" or not st.get("sample") or not os.path.isfile(path):
+        return handler._json(404, {"error": "sample not found"})
+    return _serve_mp4(handler, path)
+
+
+def _serve_mp4(handler, path):
     size = os.path.getsize(path)
     start, end, status = 0, size - 1, 200
     m = re.match(r"bytes=(\d*)-(\d*)$", handler.headers.get("Range") or "")

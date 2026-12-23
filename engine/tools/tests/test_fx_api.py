@@ -54,6 +54,32 @@ class ApiTests(unittest.TestCase):
             time.sleep(0.02)
         return fxapi.fx_status({"shot": shot})
 
+    def test_catalog_has_sample_url(self):
+        r = fxapi.fx_catalog({})
+        active = [s for s in r["styles"] if s.get("status") == "active"]
+        self.assertTrue(active)
+        for s in active:
+            self.assertEqual(s["sample_url"], "/api/fx/sample/%s.mp4" % s["id"])
+            h = FakeHandler(s["sample_url"])
+            fxapi.send_sample(h)
+            self.assertEqual((h.status, h.sent["Content-Type"]), (200, "video/mp4"))
+            self.assertGreater(len(h.wfile.getvalue()), 0)
+        h = FakeHandler("/api/fx/sample/nope.mp4")
+        fxapi.send_sample(h)
+        self.assertEqual(h.status, 404)
+
+    def test_set_edit_style(self):
+        import settings
+        sid = next(s["id"] for s in fxapi.fx_catalog({})["styles"] if s.get("status") == "active")
+        with K.project() as root:
+            with mock.patch.object(settings, "CFG", os.path.join(root, "kit-config.json")):
+                self.assertEqual(settings.get()["edit_style"], "")
+                self.assertEqual(fxapi.fx_edit_style({"style": sid})["edit_style"], sid)
+                self.assertEqual(settings.get()["edit_style"], sid)
+                self.assertEqual(fxapi.fx_catalog({})["edit_style"], sid)
+                with self.assertRaises(S.SceneError):
+                    fxapi.fx_edit_style({"style": "no-such-style"})
+
     def test_get_empty_default_scene(self):
         with K.project() as root:
             r = fxapi.fx_get({"shot": "IMG001"})

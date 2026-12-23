@@ -25,7 +25,9 @@ export async function buildFx() {
 <label class="fld">نمای قبل و بعد (handles)<input type="number" min="0" max="5" value="2" data-testid="fx-handles"></label>
 <div class="row"><button type="button" class="quiet" data-testid="fx-compile" data-help="fxcompile" style="min-height:40px">ساخت پیش‌نمایش این نما</button>
 <button type="button" class="quiet" data-testid="fx-play" title="پخش پیش‌نمایش یا ویدیوی این نما" style="min-height:40px" hidden>پخش</button>
-<button type="button" class="quiet" data-testid="fx-apply-scene" data-help="fxapplyscene" style="min-height:40px">اعمال سبک روی همهٔ نماهای این صحنه</button></div>
+<button type="button" class="quiet" data-testid="fx-apply-scene" data-help="fxapplyscene" style="min-height:40px">اعمال سبک روی همهٔ نماهای این صحنه</button>
+<button type="button" class="quiet" data-testid="fx-pick-style" data-help="fxpickstyle" style="min-height:40px">انتخاب سبک ادیت</button></div>
+<p class="muted" data-testid="fx-style-cur"></p>
 <p class="muted" data-testid="fx-msg" aria-live="polite"></p>
 <video data-testid="fx-player" controls playsinline hidden style="max-width:100%"></video>`;
   const q = s => P.querySelector(`[data-testid="${ s }"]`), msg = t => q('fx-msg').textContent = t;
@@ -43,6 +45,8 @@ export async function buildFx() {
   try {
     const [g, cat] = await Promise.all([api('/api/fx/get', { shot }), api('/api/fx/catalog', {})]);
     d = g;
+    const es = (cat.styles || []).find(s => s.id === cat.edit_style);
+    q('fx-style-cur').textContent = es ? 'سبک ادیت پروژه: ' + es.title_fa : '';
     const notes = LIBS.filter(([k]) => !d.libs[k]).map(([, t]) => `<p class="muted" data-testid="fx-lib">${ t }</p>`);
     if (!d.libs.opencv)
       notes.push('<p class="muted">OpenCV نصب نیست؛ فقط یک یادداشت است و ساخت پیش‌نمایش بدون آن هم کار می‌کند.</p>');
@@ -76,6 +80,7 @@ export async function buildFx() {
       msg(String(e.message || e));
     }
   };
+  q('fx-pick-style').onclick = () => import('./toolsdlg.js').then(m => m.openToolsDialog('style'));
   q('fx-play').onclick = () => {
     const v = q('fx-player'), s = SRC(d);
     if (!s)

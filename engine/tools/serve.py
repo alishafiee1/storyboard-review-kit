@@ -185,6 +185,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p == "/api/fx/file":  # the compiled effects preview (only files inside .kit/fx-cache)
             import fxapi
             return fxapi.send_file(self)
+        if p.startswith("/api/fx/sample/"):  # the 10-second sample video of an active edit style
+            import fxapi
+            return fxapi.send_sample(self)
         if p == "/api/projects":
             import projects
             return self._json(200, projects.api_projects({}))

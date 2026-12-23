@@ -43,7 +43,7 @@ def get():
     d = config().get("downloads")
     return dict(key_set=bool(src), key_source=src, watch=watch_enabled(), downloads=downloads_dir(),
                 downloads_custom=d.strip() if isinstance(d, str) else "", version=version(),
-                image_provider=config().get("image_provider") or "flow", style_default=config().get("style_default") or "")
+                image_provider=config().get("image_provider") or "flow", style_default=config().get("style_default") or "", edit_style=config().get("edit_style") or "")
 
 
 def _set_key(key, env="OPENROUTER_API_KEY", path=None):
@@ -100,6 +100,14 @@ def save(d):
         if n and not styles.resolve(n)[0]:
             raise ValueError("این سبک پیدا نشد: " + n)
         patch["style_default"] = n or None
+    if "edit_style" in d:
+        n = str(d["edit_style"] or "").strip()
+        if n:
+            from fx import catalog
+            st = catalog.styles().get(n)
+            if not st or st.get("status") != "active":
+                raise ValueError("این سبک ادیت فعال نیست: " + n)
+        patch["edit_style"] = n or None
     if "downloads" in d:
         p = str(d["downloads"] or "").strip()
         if p:
