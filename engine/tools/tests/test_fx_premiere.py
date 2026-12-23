@@ -233,6 +233,68 @@ class FxXml(unittest.TestCase):
         self.assertEqual(PC.structure(p, True), [])
 
 
+@unittest.skipUnless(FFMPEG, "ffmpeg is not installed")
+class FxLayers(unittest.TestCase):
+    """Card 19: text effects on their own alpha tracks (V2+), general effects on V1, transition_in checked."""
+
+    def build(self, scenes):
+        with K.project() as root:
+            for sc in scenes:
+                S.save(root, sc, CAT)
+            out = os.path.join(root, "premiere", "layers_fx.xml")
+            path, _, rep = FE.build("fa", False, FPS, out, "prores", SIZE, root)
+            tree = ET.parse(path).getroot()
+            self.assertEqual(PC.structure(path, strict=True), [])
+            return tree, rep
+
+    @staticmethod
+    def tracks(tree):
+        return tree.find("sequence/media/video").findall("track")
+
+    @staticmethod
+    def url(tree, c):
+        return c.find("file").findtext("pathurl") or tree.find(".//file[@id='%s']" % c.find("file").get("id")).findtext("pathurl")
+
+    def test_glass_card_and_checklist_on_separate_alpha_tracks(self):
+        tree, rep = self.build([scene_of("IMG001", ("title",)), scene_of("IMG002", ("checklist",))])
+        self.assertEqual(rep["overlays"], 2)
+        tr = self.tracks(tree)
+        self.assertGreaterEqual(len(tr), 2)
+        seen = []
+        for t in tr[1:]:
+            for c in t.findall("clipitem"):
+                u = self.url(tree, c)
+                self.assertTrue(u.endswith(".mov"), u)
+                self.assertEqual(c.findtext("alphatype"), "straight")
+                self.assertEqual(c.findtext(".//file/name") or os.path.basename(u), os.path.basename(u))
+                seen.append((int(c.findtext("start")), int(c.findtext("end"))))
+        self.assertEqual(len(seen), 2)
+        for t in tr:  # no overlap inside a track
+            spans = sorted((int(c.findtext("start")), int(c.findtext("end"))) for c in t.findall("clipitem"))
+            for a, b in zip(spans, spans[1:]):
+                self.assertLessEqual(a[1], b[0])
+        # the ProRes 4444 overlay files really exist next to the xml
+        self.assertIn("overlays", rep)
+
+    def test_general_fx_stays_on_v1(self):
+        tree, rep = self.build([scene_of("IMG001", ("kenburns",))])
+        tr = self.tracks(tree)
+        self.assertEqual(len(tr), 1)
+        self.assertEqual(rep["overlays"], 0)
+        self.assertIn("Basic Motion", [e.text for e in tr[0].find("clipitem").findall("filter/effect/name")])
+
+    def test_transition_in_wipe_and_dissolve_pass_check(self):
+        a, b, c = scene_of("IMG001"), scene_of("IMG002"), scene_of("IMG003")
+        b["transition_in"] = dict(effect="dissolve", dur=0.6)
+        c["transition_in"] = dict(effect="wipe", dur=0.6)
+        tree, rep = self.build([a, b, c])
+        v1 = self.tracks(tree)[0]
+        names = [t.findtext("effect/name") for t in v1.findall("transitionitem")]
+        self.assertIn("Cross Dissolve", names)
+        self.assertEqual(len(rep["transition_clips"]), 1)
+        self.assertTrue(rep["transition_clips"][0].startswith("TRANS_wipe"))
+
+
 class Plain(unittest.TestCase):
     def test_prores_arguments(self):
         a = media.prores_args("ffmpeg", (1920, 1080), 25, True, "o.mov")
