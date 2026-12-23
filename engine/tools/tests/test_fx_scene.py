@@ -88,6 +88,19 @@ class SceneTests(unittest.TestCase):
         self.assertEqual(field_of(make(speed=0))[0], "speed")
         S.validate(make(transition_out={"effect": "wipe", "dur": 0.8, "params": {"roughness": 0.05}}), CAT)
 
+    def test_cut_in_only(self):
+        a, b = make(), make(transition_in={"effect": "wipe", "dur": 0.8})
+        self.assertEqual(S.cut_transition(a, b)["effect"], "wipe")
+
+    def test_cut_out_fallback(self):
+        a, b = make(transition_out={"effect": "dissolve", "dur": 0.8}), make()
+        self.assertEqual(S.cut_transition(a, b)["effect"], "dissolve")
+        self.assertIsNone(S.cut_transition(make(), make()))
+
+    def test_transition_in_valid(self):
+        self.assertEqual(field_of(make(transition_in={"effect": "dust", "dur": 1}))[0], "transition_in.effect")
+        S.validate(make(transition_in={"effect": "dissolve", "dur": 0.8}), CAT)
+
     def test_scene_hash_stable_across_key_order(self):
         a = make([{"id": "e1", "effect": "kenburns", "type": "live", "params": {"zoom_to": 1.2, "pan_x": 0.1}, "start": 0.0, "end": None}])
         b = {k: a[k] for k in reversed(list(a))}

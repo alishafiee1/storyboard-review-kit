@@ -117,6 +117,19 @@ class FxXml(unittest.TestCase):
         self.assertTrue(self.url(ov).endswith(".mov") and os.path.basename(self.url(ov)).startswith("FX_"))
         self.assertEqual(self.rep["overlays"], 2)
 
+    def test_premiere_uses_in(self):
+        a, b = scene_of("IMG001", ("kenburns", "dust")), scene_of("IMG002", ("heat_haze", "fire_sparks"))
+        b["transition_in"] = dict(effect="dissolve", dur=0.6)
+        try:
+            S.save(self.root, a, CAT)
+            S.save(self.root, b, CAT)
+            tree = ET.parse(self.build_to("in_fx.xml")).getroot()
+            items = tree.find("sequence/media/video").findall("track")[0]
+            self.assertTrue(items.findall("transitionitem"))
+        finally:
+            S.save(self.root, scene_of("IMG001", ("kenburns", "dust"), dict(effect="dissolve", dur=0.6)), CAT)
+            S.save(self.root, scene_of("IMG002", ("heat_haze", "fire_sparks"), dict(effect="wipe", dur=0.6)), CAT)
+
     def test_dissolve_is_transitionitem(self):
         items = list(self.vtracks()[0])
         t = [i for i, x in enumerate(items) if x.tag == "transitionitem"]

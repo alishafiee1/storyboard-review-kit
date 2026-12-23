@@ -19,9 +19,9 @@ OUT_REL = os.path.join("videos", "render")
 TMP_REL = os.path.join(".kit", "render-tmp")
 
 
-def transition_of(entry, scene, source):
+def transition_of(entry, scene, source, next_scene=None):
     """(effect, seconds) of the cut after this shot, or None. From the scene.json when there is one; else from the «گذار:» words of the fx line (دیزالو / دیپ به سفید)."""
-    tr = scene.get("transition_out")
+    tr = sc.cut_transition(scene, next_scene)
     if tr:
         return tr["effect"], float(tr["dur"])
     if source == "file":
@@ -60,7 +60,7 @@ def prepare(tl, fps, cat, root):
     for i, s in enumerate(shots):
         s["L"] = max(1, (shots[i + 1]["sf"] if i + 1 < len(shots) else int(round((s["e"]["start"] + s["e"]["dur"]) * fps))) - s["sf"])
     for i, s in enumerate(shots[:-1]):
-        tr = transition_of(s["e"], s["scene"], s["src"])
+        tr = transition_of(s["e"], s["scene"], s["src"], shots[i + 1]["scene"])
         d = int(round(tr[1] * fps)) if tr else 0
         d = min(d, s["L"], shots[i + 1]["L"])
         if tr and d >= 2:

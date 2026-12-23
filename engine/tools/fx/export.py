@@ -116,8 +116,8 @@ def build(lang="fa", absolute=False, fps=25, out=None, baked_format="prores", si
                 over.setdefault(k, []).append(X.clipitem("clipitem-%d" % n, os.path.basename(opath), ofid, files.ref(ofid, os.path.basename(opath), url(opath), on, size[0], size[1]),
                                                          at, at + m, 0, m, on, fps, filt_o, False, True))
                 at += m
-        tr = scene.get("transition_out")
-        if tr and i + 1 < len(shots):
+        tr = sc.cut_transition(scene, shots[i + 1]["scene"]) if i + 1 < len(shots) else None
+        if tr:
             d = max(2, X.frames(tr["dur"], fps))
             cut = s["ef"]
             if tr["effect"] in NATIVE_TRANSITIONS:
@@ -135,7 +135,11 @@ def build(lang="fa", absolute=False, fps=25, out=None, baked_format="prores", si
                 t0 = max(0, cut - tn // 2)
                 trans.append((t0 + tn, X.clipitem("clipitem-%d" % n, os.path.basename(tpath), tfid, files.ref(tfid, os.path.basename(tpath), url(tpath), tn, size[0], size[1]), t0, t0 + tn, 0, tn, tn, fps)))
                 rep["transition_clips"].append(os.path.basename(tpath))
-    trs = {s["e"]["id"]: (s["scene"]["transition_out"]["effect"], s["scene"]["transition_out"]["dur"]) for s in shots if s["scene"].get("transition_out")}
+    trs = {}
+    for j, s in enumerate(shots[:-1]):
+        t = sc.cut_transition(s["scene"], shots[j + 1]["scene"])
+        if t:
+            trs[s["e"]["id"]] = (t["effect"], t["dur"])
     for tname, clips in audioplan.premiere_audio(tl, root, trs):  # music + sfx on their own audio tracks (only when scenario/audio.json exists)
         for apath, st, du, src_in in clips:
             n += 1

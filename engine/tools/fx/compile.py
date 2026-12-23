@@ -64,8 +64,8 @@ def make_plan(root, shot, handles=2, lang="fa", width=MAX_W, fps=FPS):
     plan["n_main"] = max(1, round(cur["dur"] * fps))
     plan["n_pre"] = round(min(handles, prev["dur"]) * fps) if prev else 0
     plan["n_post"] = round(min(handles, nxt["dur"]) * fps) if nxt else 0
-    plan["tr_in"] = prev["scene"].get("transition_out") if prev and plan["n_pre"] else None
-    plan["tr_out"] = cur["scene"].get("transition_out") if nxt and plan["n_post"] else None
+    plan["tr_in"] = sc.cut_transition(prev["scene"], cur["scene"]) if prev and plan["n_pre"] else None
+    plan["tr_out"] = sc.cut_transition(cur["scene"], nxt["scene"]) if nxt and plan["n_post"] else None
     return plan
 
 

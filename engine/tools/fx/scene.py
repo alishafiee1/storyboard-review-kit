@@ -8,7 +8,7 @@ from . import base
 
 SHOT_RE = re.compile(r"^IMG\d{3,}$")
 FX_DIR = os.path.join("scenario", "fx")
-KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "transition_out")
+KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "transition_in", "transition_out")
 EFFECT_KEYS = ("id", "effect", "type", "params", "start", "end")
 
 
@@ -35,7 +35,7 @@ def request_hash(fx_text):
 
 
 def empty_scene(shot, fx_text=""):
-    return {"v": 1, "shot": check_shot(shot), "request_hash": request_hash(fx_text) if (fx_text or "").strip() else "", "style": "", "speed": 1.0, "hold_s": 0, "effects": [], "transition_out": None}
+    return {"v": 1, "shot": check_shot(shot), "request_hash": request_hash(fx_text) if (fx_text or "").strip() else "", "style": "", "speed": 1.0, "hold_s": 0, "effects": [], "transition_in": None, "transition_out": None}
 
 
 def canonical(scene):
@@ -45,7 +45,7 @@ def canonical(scene):
     for k in KEY_ORDER:
         if k == "effects":
             out[k] = [{ek: (dict(sorted(e.get("params", {}).items())) if ek == "params" else e.get(ek, 0.0 if ek == "start" else None)) for ek in EFFECT_KEYS} for e in scene.get("effects", [])]
-        elif k == "transition_out":
+        elif k in ("transition_in", "transition_out"):
             t = scene.get(k)
             out[k] = None if not t else {kk: t[kk] for kk in ("effect", "dur", "params") if kk in t}
             if out[k] and "params" in out[k]:
@@ -124,17 +124,27 @@ def validate(scene, catalog):
             raise SceneError(w + ".start", "must be a number, 0 or more")
         if en is not None and (not _num(en) or en <= st):
             raise SceneError(w + ".end", "must be empty or later than start")
-    t = scene.get("transition_out")
-    if t is not None:
+    for key in ("transition_in", "transition_out"):
+        t = scene.get(key)
+        if t is None:
+            continue
         c = catalog.get(t.get("effect")) if isinstance(t, dict) else None
         if c is None or c["category"] != "transition":
-            raise SceneError("transition_out.effect", "must be a transition effect")
+            raise SceneError(key + ".effect", "must be a transition effect")
         if not _num(t.get("dur")) or not 0.1 <= t["dur"] <= 3:
-            raise SceneError("transition_out.dur", "must be between 0.1 and 3 seconds")
+            raise SceneError(key + ".dur", "must be between 0.1 and 3 seconds")
         for name, v in (t.get("params") or {}).items():
             if name not in c["params"] or base.check_param(name, c["params"][name], v):
-                raise SceneError("transition_out.params.%s" % name, "not valid for %s" % c["id"])
+                raise SceneError("%s.params.%s" % (key, name), "not valid for %s" % c["id"])
     return scene
+
+
+def cut_transition(prev_scene, cur_scene):
+    """The transition on the cut between two shots: the later shot's transition_in, else the earlier shot's old transition_out, else None."""
+    t = (cur_scene or {}).get("transition_in")
+    if t:
+        return t
+    return (prev_scene or {}).get("transition_out") or None
 
 
 def text_of(scene):
