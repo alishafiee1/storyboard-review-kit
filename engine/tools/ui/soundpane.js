@@ -67,7 +67,7 @@ ${ fromText ? '' : `<button type="button" class="quiet" data-del="${ i }" data-t
     q('sound-save').onclick = async () => {
       if (!fromText)
         read();
-      const body = { shot, ...(fromText ? {} : { sfx: rows.filter(r => r.file) }), music: { track: q('sound-music-track').value, from_shot: q('sound-music-from').value, to_shot: q('sound-music-to').value } };
+      const body = { shot, ...(d.sfx === null ? {} : { sfx: rows.filter(r => r.file) }), music: { track: q('sound-music-track').value, from_shot: q('sound-music-from').value, to_shot: q('sound-music-to').value } };
       if (!body.music.track)
         delete body.music;
       try {

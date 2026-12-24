@@ -413,6 +413,13 @@ class ApiTests(unittest.TestCase):
             open(p, "w").write("{broken")
             self.assertIn("file", fxapi.fx_get({"shot": "IMG002"})["problem"])
 
+    def test_sound_save_does_not_send_sfx_when_shot_has_no_list(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        src = open(os.path.join(here, "..", "ui", "soundpane.js"), encoding="utf-8").read()
+        body_line = [l for l in src.splitlines() if "const body" in l][0]
+        self.assertIn("d.sfx === null ? {}", body_line)
+        self.assertNotIn("fromText ?", body_line)
+
 
 if __name__ == "__main__":
     unittest.main()
