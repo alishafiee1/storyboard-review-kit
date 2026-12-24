@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "categories": {
+    "music": [
+      {"id": "calm", "title_fa": "آرام"},
+      {"id": "piano", "title_fa": "پیانو"},
+      {"id": "cinematic", "title_fa": "سینمایی"},
+      {"id": "guitar", "title_fa": "گیتار"}
+    ],
+    "sfx": [
+      {"id": "whoosh", "title_fa": "حرکت و وزش"},
+      {"id": "click", "title_fa": "کلیک"},
+      {"id": "page", "title_fa": "ورق زدن"},
+      {"id": "hit", "title_fa": "ضربه"}
+    ]
+  },
+  "music": [
+    {"id": "first_light_particles", "file": "music/first_light_particles_1.mp3", "category": "piano", "title_fa": "ذرات نور اول (پیانو و امبینت)", "title_en": "First Light Particles", "desc_fa": "پیانوی امبینت آرام و جوی، مناسب نماهای تأملی.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/first-light-particles-%E2%80%93-cc0-atmospheric-pianoambient-track"},
+    {"id": "sunset_plains", "file": "music/sunset_plains_0.mp3", "category": "calm", "title_fa": "دشت غروب", "title_en": "Sunset Plains", "desc_fa": "موسیقی آرام و باز، مناسب پس‌زمینهٔ طولانی.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/sunset-plains"},
+    {"id": "yoiyami_core_theme", "file": "music/yoiyami_core_theme_1.mp3", "category": "piano", "title_fa": "پیانوی امبینت آبی تیره", "title_en": "Yoiyami Core Theme - Deep Blue Ambient Piano", "desc_fa": "پیانوی امبینت عمیق و کم‌تحرک برای حال‌وهوای جدی.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano"},
+    {"id": "budding_of_consciousness", "file": "music/the_budding_of_consciousness_.mp3", "category": "calm", "title_fa": "شکفتن آگاهی", "title_en": "The Budding of Consciousness", "desc_fa": "قطعهٔ امبینت مینیمال و آرام که کم‌کم باز می‌شود.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/the-budding-of-consciousness-%E2%80%93-cc0-ambient-minimalist-theme-yoiyami-blue-series-%E2%80%93-no4"},
+    {"id": "at_home", "file": "music/cinematic-calm.mp3", "category": "cinematic", "title_fa": "در خانه (ارکسترال آرام)", "title_en": "At Home (orchestral)", "desc_fa": "قطعهٔ کوتاه ارکسترال آرام با حس سینمایی.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/at-home-orchestral"},
+    {"id": "chill_guitar", "file": "music/chill_guitar.mp3", "category": "guitar", "title_fa": "گیتار آرام", "title_en": "chill guitar", "desc_fa": "گیتار ساده و آرام برای پس‌زمینهٔ سبک.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/chill-guitar"}
+  ],
+  "sfx": [
+    {"id": "whoosh_air_1", "file": "sfx/sfx100v2_air_01.ogg", "category": "whoosh", "title_fa": "وزش هوا ۱", "title_en": "Air whoosh 1", "desc_fa": "وزش هوای نسبتاً بلند برای جابه‌جایی نما.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/100-cc0-sfx-2"},
+    {"id": "whoosh_air_2", "file": "sfx/sfx100v2_air_02.ogg", "category": "whoosh", "title_fa": "وزش هوا ۲", "title_en": "Air whoosh 2", "desc_fa": "وزش هوای کوتاه برای حرکت سریع.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/100-cc0-sfx-2"},
+    {"id": "air_whoosh", "file": "sfx/air_whoosh.wav", "category": "whoosh", "title_fa": "وزش هوای بلند", "title_en": "Air whoosh", "desc_fa": "وزش هوای پنج‌ثانیه‌ای که نویسنده آن را حلقه‌ای معرفی کرده.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/air-whoosh"},
+    {"id": "click_2", "file": "sfx/click_2.wav", "category": "click", "title_fa": "کلیک ۲", "title_en": "Click 2", "desc_fa": "کلیک کوتاه رابط کاربری.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications"},
+    {"id": "click_3", "file": "sfx/click_3.wav", "category": "click", "title_fa": "کلیک ۳", "title_en": "Click 3", "desc_fa": "کلیک کوتاه رابط کاربری، کمی متفاوت از کلیک ۲.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications"},
+    {"id": "page_turn_1", "file": "sfx/book_01.ogg", "category": "page", "title_fa": "ورق زدن ۱", "title_en": "Page turn 1", "desc_fa": "صدای ورق زدن کتاب.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/80-cc0-rpg-sfx"},
+    {"id": "page_turn_2", "file": "sfx/book_02.ogg", "category": "page", "title_fa": "ورق زدن ۲", "title_en": "Page turn 2", "desc_fa": "صدای ورق زدن کتاب، کمی بلندتر.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/80-cc0-rpg-sfx"},
+    {"id": "wood_hit", "file": "sfx/sfx100v2_wood_hit_01.ogg", "category": "hit", "title_fa": "ضربهٔ چوبی نرم", "title_en": "Soft wood hit", "desc_fa": "ضربهٔ چوبی کوتاه و نرم.", "source": "engine", "status": "active", "license": "CC0", "source_url": "https://opengameart.org/content/100-cc0-sfx-2"}
+  ]
+}
