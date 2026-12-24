@@ -29,7 +29,7 @@ Copy it and give it to the assistant inside the empty project folder:
 ```text
 This folder is empty. Create the Storyboard Review Kit in it with:
 python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alishafiee1/storyboard-review-kit/main/engine/tools/update.py').read())" --new .
-Then read CLAUDE.md and skills/how-to-write-prompts-for-flow.md. Rewrite the script below as scenario/story.txt (scenes, an [IMG###] marker per picture, speakers and dialogue), write the painting style into skills/image-style-skill.txt and put one complete prompt per picture into prompts/prompts.txt. Delete nothing and generate nothing; tell me at the end what is ready.
+Then read AGENTS.md, CLAUDE.md and skills/how-to-write-prompts-for-flow.md. Rewrite the script below as scenario/story.txt (scenes, an [IMG###] marker per picture, speakers and dialogue), write the painting style into skills/image-style-skill.txt and put one complete prompt per picture into prompts/prompts.txt. Delete nothing and generate nothing; tell me at the end what is ready.
 
 Script:
 <paste your script here>
@@ -37,5 +37,5 @@ Script:
 
 ## Notes
 - The scenario and prompts are plain text: edit them in any editor and keep them in git.
-- The assistant learns how the project works from `CLAUDE.md` and the guide in `skills/`; put your project's own rules (narrator tone, characters, style) in `CLAUDE.md`.
+- The assistant learns how the project works from `AGENTS.md`, `CLAUDE.md` and the guide in `skills/`; put your project's own rules (narrator tone, characters, style) in `CLAUDE.md`.
 - Old project? Run `python engine/tools/migrate.py` (it only reports first).

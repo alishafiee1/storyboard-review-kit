@@ -31,7 +31,7 @@
 ```text
 این پوشه خالیه. با دستور زیر کیت Storyboard Review Kit رو توش بساز:
 python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercontent.com/alishafiee1/storyboard-review-kit/main/engine/tools/update.py').read())" --new .
-بعد CLAUDE.md و skills/how-to-write-prompts-for-flow.md رو بخون. سناریوی زیر رو به قالب scenario/story.txt دربیار (صحنه‌ها، [IMG###] برای هر تصویر، گوینده‌ها و دیالوگ‌ها)، سبک نقاشی رو توی skills/image-style-skill.txt بنویس و برای هر تصویر یه پرامپت کامل توی prompts/prompts.txt بذار. هیچ فایلی رو پاک نکن و چیزی رو خودکار نساز؛ آخرش بگو چی آماده‌ست.
+بعد AGENTS.md و CLAUDE.md و skills/how-to-write-prompts-for-flow.md رو بخون. سناریوی زیر رو به قالب scenario/story.txt دربیار (صحنه‌ها، [IMG###] برای هر تصویر، گوینده‌ها و دیالوگ‌ها)، سبک نقاشی رو توی skills/image-style-skill.txt بنویس و برای هر تصویر یه پرامپت کامل توی prompts/prompts.txt بذار. هیچ فایلی رو پاک نکن و چیزی رو خودکار نساز؛ آخرش بگو چی آماده‌ست.
 
 سناریو:
 <سناریوی خودت رو اینجا بچسبون>
@@ -39,5 +39,5 @@ python -c "import urllib.request as u;exec(u.urlopen('https://raw.githubusercont
 
 ## نکته‌ها
 - سناریو و پرامپت‌ها فایل متنی‌ان؛ می‌تونی با هر ادیتوری هم ویرایششون کنی و با گیت نگهشون داری.
-- دستیار هوش مصنوعی خودش از `CLAUDE.md` و راهنمای `skills/` یاد می‌گیره چطور با پروژه کار کنه؛ قانون‌های مخصوص پروژه‌ت (لحن راوی، شخصیت‌ها، سبک) رو توی `CLAUDE.md` بنویس.
+- دستیار هوش مصنوعی خودش از `AGENTS.md`، `CLAUDE.md` و راهنمای `skills/` یاد می‌گیره چطور با پروژه کار کنه؛ قانون‌های مخصوص پروژه‌ت (لحن راوی، شخصیت‌ها، سبک) رو توی `CLAUDE.md` بنویس.
 - اگه پروژهٔ قدیمی داری: `python engine/tools/migrate.py` (اول فقط گزارش می‌ده).
