@@ -27,7 +27,7 @@ Limits: during a transition the outgoing/incoming shot holds its first/last fram
     "duck_db": 12,                                 // how far the music sinks under the narrator (sidechaincompress); about, it depends on how loud the voice is
     "start_shot": null,                            // music starts at this shot (default: 0)
     "sections": [ {"track": "alt_undaunted.mp3", "from_scene": "scene-09", "to_scene": "scene-10"},
-                  {"track": "alt_eternal-hope.mp3", "from_scene": "scene-11"} ]   // optional: from_scene|from_shot ... to_scene|to_shot (default: the end)
+                  {"track": "alt_eternal-hope.mp3", "from_scene": "scene-11"} ]   // optional: from_scene|from_shot ... to_scene|to_shot (default: the end); "manual": true (set by the sound panel) is ignored by the render
   },
   "voice_gap_s": 0.6,                              // silence (s) between two narrator lines in one shot, default 0.6; the shot gets longer by the same amount (render and Premiere XML agree)
   "shot_gap_s": 0.8,                              // silence (s) between the last narrator line of a shot and the first of the next, default 0.8; the previous shot gets longer by the same amount (render and Premiere XML agree)

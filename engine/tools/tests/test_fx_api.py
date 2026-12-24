@@ -68,6 +68,36 @@ class ApiTests(unittest.TestCase):
         fxapi.send_sample(h)
         self.assertEqual(h.status, 404)
 
+    def test_sound_get_and_save(self):
+        with K.project() as root:
+            os.makedirs(os.path.join(root, "audio", "music"))
+            os.makedirs(os.path.join(root, "audio", "sfx"))
+            for p in ("music/a.mp3", "sfx/hit.mp3"):
+                open(os.path.join(root, "audio", *p.split("/")), "wb").close()
+            cfgp = os.path.join(root, "scenario", "audio.json")
+            r = fxapi.sound_get({"shot": "IMG002"})
+            self.assertFalse(r["present"])
+            self.assertEqual((r["music_files"], r["sfx_files"], r["sfx"]), (["a.mp3"], ["hit.mp3"], None))
+            r = fxapi.sound_save({"shot": "IMG002", "music": {"track": "a.mp3", "from_shot": "IMG002", "to_shot": "IMG003"}})
+            self.assertEqual((r["music"]["track"], r["music"]["from_shot"], r["music"]["to_shot"], r["music"]["manual"]), ("a.mp3", "IMG002", "IMG003", True))
+            with open(cfgp, encoding="utf-8") as f:
+                sec = json.load(f)["music"]["sections"]
+            self.assertEqual(sec, [{"track": "a.mp3", "from_shot": "IMG002", "to_shot": "IMG003", "manual": True}])
+            self.assertEqual(fxapi.sound_get({"shot": "IMG001"})["music"]["section"], None)
+            r = fxapi.sound_save({"shot": "IMG002", "sfx": [{"file": "hit.mp3", "at": 1.5, "gain_db": -3}]})
+            self.assertEqual(r["sfx"], [{"file": "hit.mp3", "at": 1.5, "gain_db": -3, "manual": True}])
+            with open(os.path.join(root, "scenario", "fx", "IMG002.scene.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["sfx"][0]["manual"], True)
+            with open(cfgp, "rb") as f:
+                before = f.read()
+            with self.assertRaises(S.SceneError):
+                fxapi.sound_save({"shot": "IMG002", "sfx": [{"file": "hit.mp3", "at": -1}]})
+            with self.assertRaises(S.SceneError):
+                fxapi.sound_save({"shot": "IMG002", "music": {"track": "a.mp3", "from_shot": "IMG003", "to_shot": "IMG002"}})
+            with open(cfgp, "rb") as f:
+                self.assertEqual(f.read(), before)
+            self.assertEqual(fxapi.sound_get({"shot": "IMG002"})["sfx"][0]["at"], 1.5)
+
     def test_set_edit_style(self):
         import settings
         sid = next(s["id"] for s in fxapi.fx_catalog({})["styles"] if s.get("status") == "active")
