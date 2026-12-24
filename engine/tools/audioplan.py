@@ -117,6 +117,19 @@ def music_segments(shots, cfg, total):
     return segs
 
 
+def shot_sfx(root, shot):
+    """The "sfx" list of the shot's scene.json ([] counts: no sound for this shot), or None when the shot has none (then the «صدا:» text is used). A missing or damaged scene.json gives None."""
+    from fx import scene as sc
+    try:
+        s = sc.load(root, shot)
+        rows = s.get("sfx") if isinstance(s, dict) else None
+        if rows is None:
+            return None
+        return [r for r in rows if isinstance(r, dict) and isinstance(r.get("file"), str) and r["file"].strip() and sc._num(r.get("at")) and r["at"] >= 0]
+    except sc.SceneError:
+        return None
+
+
 def plan(shots, cfg, root, transitions=None, total=None):
     """The whole sound plan.
     shots: premiere_export.timeline() entries ({id, start, dur, fx, voices, scene}); transitions: {shot id: (effect name, seconds)} for the cut AFTER that shot.
@@ -144,7 +157,16 @@ def plan(shots, cfg, root, transitions=None, total=None):
     for i, e in enumerate(shots):
         end = e["start"] + e["dur"]
         seen = set()
-        for frag in sound_parts(e.get("fx", "")):
+        rows = shot_sfx(root, e["id"])
+        for r in rows or []:  # a scene.json with an "sfx" list (even empty) replaces the «صدا:» text of this shot
+            name = str(r["file"]).strip()
+            p = find(sfx_dir, name)
+            if not p:
+                continue
+            st = min(max(0.0, e["start"] + float(r["at"])), max(e["start"], end - 0.05))
+            events.append(dict(path=p, start=st, dur=(max(0.1, end - st) if r.get("loop") else None), loop=bool(r.get("loop")),
+                               gain_db=cfg["sfx_db"] + float(r.get("gain_db", 0.0)), file=name, shot=e["id"], stop=end))
+        for frag in ([] if rows is not None else sound_parts(e.get("fx", ""))):
             hits, covered = match_fragment(frag, cfg)
             if not covered:
                 unmapped.append((e["id"], frag))

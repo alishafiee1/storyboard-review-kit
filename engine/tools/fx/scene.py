@@ -8,8 +8,9 @@ from . import base
 
 SHOT_RE = re.compile(r"^IMG\d{3,}$")
 FX_DIR = os.path.join("scenario", "fx")
-KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "transition_in", "transition_out")
+KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "sfx", "transition_in", "transition_out")
 EFFECT_KEYS = ("id", "effect", "type", "params", "start", "end")
+SFX_KEYS = ("file", "at", "gain_db", "loop", "manual")  # one row of the optional per-shot "sfx" list
 
 
 class SceneError(ValueError):
@@ -45,6 +46,9 @@ def canonical(scene):
     for k in KEY_ORDER:
         if k == "effects":
             out[k] = [{ek: (dict(sorted(e.get("params", {}).items())) if ek == "params" else e.get(ek, 0.0 if ek == "start" else None)) for ek in EFFECT_KEYS} for e in scene.get("effects", [])]
+        elif k == "sfx":
+            if scene.get("sfx") is not None:  # absent stays absent (old scenes are written as before); an empty list is kept
+                out[k] = [{sk: r[sk] for sk in SFX_KEYS if sk in r} for r in scene["sfx"]]
         elif k in ("transition_in", "transition_out"):
             t = scene.get(k)
             out[k] = "none" if (k == "transition_in" and t == "none") else None if not t else {kk: t[kk] for kk in ("effect", "dur", "params") if kk in t}
@@ -124,6 +128,26 @@ def validate(scene, catalog):
             raise SceneError(w + ".start", "must be a number, 0 or more")
         if en is not None and (not _num(en) or en <= st):
             raise SceneError(w + ".end", "must be empty or later than start")
+    sfx = scene.get("sfx")
+    if sfx is not None:
+        if not isinstance(sfx, list):
+            raise SceneError("sfx", "must be a list")
+        for i, r in enumerate(sfx):
+            w = "sfx[%d]" % i
+            if not isinstance(r, dict):
+                raise SceneError(w, "must be an object")
+            for k in r:
+                if k not in SFX_KEYS:
+                    raise SceneError("%s.%s" % (w, k), "unknown key / کلید ناشناخته")
+            if not isinstance(r.get("file"), str) or not r["file"].strip():
+                raise SceneError(w + ".file", "must be a non-empty file name / نام فایل صدا خالی است")
+            if not _num(r.get("at")) or r["at"] < 0:
+                raise SceneError(w + ".at", "must be a number, 0 or more (seconds inside the shot) / ثانیه باید صفر یا بیشتر باشد")
+            if "gain_db" in r and not _num(r["gain_db"]):
+                raise SceneError(w + ".gain_db", "must be a number")
+            for bk in ("loop", "manual"):
+                if bk in r and not isinstance(r[bk], bool):
+                    raise SceneError("%s.%s" % (w, bk), "must be true or false")
     for key in ("transition_in", "transition_out"):
         t = scene.get(key)
         if t is None or (key == "transition_in" and t == "none"):

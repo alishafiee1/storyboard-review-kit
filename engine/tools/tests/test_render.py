@@ -90,6 +90,42 @@ class Plan(unittest.TestCase):
         c["sfx"]["بلیپ"]["file"] = "gone"
         self.assertEqual(A.plan(self.shots, c, self.root)["missing"], ["gone"])  # reported, no crash
 
+    def _sfx_scene(self, shot, rows):
+        sc = S.empty_scene(shot)
+        if rows is not None:
+            sc["sfx"] = rows
+        S.save(self.root, sc, CAT)
+
+    def test_shot_sfx_list_replaces_text(self):
+        self._sfx_scene("IMG002", [{"file": "alert_beep", "at": 2.5, "gain_db": -4}])
+        p = A.plan(self.shots, cfg(), self.root)
+        e2 = [(e["file"], e["start"], e["gain_db"]) for e in p["sfx"] if e["shot"] == "IMG002"]
+        self.assertEqual(e2, [("alert_beep", 12.5, cfg()["sfx_db"] - 4)])  # shot start 10 + at 2.5; the «صدا:» text of IMG002 is ignored
+        self.assertEqual(p["unmapped"], [])
+        self.assertIn(("ui_blip", 2.0), [(e["file"], round(e["start"], 2)) for e in p["sfx"]])  # IMG001 has no list: the old way
+        self.assertEqual(p["sfx"], [e for e in A.plan(self.shots, cfg(), self.root)["sfx"]])
+
+    def test_shot_sfx_empty_list_and_missing_file(self):
+        self._sfx_scene("IMG002", [])
+        self.assertEqual([e for e in A.plan(self.shots, cfg(), self.root)["sfx"] if e["shot"] == "IMG002"], [])
+        self._sfx_scene("IMG002", [{"file": "gone", "at": 1}])
+        self.assertEqual(A.plan(self.shots, cfg(), self.root)["missing"], ["gone"])
+
+    def test_shot_sfx_invalid_row_rejected(self):
+        base = S.empty_scene("IMG002")
+        for row, field in (({"file": "", "at": 1}, "sfx[0].file"), ({"file": "a", "at": -1}, "sfx[0].at"), ({"file": "a", "at": 1, "bogus": 1}, "sfx[0].bogus")):
+            with self.assertRaises(S.SceneError) as cm:
+                S.validate(dict(base, sfx=[row]), CAT)
+            self.assertEqual(cm.exception.field, field)
+        S.validate(base, CAT)  # no sfx key: still valid
+
+    def test_shot_sfx_premiere_tracks_same_times(self):
+        self._sfx_scene("IMG002", [{"file": "alert_beep", "at": 2.5}])
+        p = A.plan(self.shots, cfg(), self.root)
+        tr = A.premiere_tracks(p, {e["path"]: 1.0 for e in p["sfx"]})
+        starts = [round(c[1], 2) for n, clips in tr if n.startswith("sfx") for c in clips if os.path.basename(c[0]) == "alert_beep.mp3" and c[1] >= 10]
+        self.assertEqual(starts, [12.5])
+
     def test_music_sections(self):
         c = cfg()
         c["music"].update(main="main", sections=[dict(track="alt", from_scene="scene-02", to_scene="scene-03"), dict(track="alt2", from_shot="IMG003")], gain_db={"alt2": 5})
