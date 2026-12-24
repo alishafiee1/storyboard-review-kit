@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "shot": "IMG005",
+  "request_hash": "219fe1bd33c59417bef3a89344bb14b89af94227",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "fog",
+      "type": "live",
+      "params": {
+        "density": 0.3
+      },
+      "start": 0.0,
+      "end": null
+    }
+  ],
+  "sfx": [
+    {
+      "file": "air_whoosh",
+      "at": 0.5,
+      "gain_db": -3
+    }
+  ],
+  "transition_in": {
+    "effect": "drawer",
+    "dur": 0.8
+  },
+  "transition_out": null
+}

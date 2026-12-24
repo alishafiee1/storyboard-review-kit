@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "shot": "IMG006",
+  "request_hash": "5cc78a15c101100e61d60c013ffb171e884c5d33",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "glow_pulse",
+      "type": "live",
+      "params": {
+        "x": 0.5,
+        "y": 0.35,
+        "mode": "flicker"
+      },
+      "start": 0.0,
+      "end": null
+    }
+  ],
+  "transition_in": {
+    "effect": "dissolve",
+    "dur": 1.0
+  },
+  "transition_out": null
+}

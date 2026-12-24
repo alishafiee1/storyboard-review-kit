@@ -1,0 +1,47 @@
+{
+  "music": {
+    "main": "sunset_plains_0.mp3",
+    "fade_in": 2,
+    "fade_out": 4,
+    "crossfade": 2.5,
+    "duck_db": 12,
+    "sections": [
+      {
+        "track": "yoiyami_core_theme_1.mp3",
+        "from_shot": "IMG004",
+        "to_shot": "IMG006"
+      },
+      {
+        "track": "first_light_particles_1.mp3",
+        "from_shot": "IMG007"
+      }
+    ]
+  },
+  "sfx_db": -6,
+  "ignore": [
+    "موسیقی",
+    "بدون افکت"
+  ],
+  "sfx": {
+    "ورق زدن": {
+      "file": "book_01",
+      "gain_db": 0
+    },
+    "ضربهٔ چوبی نرم": {
+      "file": "sfx100v2_wood_hit_01",
+      "gain_db": 0
+    },
+    "وزش هوای بلند": {
+      "file": "air_whoosh",
+      "gain_db": -3
+    },
+    "وزش هوا": {
+      "file": "sfx100v2_air_01",
+      "gain_db": -3
+    },
+    "کلیک": {
+      "file": "click_2",
+      "gain_db": -4
+    }
+  }
+}

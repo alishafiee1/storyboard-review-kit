@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "shot": "IMG002",
+  "request_hash": "dc12b5017a51818f35ddf1a896ac26af6add2b60",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "kenburns",
+      "type": "live",
+      "params": {
+        "zoom_to": 1.12
+      },
+      "start": 0.0,
+      "end": null
+    }
+  ],
+  "sfx": [
+    {
+      "file": "book_01",
+      "at": 1.0,
+      "gain_db": 0
+    }
+  ],
+  "transition_in": {
+    "effect": "dissolve",
+    "dur": 0.8
+  },
+  "transition_out": null
+}

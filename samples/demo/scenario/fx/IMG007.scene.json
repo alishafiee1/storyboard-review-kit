@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "shot": "IMG007",
+  "request_hash": "3e190f0aabf72232a82b889ccb02901f06b42c66",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "glow_pulse",
+      "type": "live",
+      "params": {
+        "x": 0.3,
+        "y": 0.3
+      },
+      "start": 0.0,
+      "end": null
+    }
+  ],
+  "sfx": [
+    {
+      "file": "sfx100v2_air_02",
+      "at": 0.2,
+      "gain_db": -3
+    }
+  ],
+  "transition_in": {
+    "effect": "dip_to_white",
+    "dur": 0.8
+  },
+  "transition_out": null
+}

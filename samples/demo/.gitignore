@@ -1,0 +1,27 @@
+# --- storyboard-review-kit ignore rules: added once, edit or delete any line freely ---
+.env
+kit-config.json
+.engine-backup/
+__pycache__/
+*.tmp
+graphify-out/
+videos/
+*_renders/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.m4v
+*.rar
+*.zip
+*.7z
+archive/
+audio/_samples/
+audio/_tests/
+.kit/history/
+.kit/undone/
+.kit/migrate-report-*.md
+.kit/review.git/
+.kit/review-media.json
+.kit/review-snapshot/

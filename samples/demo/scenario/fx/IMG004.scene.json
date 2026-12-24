@@ -1,0 +1,43 @@
+{
+  "v": 1,
+  "shot": "IMG004",
+  "request_hash": "e6338f4ae525eea6b80179449ed18e146d0e50fc",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "wind_streaks",
+      "type": "live",
+      "params": {
+        "count": 6,
+        "direction": "right"
+      },
+      "start": 0.0,
+      "end": null
+    },
+    {
+      "id": "e2",
+      "effect": "vignette",
+      "type": "baked",
+      "params": {
+        "strength": 0.4
+      },
+      "start": 0.0,
+      "end": null
+    }
+  ],
+  "sfx": [
+    {
+      "file": "sfx100v2_air_01",
+      "at": 0.3,
+      "gain_db": -3
+    }
+  ],
+  "transition_in": {
+    "effect": "dip_to_white",
+    "dur": 0.8
+  },
+  "transition_out": null
+}

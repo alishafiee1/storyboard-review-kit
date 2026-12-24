@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "shot": "IMG000",
+  "request_hash": "2c57fcb4a6992eecc63fc0a91fb7c0106333db6d",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "kenburns",
+      "type": "live",
+      "params": {
+        "zoom_to": 1.05
+      },
+      "start": 0.0,
+      "end": null
+    },
+    {
+      "id": "e2",
+      "effect": "title",
+      "type": "live",
+      "params": {
+        "text": "فانوس کنار دریا",
+        "position": "bottom-center"
+      },
+      "start": 0.5,
+      "end": null
+    }
+  ],
+  "transition_in": null,
+  "transition_out": null
+}

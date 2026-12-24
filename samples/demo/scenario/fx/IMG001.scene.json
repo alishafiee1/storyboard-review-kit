@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "shot": "IMG001",
+  "request_hash": "17ea3df3cdf1eb829fdecf8d0cf70393c242d930",
+  "style": "watercolor_storybook",
+  "speed": 1.0,
+  "hold_s": 0,
+  "effects": [
+    {
+      "id": "e1",
+      "effect": "kenburns",
+      "type": "live",
+      "params": {
+        "zoom_to": 1.08
+      },
+      "start": 0.0,
+      "end": null
+    }
+  ],
+  "transition_in": null,
+  "transition_out": null
+}
