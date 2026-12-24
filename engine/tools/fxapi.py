@@ -186,12 +186,15 @@ def _music_of(cfg, shots, shot):
     return dict(track=cfg["music"].get("main") or "", from_shot="", to_shot="", manual=False, section=None)
 
 
-def _text_sfx(cfg, fx_text):
+def _text_sfx(cfg, fx_text, dur=0.0):
+    """The sfx still coming from the «صدا:» text. dur = the shot length in seconds: an «at: end» sound sits at dur - 0.5 (+ offset), like audioplan.plan()."""
     import audioplan
     rows = []
     for frag in audioplan.sound_parts(fx_text):
         for h in audioplan.match_fragment(frag, cfg)[0]:
-            rows.append(dict(file=h["file"], at=float(h.get("offset", 0.0)) if h.get("at") != "end" else 0.0, gain_db=float(h.get("gain_db", 0.0)), loop=bool(h.get("loop"))))
+            off = float(h.get("offset", 0.0))
+            at = round(max(0.0, float(dur or 0.0) - 0.5 + off), 3) if h.get("at") == "end" else off
+            rows.append(dict(file=h["file"], at=at, gain_db=float(h.get("gain_db", 0.0)), loop=bool(h.get("loop"))))
     return rows
 
 
@@ -207,7 +210,13 @@ def sound_get(d):
     except sc.SceneError:
         sc_ = None
     rows = sc_.get("sfx") if isinstance(sc_, dict) else None
-    return dict(ok=True, shot=shot, present=present, shots=[s["id"] for s in _real_shots()], music=_music_of(cfg, _real_shots(), shot), sfx=rows, text_sfx=_text_sfx(cfg, info["fx"]) if rows is None else [],
+    dur = 0.0
+    if rows is None:
+        try:
+            dur = next((e["dur"] for e in project.timeline("fa") if e["id"] == shot), 0.0)
+        except Exception:
+            dur = 0.0
+    return dict(ok=True, shot=shot, present=present, shots=[s["id"] for s in _real_shots()], music=_music_of(cfg, _real_shots(), shot), sfx=rows, text_sfx=_text_sfx(cfg, info["fx"], dur) if rows is None else [],
                 music_files=_sound_files(root, "music"), sfx_files=_sound_files(root, "sfx"))
 
 

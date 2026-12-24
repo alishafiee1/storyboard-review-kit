@@ -84,6 +84,8 @@ class ApiTests(unittest.TestCase):
                 sec = json.load(f)["music"]["sections"]
             self.assertEqual(sec, [{"track": "a.mp3", "from_shot": "IMG002", "to_shot": "IMG003", "manual": True}])
             self.assertEqual(fxapi.sound_get({"shot": "IMG001"})["music"]["section"], None)
+            self.assertFalse(os.path.exists(os.path.join(root, "scenario", "fx", "IMG002.scene.json")))  # music only: the shot's scene.json is not made
+            self.assertIsNone(r["sfx"])
             r = fxapi.sound_save({"shot": "IMG002", "sfx": [{"file": "hit.mp3", "at": 1.5, "gain_db": -3}]})
             self.assertEqual(r["sfx"], [{"file": "hit.mp3", "at": 1.5, "gain_db": -3, "manual": True}])
             with open(os.path.join(root, "scenario", "fx", "IMG002.scene.json"), encoding="utf-8") as f:
@@ -97,6 +99,13 @@ class ApiTests(unittest.TestCase):
             with open(cfgp, "rb") as f:
                 self.assertEqual(f.read(), before)
             self.assertEqual(fxapi.sound_get({"shot": "IMG002"})["sfx"][0]["at"], 1.5)
+
+    def test_text_sfx_at_end(self):
+        cfg = {"sfx_db": 0, "sfx": {}}
+        hit = {"file": "hit.mp3", "at": "end", "offset": 0.2}
+        with mock.patch("audioplan.sound_parts", return_value=["x"]), mock.patch("audioplan.match_fragment", return_value=([hit], True)):
+            self.assertEqual(fxapi._text_sfx(cfg, "t", 4.0)[0]["at"], 3.7)  # shot length - 0.5 + offset, like plan()
+            self.assertEqual(fxapi._text_sfx(cfg, "t", 0.0)[0]["at"], 0.0)
 
     def test_set_edit_style(self):
         import settings
