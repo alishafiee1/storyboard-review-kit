@@ -153,6 +153,129 @@ def fx_apply_scene(d):
     return dict(ok=True, **project.apply_scene_defaults(scene_id, style=style, cat=catalog.by_id()))
 
 
+def _sound_files(root, sub):
+    d = os.path.join(root, "audio", sub)
+    return sorted(n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n))) if os.path.isdir(d) else []
+
+
+def _real_shots():
+    return [s for s in project.story_shots() if not re.fullmatch(r"IMG0+", s["id"])]
+
+
+def _section_range(sec, shots):
+    """(first index, end index) of a music section over the shots (end = the shot where the next track starts; None start = the section does not match any shot)."""
+    ids = [s["id"] for s in shots]
+
+    def at(scene, shot):
+        if scene:
+            return next((i for i, s in enumerate(shots) if s["scene"] == scene), None)
+        return ids.index(shot) if shot in ids else None
+    a = at(sec.get("from_scene"), sec.get("from_shot"))
+    b = at(sec.get("to_scene"), sec.get("to_shot")) if (sec.get("to_scene") or sec.get("to_shot")) else len(ids)
+    return (a, b if b is not None else len(ids))
+
+
+def _music_of(cfg, shots, shot):
+    """What plays on this shot: {track, from_shot, to_shot, manual, section} (section = index in music.sections, or None for the main track)."""
+    ids = [s["id"] for s in shots]
+    i = ids.index(shot) if shot in ids else -1
+    for k, sec in enumerate(cfg["music"].get("sections") or []):
+        a, b = _section_range(sec, shots)
+        if a is not None and a <= i < b:
+            return dict(track=sec.get("track", ""), from_shot=ids[a], to_shot=ids[b] if b < len(ids) else "", manual=bool(sec.get("manual")), section=k)
+    return dict(track=cfg["music"].get("main") or "", from_shot="", to_shot="", manual=False, section=None)
+
+
+def _text_sfx(cfg, fx_text, dur=0.0):
+    """The sfx still coming from the «صدا:» text. dur = the shot length in seconds: an «at: end» sound sits at dur - 0.5 (+ offset), like audioplan.plan()."""
+    import audioplan
+    rows = []
+    for frag in audioplan.sound_parts(fx_text):
+        for h in audioplan.match_fragment(frag, cfg)[0]:
+            off = float(h.get("offset", 0.0))
+            at = round(max(0.0, float(dur or 0.0) - 0.5 + off), 3) if h.get("at") == "end" else off
+            rows.append(dict(file=h["file"], at=at, gain_db=float(h.get("gain_db", 0.0)), loop=bool(h.get("loop"))))
+    return rows
+
+
+@route("/api/sound/get")
+def sound_get(d):
+    """The sound of one shot: the music playing on it, its sfx list (None = it still comes from the «صدا:» text, shown in text_sfx) and the files that exist."""
+    import audioplan
+    shot, info = _shot(d)
+    root = project.root()
+    cfg, present = audioplan.load_config(root)
+    try:
+        sc_ = sc.load(root, shot)
+    except sc.SceneError:
+        sc_ = None
+    rows = sc_.get("sfx") if isinstance(sc_, dict) else None
+    dur = 0.0
+    if rows is None:
+        try:
+            dur = next((e["dur"] for e in project.timeline("fa") if e["id"] == shot), 0.0)
+        except Exception:
+            dur = 0.0
+    return dict(ok=True, shot=shot, present=present, shots=[s["id"] for s in _real_shots()], music=_music_of(cfg, _real_shots(), shot), sfx=rows, text_sfx=_text_sfx(cfg, info["fx"], dur) if rows is None else [],
+                music_files=_sound_files(root, "music"), sfx_files=_sound_files(root, "sfx"))
+
+
+@route("/api/sound/save")
+def sound_save(d):
+    """Save the music range ({"music": {track, from_shot, to_shot}}) into scenario/audio.json and/or the sfx list ({"sfx": [{file, at, ...}]}) into the shot's scene.json. Every saved row gets manual: true."""
+    import audioplan
+    shot, info = _shot(d)
+    root = project.root()
+    cat = catalog.by_id()
+    sfx = d.get("sfx")
+    music = d.get("music")
+    if sfx is None and music is None:
+        raise sc.SceneError("sound", "چیزی برای ذخیره نیست / nothing to save")
+    new_scene = None
+    if sfx is not None:  # check first, write later: a refused value must leave every file as it was
+        if not isinstance(sfx, list) or not all(isinstance(r, dict) for r in sfx):
+            raise sc.SceneError("sfx", "must be a list of objects")
+        scene, _src = project.scene_for(shot, info["fx"], cat)
+        new_scene = dict(scene, shot=shot, request_hash=sc.request_hash(info["fx"]), sfx=[dict(r, manual=True) for r in sfx])
+        sc.validate(new_scene, cat)
+    new_cfg = None
+    if music is not None:
+        shots = _real_shots()
+        ids = [s["id"] for s in shots]
+        if not isinstance(music, dict):
+            raise sc.SceneError("music", "must be an object")
+        track, fr, to = music.get("track"), music.get("from_shot") or shot, music.get("to_shot") or ""
+        if not isinstance(track, str) or not track.strip() or re.search(r"[\\/]", track):
+            raise sc.SceneError("music.track", "نام قطعه درست نیست / must be a music file name")
+        if fr not in ids or (to and to not in ids) or (to and ids.index(to) <= ids.index(fr)):
+            raise sc.SceneError("music.from_shot", "بازه درست نیست؛ «تا نما» باید بعد از «از نما» باشد / the range is not valid")
+        path = os.path.join(root, audioplan.CONFIG_REL)
+        raw = {}
+        if os.path.isfile(path):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    raw = json.load(f)
+            except (OSError, ValueError):
+                raise ValueError("scenario/audio.json خراب است؛ اول درستش کن / scenario/audio.json is damaged")
+            if not isinstance(raw, dict) or not isinstance(raw.get("music", {}), dict):
+                raise ValueError("scenario/audio.json شکل درست ندارد / scenario/audio.json has the wrong shape")
+        m = raw.setdefault("music", {})
+        secs = list(m.get("sections") or [])
+        cur = _music_of(audioplan.load_config(root)[0], shots, shot)["section"]
+        sec = dict(track=track.strip(), from_shot=fr, **({"to_shot": to} if to else {}), manual=True)
+        if cur is not None and cur < len(secs):
+            secs[cur] = sec
+        else:
+            secs.append(sec)
+        m["sections"] = secs
+        new_cfg = (path, raw)
+    if new_scene is not None:
+        sc.save(root, new_scene, cat)
+    if new_cfg:
+        sc.write_atomic(new_cfg[0], json.dumps(new_cfg[1], ensure_ascii=False, indent=2) + "\n")
+    return sound_get(d)
+
+
 def _read(*parts):
     with open(os.path.join(ENGINE_DIR, *parts), encoding="utf-8") as f:
         return f.read()

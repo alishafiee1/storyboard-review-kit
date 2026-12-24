@@ -28,6 +28,7 @@ export async function buildFx() {
 <button type="button" class="quiet" data-testid="fx-play-audio" data-help="fxplayaudio" style="min-height:40px">پخش با صدا</button>
 <button type="button" class="quiet" data-testid="fx-apply-scene" data-help="fxapplyscene" style="min-height:40px">اعمال سبک روی همهٔ نماهای این صحنه</button>
 <button type="button" class="quiet" data-testid="fx-pick-style" data-help="fxpickstyle" style="min-height:40px">انتخاب سبک ادیت</button></div>
+<div data-testid="sound-box"></div>
 <p class="muted" data-testid="fx-style-cur"></p>
 <p class="muted" data-testid="fx-msg" aria-live="polite"></p>
 <video data-testid="fx-player" controls playsinline hidden style="max-width:100%"></video>`;
@@ -71,6 +72,7 @@ export async function buildFx() {
     msg(String(e.message || e));
   }
   sync();
+  import('./soundpane.js').then(m => m.mountSound(q('sound-box'), shot));
   q('fx-apply-scene').onclick = async () => {
     try {
       const r = await api('/api/fx/apply_scene', { shot });

@@ -68,6 +68,45 @@ class ApiTests(unittest.TestCase):
         fxapi.send_sample(h)
         self.assertEqual(h.status, 404)
 
+    def test_sound_get_and_save(self):
+        with K.project() as root:
+            os.makedirs(os.path.join(root, "audio", "music"))
+            os.makedirs(os.path.join(root, "audio", "sfx"))
+            for p in ("music/a.mp3", "sfx/hit.mp3"):
+                open(os.path.join(root, "audio", *p.split("/")), "wb").close()
+            cfgp = os.path.join(root, "scenario", "audio.json")
+            r = fxapi.sound_get({"shot": "IMG002"})
+            self.assertFalse(r["present"])
+            self.assertEqual((r["music_files"], r["sfx_files"], r["sfx"]), (["a.mp3"], ["hit.mp3"], None))
+            r = fxapi.sound_save({"shot": "IMG002", "music": {"track": "a.mp3", "from_shot": "IMG002", "to_shot": "IMG003"}})
+            self.assertEqual((r["music"]["track"], r["music"]["from_shot"], r["music"]["to_shot"], r["music"]["manual"]), ("a.mp3", "IMG002", "IMG003", True))
+            with open(cfgp, encoding="utf-8") as f:
+                sec = json.load(f)["music"]["sections"]
+            self.assertEqual(sec, [{"track": "a.mp3", "from_shot": "IMG002", "to_shot": "IMG003", "manual": True}])
+            self.assertEqual(fxapi.sound_get({"shot": "IMG001"})["music"]["section"], None)
+            self.assertFalse(os.path.exists(os.path.join(root, "scenario", "fx", "IMG002.scene.json")))  # music only: the shot's scene.json is not made
+            self.assertIsNone(r["sfx"])
+            r = fxapi.sound_save({"shot": "IMG002", "sfx": [{"file": "hit.mp3", "at": 1.5, "gain_db": -3}]})
+            self.assertEqual(r["sfx"], [{"file": "hit.mp3", "at": 1.5, "gain_db": -3, "manual": True}])
+            with open(os.path.join(root, "scenario", "fx", "IMG002.scene.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["sfx"][0]["manual"], True)
+            with open(cfgp, "rb") as f:
+                before = f.read()
+            with self.assertRaises(S.SceneError):
+                fxapi.sound_save({"shot": "IMG002", "sfx": [{"file": "hit.mp3", "at": -1}]})
+            with self.assertRaises(S.SceneError):
+                fxapi.sound_save({"shot": "IMG002", "music": {"track": "a.mp3", "from_shot": "IMG003", "to_shot": "IMG002"}})
+            with open(cfgp, "rb") as f:
+                self.assertEqual(f.read(), before)
+            self.assertEqual(fxapi.sound_get({"shot": "IMG002"})["sfx"][0]["at"], 1.5)
+
+    def test_text_sfx_at_end(self):
+        cfg = {"sfx_db": 0, "sfx": {}}
+        hit = {"file": "hit.mp3", "at": "end", "offset": 0.2}
+        with mock.patch("audioplan.sound_parts", return_value=["x"]), mock.patch("audioplan.match_fragment", return_value=([hit], True)):
+            self.assertEqual(fxapi._text_sfx(cfg, "t", 4.0)[0]["at"], 3.7)  # shot length - 0.5 + offset, like plan()
+            self.assertEqual(fxapi._text_sfx(cfg, "t", 0.0)[0]["at"], 0.0)
+
     def test_set_edit_style(self):
         import settings
         sid = next(s["id"] for s in fxapi.fx_catalog({})["styles"] if s.get("status") == "active")
@@ -373,6 +412,13 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(g["scene"]["effects"], [])
             open(p, "w").write("{broken")
             self.assertIn("file", fxapi.fx_get({"shot": "IMG002"})["problem"])
+
+    def test_sound_save_does_not_send_sfx_when_shot_has_no_list(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        src = open(os.path.join(here, "..", "ui", "soundpane.js"), encoding="utf-8").read()
+        body_line = [l for l in src.splitlines() if "const body" in l][0]
+        self.assertIn("d.sfx === null ? {}", body_line)
+        self.assertNotIn("fromText ?", body_line)
 
 
 if __name__ == "__main__":
