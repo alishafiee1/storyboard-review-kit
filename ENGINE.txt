@@ -165,6 +165,8 @@ engine/starter/subtitles/.gitkeep
 engine/starter/videos/clips/.gitkeep
 engine/starter/voices/.gitkeep
 engine/tools/fxapi.py
+engine/tools/soundlib.py
+engine/tools/ui/soundlib.js
 engine/tools/ui/fxpane.js
 engine/tools/ui/fxparams.js
 engine/skills/ai/fx.md

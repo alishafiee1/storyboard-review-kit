@@ -589,3 +589,4 @@ import scenarioapi  # registers the scenario upload route
 import projects  # registers the projects routes
 import aiapi  # registers the AI services routes
 import fxapi  # registers the effects routes (/api/fx/...)
+import soundlib  # registers the sound library routes (/api/sound/library ...)
