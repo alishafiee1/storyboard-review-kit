@@ -77,7 +77,7 @@ class ApiTests(unittest.TestCase):
             cfgp = os.path.join(root, "scenario", "audio.json")
             r = fxapi.sound_get({"shot": "IMG002"})
             self.assertFalse(r["present"])
-            self.assertEqual((r["music_files"], r["sfx_files"], r["sfx"]), (["a.mp3"], ["hit.mp3"], None))
+            self.assertEqual((r["music_files"].count("a.mp3"), r["sfx_files"].count("hit.mp3"), r["sfx"]), (1, 1, None))  # project files + the kit's default library (card 035)
             r = fxapi.sound_save({"shot": "IMG002", "music": {"track": "a.mp3", "from_shot": "IMG002", "to_shot": "IMG003"}})
             self.assertEqual((r["music"]["track"], r["music"]["from_shot"], r["music"]["to_shot"], r["music"]["manual"]), ("a.mp3", "IMG002", "IMG003", True))
             with open(cfgp, encoding="utf-8") as f:

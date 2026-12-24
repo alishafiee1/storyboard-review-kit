@@ -3,7 +3,7 @@
 Every error is a plain message with the field name (SceneError -> 400 {"error", "field"}); never a traceback. Shot ids and paths are validated."""
 import json, os, re, urllib.parse
 
-import jobs, kitcore, settings
+import jobs, kitcore, settings, soundlib
 from api import route
 from fx import backend, cache, catalog, project, scene as sc
 from fx import compile as fxcompile
@@ -217,7 +217,7 @@ def sound_get(d):
         except Exception:
             dur = 0.0
     return dict(ok=True, shot=shot, present=present, shots=[s["id"] for s in _real_shots()], music=_music_of(cfg, _real_shots(), shot), sfx=rows, text_sfx=_text_sfx(cfg, info["fx"], dur) if rows is None else [],
-                music_files=_sound_files(root, "music"), sfx_files=_sound_files(root, "sfx"))
+                music_files=soundlib.files(root, "music"), sfx_files=soundlib.files(root, "sfx"))
 
 
 @route("/api/sound/save")
@@ -269,6 +269,11 @@ def sound_save(d):
             secs.append(sec)
         m["sections"] = secs
         new_cfg = (path, raw)
+    if new_scene is not None:
+        for r in new_scene["sfx"]:
+            soundlib.ensure_copy(root, "sfx", r.get("file"))
+    if new_cfg:
+        soundlib.ensure_copy(root, "music", music["track"].strip())
     if new_scene is not None:
         sc.save(root, new_scene, cat)
     if new_cfg:

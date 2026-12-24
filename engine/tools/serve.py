@@ -240,7 +240,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             return self._json(400, {"error": "bad size"})
-        if n <= 0 or n > (4_000_000 if self.path == "/api/scenario/upload" else 200000):
+        if n <= 0 or n > (30_000_000 if self.path == "/api/sound/upload" else 4_000_000 if self.path == "/api/scenario/upload" else 200000):
             left = min(n, 8_000_000)  # read the refused body first: closing with unread data resets the connection on Windows and the page never sees the answer
             while left > 0:
                 chunk = self.rfile.read(min(left, 65536))

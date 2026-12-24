@@ -1,4 +1,5 @@
 import { api, esc } from './core.js';
+import { mountSoundLib } from './soundlib.js';
 /* «صدا» section of the effects drawer (card 031): the music playing on this shot (range + track) and the shot's sound effects.
    Everything the user saves here is marked manual. Reads /api/sound/get, writes /api/sound/save. */
 const opts = (list, cur) => (list.includes(cur) || !cur ? list : [cur, ...list]).map(f => `<option value="${ esc(f) }"${ f === cur ? ' selected' : '' }>${ esc(f) }</option>`).join('');
@@ -32,7 +33,13 @@ ${ fromText ? '' : `<button type="button" class="quiet" data-del="${ i }" data-t
 <div data-testid="sound-sfx">${ rows.map(rowHtml).join('') }</div>
 <div class="row">${ fromText ? '<button type="button" class="quiet" data-testid="sound-sfx-convert" style="min-height:40px">تبدیل به فهرست</button>' : '<button type="button" class="quiet" data-testid="sound-sfx-add" style="min-height:40px">افزودن افکت</button>' }
 <button type="button" class="quiet" data-testid="sound-save" data-help="soundsave" style="min-height:40px">ذخیرهٔ صدا</button></div>
-<p class="muted" data-testid="sound-msg" aria-live="polite"></p>`;
+<p class="muted" data-testid="sound-msg" aria-live="polite"></p>
+<div data-testid="sound-lib-host"></div>`;
+    mountSoundLib(box.querySelector('[data-testid="sound-lib-host"]'),async () => {
+      const n = await api('/api/sound/get', { shot });
+      d.music_files = n.music_files;
+      d.sfx_files = n.sfx_files;
+    });
     const q = s => box.querySelector(`[data-testid="${ s }"]`), msg = t => q('sound-msg').textContent = t;
     const read = () => rows = [...box.querySelectorAll('[data-testid="sound-sfx-row"]')].map(el => {
       const g = k => el.querySelector(`[data-k="${ k }"]`).value;
