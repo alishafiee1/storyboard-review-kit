@@ -661,7 +661,7 @@
   color:var(--ink-muted);
 }
 
-#q {
+#q, .fxsearch {
   width:100%;
   margin:4px 0 12px;
   padding:8px 12px;

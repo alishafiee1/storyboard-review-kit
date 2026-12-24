@@ -1,6 +1,7 @@
 import { api, esc } from './core.js';
 import { ic } from './icons.js';
 import { curImg } from './player.js';
+import { matches } from './normsearch.js';
 /* The effects form of the pane (card 034): project style, the checklist of effects grouped by category (Baked / Live badge, parameter inputs with min/max hints),
    Save and Suggest with AI. Suggest fills the form only; nothing is written until Save. Every control has an ASCII data-testid. */
 const BADGE = { baked: 'پخته', live: 'زنده' };
@@ -64,12 +65,13 @@ export function formHtml(cat, scene, cutIn) {
     on[tin.effect] = tin.params || {};
   const groups = cat.categories.map(c => `<fieldset><legend>${ esc(c.title_fa) }</legend>` + cat.effects.filter(e => e.category === c.id).map(e => {
     const vals = on[e.id], inner = Object.entries(e.params).map(([n, p]) => paramHtml(e.id, n, p, vals && n in vals ? vals[n] : p.default)).join('');
-    return `<div class="fxrow"><label><input type="checkbox" data-eff="${ e.id }" data-kind="${ e.category === 'transition' ? 'tr' : 'fx' }"${ vals ? ' checked' : '' }> ${ esc(e.title_fa) } <span class="badge ${ e.type }">${ BADGE[e.type] }</span></label><div class="fxpar"${ vals ? '' : ' hidden' }>${ inner }${ isNumP(e.params.x) && isNumP(e.params.y) ? `<button type="button" class="quiet" data-testid="fx-pick-${ e.id }" data-help="fxpick" style="min-height:40px">${ ic('target') } انتخاب جا روی تصویر</button>` : '' }</div></div>`;
+    return `<div class="fxrow" data-names="${ esc([e.title_fa, e.title_en, e.id].join('|')) }"><label><input type="checkbox" data-eff="${ e.id }" data-kind="${ e.category === 'transition' ? 'tr' : 'fx' }"${ vals ? ' checked' : '' }> ${ esc(e.title_fa) } <span class="badge ${ e.type }">${ BADGE[e.type] }</span></label><div class="fxpar"${ vals ? '' : ' hidden' }>${ inner }${ isNumP(e.params.x) && isNumP(e.params.y) ? `<button type="button" class="quiet" data-testid="fx-pick-${ e.id }" data-help="fxpick" style="min-height:40px">${ ic('target') } انتخاب جا روی تصویر</button>` : '' }</div></div>`;
   }).join('') + '</fieldset>').join('');
   const styles = `<label class="fld">سبک پروژه<select data-testid="fx-style"><option value="">—</option>${ cat.styles.map(s => `<option value="${ esc(s.id) }">${ esc(s.title_fa) }</option>`).join('') }</select></label>`;
   const hold = `<label class="fld" data-help="fxhold">مکث بعد از آخرین متن (ثانیه) <small class="muted" dir="ltr">0..8 / auto</small><input type="text" data-testid="fx-hold" inputmode="decimal" value="${ esc(scene.hold_s === 'auto' ? 'auto' : scene.hold_s || 0) }"></label>`;
   const trDur = `<label class="fld" data-testid="fx-tr-in" data-help="fxtrin">ترنزیشن شروع این نما: مدت (ثانیه) <small class="muted" dir="ltr">0.1..3</small><input type="number" data-testid="fx-tr-in-dur" min="0.1" max="3" step="any" value="${ tin ? tin.dur : 0.8 }"></label>`;
-  return `${ styles }${ hold }${ trDur }<div data-testid="fx-list">${ groups }</div>
+  const search = '<input type="search" class="fxsearch" data-testid="fx-search" placeholder="جست‌وجو در افکت‌ها و ترنزیشن‌ها…" aria-label="جست‌وجو در افکت‌ها و ترنزیشن‌ها">';
+  return `${ styles }${ hold }${ trDur }${ search }<p class="muted" data-testid="fx-search-empty" hidden>چیزی پیدا نشد</p><div data-testid="fx-list">${ groups }</div>
 <p class="muted" data-testid="fx-empty"${ (scene.effects || []).length || tin ? ' hidden' : '' }>هنوز افکتی برای این نما انتخاب نشده.</p>
 <div class="row"><button type="button" class="quiet" data-testid="fx-save" data-help="fxsave" style="min-height:40px">ذخیره</button><button type="button" class="quiet" data-testid="fx-suggest" data-help="fxsuggest" style="min-height:40px">پیشنهاد هوش مصنوعی</button></div>`;
 }
@@ -127,6 +129,16 @@ export function mountForm(host, shot, d, cat, msg, onSaved) {
   endPick();
   host.innerHTML = formHtml(cat, d.scene, d.cut_in === undefined ? undefined : d.cut_in);
   const q = s => host.querySelector(`[data-testid="${ s }"]`);
+  q('fx-search').oninput = () => {
+    let any = false;
+    host.querySelectorAll('.fxrow').forEach(r => {
+      const show = matches(q('fx-search').value, r.dataset.names.split('|')) || !!r.querySelector('[data-eff]:checked');
+      r.hidden = !show;
+      any = any || show;
+    });
+    host.querySelectorAll('[data-testid="fx-list"] fieldset').forEach(f => f.hidden = !f.querySelector('.fxrow:not([hidden])'));
+    q('fx-search-empty').hidden = any;
+  };
   q('fx-style').value = d.style || '';
   q('fx-style').onchange = async () => {
     try {
