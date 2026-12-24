@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Slow actions that talk to the network (voices, samples, subtitles) and the shared state of the running voice job."""
 import os, re, threading
+import samples
 from kitcore import BOOK_RULES, LANGS, LOCK, MODEL_RE, ROOT, STORY, VOICE_RE, book_path, read_lines, write_lines
 from story import spoken_lines, story_scenes
 from edits import pick_made, stale_lines
@@ -45,19 +46,26 @@ def api_sample(d):
     bad = tts.voice_problem(model, voice)
     if bad:
         raise ValueError(bad)
+    lang, text = samples.clean(d)
+    url = samples.find(model, voice, lang, text)
+    if url:
+        return {"ok": True, "url": url, "cached": True}
     key = voices.load_key()
     if not key:
         raise ValueError("کلید API پیدا نشد")
-    name = re.sub(r"[^A-Za-z0-9_.-]", "_", model) + "__" + re.sub(r"[^A-Za-z0-9_.-]", "_", voice) + ".mp3"
-    p = os.path.join(ROOT, "audio", "_samples", name)
-    if not os.path.exists(p):
-        try:
-            data = tts.synth(model, voice, SAMPLE_TEXT, key)
-        except RuntimeError as e:
-            raise ValueError(str(e))
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, "wb").write(data)
-    return {"ok": True, "url": "audio/_samples/" + name}
+    try:
+        data = tts.synth(model, voice, text, key)
+    except RuntimeError as e:
+        raise ValueError(str(e))
+    return {"ok": True, "url": samples.save(model, voice, lang, text, data), "cached": False}
+
+
+def api_sample_list(d):
+    """Earlier samples of this model + voice (only those)."""
+    model, voice = str(d.get("model", "")), str(d.get("voice", ""))
+    if not MODEL_RE.fullmatch(model) or not VOICE_RE.fullmatch(voice):
+        raise ValueError("bad model or voice")
+    return {"ok": True, "samples": samples.listing(model, voice)}
 
 
 def regen_job(scene="", image="", book="story", images=()):
@@ -267,7 +275,7 @@ def api_premiere_check(d):
     return {"ok": True, "xmls": out}
 
 
-SLOW = {"/api/pack": api_pack, "/api/premiere/export": api_premiere_export, "/api/premiere/check": api_premiere_check, "/api/tonesample": api_tonesample, "/api/settings/testkey": lambda d: __import__("settings").test_key(), "/api/subtitles": api_subtitles, "/api/voices/refresh": api_refresh, "/api/sample": api_sample, "/api/regen": api_regen, "/api/linevoice": api_linevoice}
+SLOW = {"/api/pack": api_pack, "/api/premiere/export": api_premiere_export, "/api/premiere/check": api_premiere_check, "/api/tonesample": api_tonesample, "/api/settings/testkey": lambda d: __import__("settings").test_key(), "/api/subtitles": api_subtitles, "/api/voices/refresh": api_refresh, "/api/sample": api_sample, "/api/sample/list": api_sample_list, "/api/regen": api_regen, "/api/linevoice": api_linevoice}
 
 
 SAMPLE_TEXT = "سلام، این یه نمونهٔ صداست. امروز می‌خوام یه چیز جالب بهت نشون بدم."

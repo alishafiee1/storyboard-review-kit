@@ -1,5 +1,5 @@
 import { S } from './state.js';
-import { TT, api, askAlert, askConfirm, esc, fa, fail, modelById, modelOpts, pollJob, sample } from './core.js';
+import { TT, api, askAlert, askConfirm, esc, fa, fail, modelById, modelOpts, pollJob, playUrl, sample } from './core.js';
 import { bindSpeakerVoiceControls, confirmEstimate, renderVoiceProblems, speakerVoiceControl } from './voicecheck.js';
 import { toneKnown, unknownTones } from './render.js';
 import { keySrc, keysClick, voiceHtml } from './keys.js';
@@ -163,6 +163,23 @@ async function onClick(e) {
     } else if (d.smp !== undefined) {
       const s = S.P.speakers[+d.smp], sel = $(`select[data-sv-sel="${ d.smp }"]`, EL), inp = $(`input[data-sv="${ d.smp }"]`, EL);
       sample(dm, sel && sel.value !== '__other__' ? sel.value : inp && inp.value ? inp.value.trim() : s.voice, b);
+    } else if (d.smpgo !== undefined || d.smpls !== undefined) {
+      const i = d.smpgo !== undefined ? d.smpgo : d.smpls, s = S.P.speakers[+i], sel = $(`select[data-sv-sel="${ i }"]`, EL), inp = $(`input[data-sv="${ i }"]`, EL);
+      const voice = sel && sel.value !== '__other__' ? sel.value : inp && inp.value ? inp.value.trim() : s.voice;
+      if (d.smpgo !== undefined) {
+        sample(dm, voice, b, { lang: $(`select[data-smp-lang="${ i }"]`, EL).value, text: $(`input[data-smp-text="${ i }"]`, EL).value });
+      } else {
+        const box = $(`[data-smp-list="${ i }"]`, EL);
+        try {
+          const r = await api('/api/sample/list', { model: dm, voice });
+          box.innerHTML = r.samples.length ? r.samples.map((x, n) => `<div style="display:flex;gap:6px;align-items:center"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ esc(x.text) }</span><span>${ x.lang === 'en' ? 'انگلیسی' : 'فارسی' }</span><button type="button" class="outline" data-smpplay="${ esc(x.url) }">پخش</button></div>`).join('') : 'نمونهٔ قبلی نیست';
+          box.hidden = false;
+        } catch (e) {
+          fail(e);
+        }
+      }
+    } else if (d.smpplay) {
+      playUrl(d.smpplay).catch(fail);
     } else if (d.vrf) {
       b.disabled = true;
       const m = $('[data-vmsg]', EL);

@@ -188,7 +188,11 @@ export const voiceOpts = (model, sel) => {
   return vs.map(v => `<option value="${ esc(v.name) }"${ v.name === sel ? ' selected' : '' }>${ esc(v.name) }${ v.accent && v.accent !== '؟' ? ' · ' + esc(v.accent) : '' }</option>`).join('') + (sel && !vs.some(v => v.name === sel) ? `<option value="${ esc(sel) }" selected>${ vs.length ? '' : '' }${ esc(sel) }${ vs.length ? ' (توی این مدل نیست)' : '' }</option>` : '');
 };
 const smpAudio = new Audio();
-export async function sample(model, voice, btn) {
+export function playUrl(url) {
+  smpAudio.src = url;
+  return smpAudio.play();
+}
+export async function sample(model, voice, btn, extra) {
   const t = btn.textContent;
   btn.disabled = true;
   btn.textContent = '…';
@@ -196,7 +200,8 @@ export async function sample(model, voice, btn) {
   try {
     const r = await api('/api/sample', {
       model,
-      voice
+      voice,
+      ...(extra || {})
     });
     smpAudio.src = r.url;
     await smpAudio.play();

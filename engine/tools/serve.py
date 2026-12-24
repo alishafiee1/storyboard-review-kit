@@ -188,6 +188,17 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p.startswith("/api/fx/sample/"):  # the 10-second sample video of an active edit style
             import fxapi
             return fxapi.send_sample(self)
+        if p == "/api/sample/file":  # a stored voice sample (only a bare .mp3 name inside the samples folder)
+            import samples
+            sp = samples.file_path((urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("n") or [""])[0])
+            if not sp:
+                return self._json(404, {"error": "sample not found"})
+            b = open(sp, "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/mpeg")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            return self.wfile.write(b)
         if p == "/api/projects":
             import projects
             return self._json(200, projects.api_projects({}))

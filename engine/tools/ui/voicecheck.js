@@ -36,6 +36,15 @@ export function speakerVoiceControl(s, i, dm, haveVoices) {
       <button type="button" class="outline" data-smp="${ i }">نمونه</button>
     </div>
     <input type="text" list="voicel" value="${ esc(s.voice) }" placeholder="صدا (مثلاً george)" data-sv="${ i }" aria-label="صدا" style="display:none;width:100%">
+    <details class="smp-box"><summary>نمونهٔ دلخواه</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <select data-smp-lang="${ i }" aria-label="زبان نمونه"><option value="fa">فارسی</option><option value="en">انگلیسی</option></select>
+        <input type="text" data-smp-text="${ i }" placeholder="متن دلخواه؛ خالی یعنی جملهٔ پیش‌فرض" aria-label="متن نمونه" style="flex:1;min-width:140px">
+        <button type="button" class="outline" data-smpgo="${ i }">بساز و پخش</button>
+        <button type="button" class="outline" data-smpls="${ i }">نمونه‌های قبلی</button>
+      </div>
+      <div data-smp-list="${ i }" hidden></div>
+    </details>
   </div>`;
 }
 
