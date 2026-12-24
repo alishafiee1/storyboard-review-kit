@@ -124,6 +124,7 @@ engine/tools/scenarioapi.py
 engine/tools/toolsapi.py
 engine/starter/.gitignore
 engine/starter/CLAUDE.md
+engine/starter/AGENTS.md
 engine/starter/audio/en/.gitkeep
 engine/starter/audio/fa/.gitkeep
 engine/starter/images/refs/CH/.gitkeep
