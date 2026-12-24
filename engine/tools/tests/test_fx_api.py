@@ -207,7 +207,7 @@ class ApiTests(unittest.TestCase):
         with K.project() as root:
             S.set_style(root, "warm_cinematic", set(catalog.styles()))
             self.mock_ai(root, json.dumps({"speed": 1.0, "effects": [{"effect": "kenburns", "params": {"zoom_to": 1.15}}, {"effect": "dust", "params": {"count": 40}, "start": 0.5}],
-                                           "transition_out": {"effect": "dissolve", "dur": 0.6}}))
+                                           "transition_in": {"effect": "dissolve", "dur": 0.8}, "transition_out": {"effect": "wipe", "dur": 0.5}}))
             before = K.tree(root, skip=(".kit",))
             r = fxapi.fx_suggest({"shot": "IMG001"})
             self.assertEqual((r["ok"], r["saved"], r["source"]), (True, False, "ai"))
@@ -215,6 +215,8 @@ class ApiTests(unittest.TestCase):
             self.assertEqual([(e["id"], e["effect"], e["type"]) for e in s["effects"]], [("e1", "kenburns", "live"), ("e2", "dust", "live")])
             self.assertEqual(s["effects"][1]["start"], 0.5)
             self.assertEqual((s["shot"], s["style"], s["request_hash"]), ("IMG001", "warm_cinematic", S.request_hash("زوم آهسته و گرد و غبار")))
+            self.assertEqual(s["transition_in"], {"effect": "dissolve", "dur": 0.8})
+            self.assertNotIn("transition_out", s)
             S.validate(s, CAT)
             self.assertEqual(K.tree(root, skip=(".kit",)), before)  # not saved
             self.assertFalse(os.path.exists(os.path.join(root, "scenario", "fx", "IMG001.scene.json")))

@@ -180,7 +180,7 @@ def scene_from_ai(text, shot, fx_text, style, cat):
         known = cat.get(e.get("effect"))
         effects.append(dict(id=e.get("id") or "e%d" % (i + 1), effect=e.get("effect"), type=e.get("type") or (known or {}).get("type"), params=e.get("params") or {},
                             start=e.get("start", 0.0), end=e.get("end")))
-    scene = dict(v=1, shot=shot, request_hash=sc.request_hash(fx_text), style=style, speed=raw.get("speed", 1.0), effects=effects, transition_out=raw.get("transition_out"))
+    scene = dict(v=1, shot=shot, request_hash=sc.request_hash(fx_text), style=style, speed=raw.get("speed", 1.0), effects=effects, transition_in=raw.get("transition_in"))
     try:
         sc.validate(scene, cat)
     except sc.SceneError as e:
