@@ -21,8 +21,8 @@ export async function mountSoundLib(box, onChange) {
       return;
     }
     const list = tab === 'used' ? d.used : d.library;
-    const row = (r, hid) => `<div class="row" data-testid="sound-lib-row" data-file="${ esc(r.file) }" data-kind="${ r.kind }" data-names="${ esc([r.title_fa, r.title_en, r.file].join('|')) }">
-<span>${ esc(r.title_fa) }</span><span class="muted">${ r.kind === 'music' ? 'موسیقی' : 'افکت' }${ r.category ? ' · ' + esc(r.category) : '' } · ${ r.origin === 'engine' ? 'پیش‌فرض' : 'افزودهٔ شما' }</span>
+    const row = (r, hid) => `<div class="row" data-testid="sound-lib-row" data-file="${ esc(r.file) }" data-kind="${ r.kind }" data-names="${ esc([r.title_fa, r.title_en, r.file, r.category_fa, r.category].join('|')) }">
+<span>${ esc(r.title_fa) }</span><span class="muted">${ r.kind === 'music' ? 'موسیقی' : 'افکت' }${ r.category ? ' · ' + esc(r.category_fa || r.category) : '' } · ${ r.origin === 'engine' ? 'پیش‌فرض' : 'افزودهٔ شما' }</span>
 ${ r.used_by.length ? `<span class="muted">در: ${ r.used_by.map(esc).join('، ') }</span>` : '' }
 <audio controls preload="none" src="${ esc(r.url) }" style="height:32px"></audio>
 ${ hid ? `<button type="button" class="quiet" data-restore="${ esc(r.id) }" style="min-height:40px">برگرداندن</button>`

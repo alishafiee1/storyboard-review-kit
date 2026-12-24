@@ -155,7 +155,7 @@ def fx_apply_scene(d):
 
 def _sound_files(root, sub):
     d = os.path.join(root, "audio", sub)
-    return sorted(n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n))) if os.path.isdir(d) else []
+    return sorted(n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n)) and n.lower().endswith((".mp3", ".wav", ".ogg", ".m4a"))) if os.path.isdir(d) else []
 
 
 def _real_shots():

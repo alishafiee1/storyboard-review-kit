@@ -91,21 +91,32 @@ def _used(root):
     return use
 
 
+def _cat_fa(kind):
+    try:
+        with open(os.path.join(kitcore.ENGINE, "audio", "catalog.json"), encoding="utf-8") as f:
+            cats = json.load(f).get("categories", {}).get(kind) or []
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {c["id"]: c.get("title_fa") for c in cats if isinstance(c, dict) and c.get("id")}
+
+
 def _rows(root):
-    """(visible rows, hidden default rows). Each row: kind file title_fa category origin id used_by url."""
+    """(visible rows, hidden default rows). Each row: kind file title_fa category category_fa origin id used_by url."""
     use = _used(root)
     hidden = set(_hidden(root))
     vis, hid = [], []
     for kind in KINDS:
         known = set()
+        fa = _cat_fa(kind)
         for r in _defaults(kind):
             known.add(r["name"])
-            row = dict(kind=kind, file=r["name"], title_fa=r.get("title_fa") or r["name"], category=r.get("category", ""), origin="engine", id=r.get("id", r["name"]),
+            cat = r.get("category", "")
+            row = dict(kind=kind, file=r["name"], title_fa=r.get("title_fa") or r["name"], category=cat, category_fa=fa.get(cat) or cat, origin="engine", id=r.get("id", r["name"]),
                        used_by=use.get(_stem(r["name"]), []), url="/engine/audio/" + r["file"])
             (hid if row["id"] in hidden else vis).append(row)
         for n in _project_files(root, kind):
             if n not in known:
-                vis.append(dict(kind=kind, file=n, title_fa=n, category="", origin="user", id=n, used_by=use.get(_stem(n), []), url="/audio/%s/%s" % (kind, n)))
+                vis.append(dict(kind=kind, file=n, title_fa=n, category="", category_fa="", origin="user", id=n, used_by=use.get(_stem(n), []), url="/audio/%s/%s" % (kind, n)))
     return vis, hid
 
 
