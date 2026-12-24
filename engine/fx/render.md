@@ -42,5 +42,12 @@ Limits: during a transition the outgoing/incoming shot holds its first/last fram
 - `loop: true` (wind, underwater_ambience): repeats for the length of the shot with a fade at both ends. `at: "end"`: starts 0.5 s before the shot ends. `offset`: seconds from the start (or from `at`). `per_callout`: one hit at every «ثانیهٔ N» written in the fx line (glass-card / callout times).
 - Sfx files are looked up in `audio/sfx/` (name or name.mp3/.wav/.ogg); music in `audio/music/`.
 
+## افکت صوتی روی هر نما (`sfx` در `scene.json`)
+Optional list in `scenario/fx/IMG###.scene.json`. A shot that has it (even `[]` = no sound) takes its sfx only from the list and its «صدا:» text is not read; a shot without the key works the old way. The dissolve whoosh is added in both cases. Render and both Premiere exports use the same `plan()`.
+```
+"sfx": [ {"file": "alert_beep", "at": 2.5, "gain_db": -4, "loop": false, "manual": false} ]
+```
+`file` = name in `audio/sfx/`; `at` = seconds from the start of this shot (0 or more); `gain_db`, `loop`, `manual` optional (`manual`: the user placed or changed it). An invalid row (empty file, negative `at`, unknown key) is rejected naming the field; a missing file is listed in `missing`.
+
 ## Premiere
 `premiere_export.py` and `premiere_export.py --fx` add the music (one track, one clip per section) and the sfx (as few tracks as no overlap needs; loops = repeated clips) when `scenario/audio.json` exists. Ducking and crossfades are not written (set the music level in Premiere). Voices stay on their own track per speaker.
