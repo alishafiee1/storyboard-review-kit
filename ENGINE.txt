@@ -65,6 +65,7 @@ engine/tools/picstore.py
 engine/tools/backups.py
 engine/tools/story.py
 engine/tools/styles.py
+engine/tools/style_samples.py
 engine/tools/flowname.py
 engine/tools/media.py
 engine/tools/edits.py
