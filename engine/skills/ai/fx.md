@@ -6,12 +6,12 @@ You write the effects of ONE shot as JSON. You are given the shot's Persian edit
 
 Output: ONLY one JSON object, no text around it, no code fence:
 
-{"speed": 1.0, "effects": [{"effect": "<id from the catalog>", "params": {...}, "start": 0.0, "end": null}], "transition_out": {"effect": "<transition id>", "dur": 0.8} or null}
+{"speed": 1.0, "effects": [{"effect": "<id from the catalog>", "params": {...}, "start": 0.0, "end": null}], "transition_in": {"effect": "<transition id>", "dur": 0.8} or null}
 
 Rules:
 - Use only effect ids and parameter names that are in the catalog. Keep every parameter inside its min/max. Never invent an effect.
 - Leave out `id` and `type`: the program fills them. `end: null` means until the end of the shot.
-- A transition goes only in `transition_out`, never in `effects`.
+- A transition goes only in `transition_in` (the transition into THIS shot, at its start), never in `effects`. `transition_out` is read only for old projects; do not write it.
 - Follow the style's defaults and never use an effect listed in the style's `avoid`.
 - If the request asks for something no catalog effect can do, leave it out; do not substitute something unrelated.
 - Do not write code, paths or file names. Do not change story.txt.

@@ -15,11 +15,11 @@ One file per shot, `scenario/fx/IMG###.scene.json`, schema v1:
 
     {"v":1,"shot":"IMG001","request_hash":"<sha1 of the current fx: text>","style":"","speed":1.0,
      "effects":[{"id":"e1","effect":"kenburns","type":"live","params":{"zoom_to":1.12},"start":0.0,"end":null}],
-     "transition_out":{"effect":"dissolve","dur":0.8}}
+     "transition_in":{"effect":"dissolve","dur":0.8}}
 
 - `effect` must be an id of the catalog; `type` must equal the catalog type (`baked` or `live`); every param must lie inside its min/max (a choice must be one of its choices).
 - `id` values are unique inside the shot; `start` < `end`; `end: null` = until the shot ends. Shot id looks like `IMG001`.
-- `transition_out` is the transition between this shot and the next one (null = a plain cut). Transitions never go in `effects`.
+- `transition_in` is the transition at the start of this shot (null = a plain cut). Transitions never go in `effects`. `transition_out` is read only for old projects.
 - `request_hash` is the sha1 of the shot's current `fx:` text. When the user later edits that text the page marks the scene as stale.
 - Keys are written in the order above, indent 2, UTF-8, LF. The page saves through its own validator: an invalid file is refused with the field name.
 

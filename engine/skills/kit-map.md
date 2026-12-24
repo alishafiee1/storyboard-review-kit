@@ -26,7 +26,7 @@
 |---|---|---|
 | **عمومی** | `bubbles_up`، `color_grade`، `dust`، `film_grain`، `fog`، `heat_haze`، `kenburns`، `leaves_fall`، `rotate_drift`، `shake`، `shimmer`، `title`، `vignette` | روی کل قاب؛ نقطه نمی‌خواهد |
 | **جای‌دار** | `blur_focus`، `callout`، `checklist`، `fire_sparks`، `glow_pulse`، `numbered`، `papers_fly`، `photo_drop`، `smoke`، `wind_streaks` | جایش با `x` و `y` تعیین می‌شود (متنی‌ها: `callout`، `checklist` و `numbered`) |
-| **ترنزیشن** | `dip_to_white`، `dissolve`، `drawer`، `wipe` | بین دو نما؛ `transition_out` نمای اول |
+| **ترنزیشن** | `dip_to_white`، `dissolve`، `drawer`، `wipe` | ترنزیشن شروع همین نما: `transition_in` (`transition_out` فقط برای پروژه‌های قدیمی خوانده می‌شود) |
 
 ## ۴) هر دسته در خروجی Premiere
 طبق توضیح بالای `engine/tools/fx/export.py`:
