@@ -79,6 +79,7 @@ engine/tools/project.py
 engine/tools/tts.py
 engine/tools/voices.py
 engine/tools/voice_test.py
+engine/tools/samples.py
 engine/tools/subtitles.py
 engine/tools/pack.py
 engine/tools/premiere_check.py
