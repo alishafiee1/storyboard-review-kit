@@ -6,6 +6,7 @@
 - `engine/skills/how-to-write-prompts-for-flow.md`: قانون‌های سناریو، قالب `story.txt`، پرامپت تصویر و حلقهٔ بازبینی.
 - `engine/fx/SKILL.md`: روش ادیت `scene.json` یک نما (داده است؛ برای نما پایتون نمی‌نویسی).
 - `engine/fx/catalog.json`: فهرست افکت‌ها با پارامتر و بازه (تولیدشده؛ فقط بخوان).
+- `engine/audio/SKILL.md` و `engine/audio/catalog.json`: راهنما و فهرست دسته‌بندی‌شدهٔ موسیقی و افکت صوتی پیش‌فرض.
 - `engine/fx/styles/`: سبک‌های آمادهٔ ادیت (پیش‌فرض افکت‌ها و ترنزیشن).
 - `engine/skills/ai/*.md`: دستور هر کار هوش مصنوعی داخل صفحهٔ ریویو (مثل `engine/skills/ai/fx.md` برای افکت).
 - `engine/fx/render.md`: رندر افکت‌ها و خروجی ویدیو.
