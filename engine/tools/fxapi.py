@@ -346,8 +346,10 @@ def shot_play(d):
     j = jobs.FXJOBS.get(shot + ":play")
     if j and j["state"] == "running":
         return dict(ok=True, state="running", done=j["done"], total=j["total"])
-    if j and j["state"] == "done" and j["result"] and cache.lookup(root, j["result"]["key"], "shot-play.mp4"):
-        return dict(ok=True, state="done", url=_file_url(j["result"]["file"]))
+    if j and j["state"] == "done" and j["result"]:
+        now = render.render_shot_play(shot, "fa", root, peek=True)  # the scene/effects may have changed since that job
+        if now["cached"]:
+            return dict(ok=True, state="done", url=_file_url(now["file"]))
     if j and j["state"] == "failed":
         jobs.FXJOBS.pop(shot + ":play", None)
         return dict(ok=False, state="failed", error=j["error"])

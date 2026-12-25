@@ -202,8 +202,8 @@ def shot_play_plan(tl, shot, root, fps=25):
     return start, st + float(tl[i]["dur"]), start
 
 
-def render_shot_play(shot, lang="fa", root=None, fps=25):
-    """One shot WITH sound (voice, music at its true film time, sfx, picture effects) from the cut into it to its end, cached in .kit/fx-cache/<key>/shot-play.mp4. -> dict(path, key, file, cached)."""
+def render_shot_play(shot, lang="fa", root=None, fps=25, peek=False):
+    """One shot WITH sound (voice, music at its true film time, sfx, picture effects) from the cut into it to its end, cached in .kit/fx-cache/<key>/shot-play.mp4. -> dict(path, key, file, cached). peek=True: only work out the current key and say whether it is cached (no render)."""
     root = root or project.root()
     ffmpeg = media.need_ffmpeg()
     q = QUALITY["preview"]
@@ -225,6 +225,8 @@ def render_shot_play(shot, lang="fa", root=None, fps=25):
     path = os.path.join(cache.entry_dir(root, key), name)
     if cache.lookup(root, key, name):
         return dict(path=path, key=key, file=cache.rel_path(key, name), cached=True)
+    if peek:
+        return dict(path=path, key=key, file=cache.rel_path(key, name), cached=False)
     tmp = os.path.join(root, TMP_REL)
     os.makedirs(tmp, exist_ok=True)
     first = tl[i - 1]["id"] if i else shot
