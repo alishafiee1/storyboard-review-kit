@@ -1,7 +1,7 @@
 # پرامپت‌های ویدیو (تصویر به ویدیو). هر بلوک با «=== IMG### ===» شروع می‌شه و کامل و مستقل است؛ تصویر همان شناسه، فریم اول ویدیوست.
 
 === IMG001 ===
-[REFS TO ATTACH: STYLE_ANCHOR| CH_ALI]
+[REFS TO ATTACH: CH_ALI]
 [START FRAME: IMG001]
 Animate the attached picture as the very first frame. Keep its exact hand-drawn look, colors, characters and layout; flat 2D cartoon animation, never 3D or live action.
 Characters (exactly as in the attached reference images): CH_ALI (plain white round head, curly dark hair, orange jacket).
