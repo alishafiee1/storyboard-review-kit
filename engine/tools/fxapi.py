@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Routes of the effects pane (card 034): /api/fx/catalog get save style suggest compile status convert, and the compiled-preview file route.
+"""Routes of the effects pane (card 034): /api/fx/catalog get save style suggest compile status, and the compiled-preview file route.
 Every error is a plain message with the field name (SceneError -> 400 {"error", "field"}); never a traceback. Shot ids and paths are validated."""
 import json, os, re, urllib.parse
 
@@ -89,7 +89,7 @@ def fx_get(d):
                 cut_in = sc.cut_transition(prev, scene)
             except sc.SceneError:
                 cut_in = None
-    return dict(ok=True, shot=shot, request=info["fx"], scene=scene, source=source, legacy=source == "legacy", problem=problem, cut_in=cut_in, stale=sc.is_stale(scene, info["fx"]), style=sc.get_style(root),
+    return dict(ok=True, shot=shot, request=info["fx"], scene=scene, source=source, problem=problem, cut_in=cut_in, stale=sc.is_stale(scene, info["fx"]), style=sc.get_style(root),
                 compile=_job_state(shot), output=_output(root, shot, sc.canonical_hash(scene)), video=os.path.relpath(video, root).replace("\\", "/") if video else None, libs=_libs())
 
 
@@ -106,20 +106,6 @@ def fx_save(d):
     shot, info = _shot(d)
     scene = _save(project.root(), shot, info, d.get("scene"), catalog.by_id())
     return dict(ok=True, scene=sc.canonical(scene), stale=False)
-
-
-@route("/api/fx/convert")
-def fx_convert(d):
-    """Write the old fx-layers.json entry of this shot as scene.json (the old file stays where it is)."""
-    shot, info = _shot(d)
-    cat = catalog.by_id()
-    if sc.load(project.root(), shot) is not None:
-        raise ValueError("این نما از قبل scene.json دارد / this shot already has a scene.json")
-    legacy = sc.legacy_to_scene(project.root(), shot, cat)
-    if legacy is None:
-        raise ValueError("برای این نما افکت قدیمی پیدا نشد / no old fx-layers entry for this shot")
-    scene = _save(project.root(), shot, info, legacy, cat)
-    return dict(ok=True, scene=sc.canonical(scene), source="file")
 
 
 @route("/api/fx/style")

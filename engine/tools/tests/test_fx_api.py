@@ -122,7 +122,7 @@ class ApiTests(unittest.TestCase):
     def test_get_empty_default_scene(self):
         with K.project() as root:
             r = fxapi.fx_get({"shot": "IMG001"})
-            self.assertEqual((r["source"], r["legacy"], r["stale"], r["problem"]), ("empty", False, False, ""))
+            self.assertEqual((r["source"], r["stale"], r["problem"]), ("empty", False, ""))
             self.assertEqual(r["scene"]["effects"], [])
             self.assertEqual(r["scene"]["shot"], "IMG001")
             self.assertEqual(r["request"], "زوم آهسته و گرد و غبار")
@@ -201,7 +201,7 @@ class ApiTests(unittest.TestCase):
             before = K.tree(root, skip=())
             for bad in ("../story", "..\\..\\x", "IMG001/../../scenario/story", "IMG001\x00", "/etc/passwd", "IMG1", "", None, 7, ["IMG001"], "IMG001.scene"):
                 for fn, body in ((fxapi.fx_get, {"shot": bad}), (fxapi.fx_save, {"shot": bad, "scene": good_scene()}), (fxapi.fx_compile, {"shot": bad}),
-                                 (fxapi.fx_status, {"shot": bad}), (fxapi.fx_suggest, {"shot": bad}), (fxapi.fx_convert, {"shot": bad})):
+                                 (fxapi.fx_status, {"shot": bad}), (fxapi.fx_suggest, {"shot": bad})):
                     with self.assertRaises(ValueError, msg="%s %r" % (fn.__name__, bad)):
                         fn(body)
             for fn in (fxapi.fx_get, fxapi.fx_save, fxapi.fx_compile):
@@ -365,7 +365,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(h.status, 416)
 
     def test_fx_endpoints_registered_in_routes(self):
-        for p in ("catalog", "get", "save", "style", "suggest", "compile", "status", "convert"):
+        for p in ("catalog", "get", "save", "style", "suggest", "compile", "status"):
             self.assertIn("/api/fx/" + p, api.ROUTES, p)
             self.assertTrue(callable(api.ROUTES["/api/fx/" + p]))
         self.assertTrue(api.handle("/api/fx/catalog", {})["ok"])
@@ -373,28 +373,13 @@ class ApiTests(unittest.TestCase):
         src = open(os.path.join(K.TOOLS, "serve.py"), encoding="utf-8").read()
         self.assertIn('"/api/fx/file"', src)
 
-    def test_style_and_convert_endpoints(self):
+    def test_style_endpoint(self):
         with K.project() as root:
             self.assertEqual(fxapi.fx_style({"style": "calm_documentary"})["style"], "calm_documentary")
             self.assertEqual(fxapi.fx_get({"shot": "IMG001"})["style"], "calm_documentary")
             with self.assertRaises(S.SceneError):
                 fxapi.fx_style({"style": "../../x"})
             self.assertEqual(fxapi.fx_style({"style": ""})["style"], "")
-            with open(os.path.join(root, "scenario", "fx-layers.json"), "w", encoding="utf-8") as f:
-                json.dump({"IMG002": {"fx": [{"kind": "bubbles_up", "x": [0.3, 0.7], "count": 9}]}}, f)
-            legacy_bytes = open(os.path.join(root, "scenario", "fx-layers.json"), "rb").read()
-            g = fxapi.fx_get({"shot": "IMG002"})
-            self.assertEqual((g["source"], g["legacy"]), ("legacy", True))  # shown read-only
-            self.assertFalse(os.path.exists(os.path.join(root, "scenario", "fx", "IMG002.scene.json")))
-            r = fxapi.fx_convert({"shot": "IMG002"})
-            self.assertEqual(r["scene"]["effects"][0]["params"]["count"], 9)
-            g = fxapi.fx_get({"shot": "IMG002"})
-            self.assertEqual((g["source"], g["legacy"]), ("file", False))
-            self.assertEqual(open(os.path.join(root, "scenario", "fx-layers.json"), "rb").read(), legacy_bytes)  # the old file is kept
-            with self.assertRaises(ValueError):
-                fxapi.fx_convert({"shot": "IMG002"})  # already converted
-            with self.assertRaises(ValueError):
-                fxapi.fx_convert({"shot": "IMG003"})  # nothing to convert
 
     def test_apply_scene_api(self):
         with K.project() as root:

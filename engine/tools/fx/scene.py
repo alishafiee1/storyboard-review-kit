@@ -215,7 +215,7 @@ def load(root, shot):
         raise SceneError("file", "فایل %s خراب است / the scene file is damaged" % os.path.basename(path))
 
 
-# ----------------------------------------------------------------------------- project style + legacy fx-layers.json
+# ----------------------------------------------------------------------------- project style
 def project_path(root):
     return os.path.join(root, FX_DIR, "_project.json")
 
@@ -235,12 +235,6 @@ def set_style(root, style, known):
         raise SceneError("style", "سبک ناشناخته است / unknown style")
     write_atomic(project_path(root), json.dumps({"v": 1, "style": style}, ensure_ascii=False, indent=2) + "\n")
     return style
-
-
-def legacy_to_scene(root, shot, catalog):
-    """The mimo scenario/fx-layers.json entry of this shot as an in-memory scene (read only: nothing is written, the old file stays). None when absent."""
-    from . import legacy
-    return legacy.convert(root, check_shot(shot), catalog)
 
 
 # ----------------------------------------------------------------------------- hold_s: the pause after the last text of a shot

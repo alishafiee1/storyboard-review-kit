@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""R1: scene.json (schema, validation, canonical bytes, hash, stale flag, legacy fx-layers.json conversion)."""
+"""R1: scene.json (schema, validation, canonical bytes, hash, stale flag)."""
 import copy, json, os, sys, unittest
 from unittest import mock
 
@@ -138,40 +138,6 @@ class SceneTests(unittest.TestCase):
         self.assertFalse(S.is_stale(s, "  زوم آهسته \n"))  # only real changes count
         self.assertTrue(S.is_stale(s, "زوم سریع"))
         self.assertFalse(S.is_stale(S.empty_scene("IMG001", ""), "هر چیزی"))  # no request was recorded: nothing to compare
-
-    def _legacy(self, root, data):
-        os.makedirs(os.path.join(root, "scenario"), exist_ok=True)
-        with open(os.path.join(root, "scenario", "fx-layers.json"), "w", encoding="utf-8") as f:
-            json.dump(data, f)
-
-    def test_legacy_fx_layers_converted_in_memory(self):
-        with K.project() as root:
-            self._legacy(root, {"IMG001": {"cam": {"zoom": [1.0, 1.7], "focus": [0.5, 0.9], "shake": 1.0},
-                                           "fx": [{"kind": "leaves_blow", "count": 5, "y": [0.25, 0.75], "dir": 1}, {"kind": "lamp_flicker", "x": 0.7, "y": 0.3, "mode": "flicker"},
-                                                  {"kind": "steam", "x": 0.2, "y": 0.8}, {"kind": "stars_twinkle", "region": [0.1, 0.1, 0.9, 0.3]}, {"kind": "bubbles_up", "x": [0.3, 0.7]},
-                                                  {"kind": "fire_sparks", "x": 0.5, "y": 0.4}, {"kind": "papers_fly", "x": 0.6, "y": 0.2}, {"kind": "wind_streaks"},
-                                                  {"kind": "smoke_puffs", "x": 0.7, "y": 0.2}, {"kind": "glow_pulse", "x": 0.5, "y": 0.5, "r": 0.6, "alpha": 0.1, "color": [255, 190, 120]},
-                                                  {"kind": "shimmer", "region": [0.2, 0.2, 0.8, 0.8]}, {"kind": "leaves_fall", "x": [0.4, 0.9]}, {"kind": "unknown_kind"}]}})
-            s = S.legacy_to_scene(root, "IMG001", CAT)
-            S.validate(s, CAT)  # an equivalent scene that is valid
-            got = [(e["effect"], e["params"].get("mode") or e["params"].get("style")) for e in s["effects"]]
-            self.assertEqual(got, [("kenburns", None), ("shake", None), ("leaves_fall", "blow"), ("glow_pulse", "flicker"), ("smoke", "steam"), ("shimmer", "stars"), ("bubbles_up", None),
-                                   ("fire_sparks", None), ("papers_fly", None), ("wind_streaks", None), ("smoke", "smoke"), ("glow_pulse", "pulse"), ("shimmer", "shimmer"), ("leaves_fall", "fall")])
-            kb = s["effects"][0]["params"]
-            self.assertEqual((kb["zoom_from"], kb["zoom_to"]), (1.0, 1.7))
-            self.assertAlmostEqual(kb["pan_y"], (0.5 - 0.9) * 0.7)  # the focus point stays put while zooming
-            self.assertEqual(s["effects"][1]["params"]["delay"], 1.0)
-            self.assertIsNone(S.legacy_to_scene(root, "IMG002", CAT))
-
-    def test_legacy_conversion_writes_nothing(self):
-        with K.project() as root:
-            self._legacy(root, {"IMG001": {"fx": [{"kind": "bubbles_up", "x": [0.3, 0.7], "count": 99}]}})
-            before = K.tree(root, skip=())
-            s = S.legacy_to_scene(root, "IMG001", CAT)
-            self.assertEqual(s["effects"][0]["params"]["count"], 60)  # clamped into the catalog range, so the result stays valid
-            self.assertEqual(K.tree(root, skip=()), before)  # not a byte changed, nothing added, the old file still there
-            self.assertFalse(os.path.exists(os.path.join(root, "scenario", "fx")))
-            self.assertIsNone(S.load(root, "IMG001"))
 
     def test_scene_save_never_touches_story_txt(self):
         with K.project() as root:

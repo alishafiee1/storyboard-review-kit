@@ -59,16 +59,13 @@ def timeline(lang="fa", project_root=None):
 
 
 def scene_for(shot, fx_text="", cat=None, project_root=None):
-    """(scene, source): the saved scene.json ('file'), else the old fx-layers.json converted in memory ('legacy'), else an empty one ('empty')."""
+    """(scene, source): the saved scene.json ('file'), else an empty one ('empty')."""
     from . import catalog
     r = project_root or root()
     cat = cat or catalog.by_id()
     s = sc.load(r, shot)
     if s is not None:
         return s, "file"
-    s = sc.legacy_to_scene(r, shot, cat)
-    if s is not None:
-        return s, "legacy"
     return sc.empty_scene(shot, fx_text), "empty"
 
 

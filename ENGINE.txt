@@ -86,7 +86,6 @@ engine/tools/premiere_check.py
 engine/tools/render.py
 engine/tools/audioplan.py
 engine/fx/render.md
-engine/tools/migrate.py
 engine/tools/review.py
 engine/tools/premiere_export.py
 engine/tools/watch.py
@@ -204,7 +203,6 @@ engine/tools/fx/eff_vignette.py
 engine/tools/fx/eff_wind_streaks.py
 engine/tools/fx/eff_wipe.py
 engine/tools/fx/export.py
-engine/tools/fx/legacy.py
 engine/tools/fx/media.py
 engine/tools/fx/project.py
 engine/tools/fx/registry.py
