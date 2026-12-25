@@ -73,7 +73,7 @@ function draw() {
   EL.innerHTML = `<div class="vhead"><h2 id="vdTitle">صداها و گوینده‌ها</h2><span class="muted">${ esc((S.P.name) || '') }</span></div>
     <div class="vbody"><nav class="vtabs" aria-label="بخش‌ها">${ TABS.map(([k, l, h]) => `<button type="button" data-vtab="${ k }" data-help="${ h }" class="${ k === TAB ? 'on' : '' }" aria-pressed="${ k === TAB }">${ l }</button>`).join('') }</nav>
     ${ TABS.map(([k]) => `<section class="vpane" data-pane="${ k }" ${ k === TAB ? '' : 'hidden' }>${ panes[k](ctx) }</section>`).join('') }</div>
-    <div class="vfoot"><span class="muted">؟ تغییر مدل یا صدا، صدای خط‌های مربوط را کهنه می‌کند.</span><button type="button" class="vpill o" data-help="vdClose" data-vclose="1">بستن</button></div>`;
+    <div class="vfoot"><span class="muted">تغییر مدل یا صدا، صدای خط‌های مربوط را کهنه می‌کند.</span><button type="button" class="vpill o" data-help="vdClose" data-vclose="1">بستن</button></div>`;
   bindSpeakerVoiceControls(EL, run(async (idx, voice) => {
     await api('/api/speaker', { name: S.P.speakers[+idx].name, voice });
     await reload();
