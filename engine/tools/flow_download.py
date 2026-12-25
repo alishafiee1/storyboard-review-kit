@@ -20,8 +20,10 @@ DEFAULT_UNMATCHED_DIR = os.path.join("images", "_unmatched")
 MANIFEST_FILENAME = "manifest.json"
 
 
-def resolve_target_directory(stem: str, project_dir: str = ".") -> str:
-    """Resolve destination folder: images/refs/<KIND>/ for references, images/scenes/ for scenes."""
+def resolve_target_directory(stem: str, project_dir: str = ".", ext: str = ".png") -> str:
+    """Resolve destination folder: videos/clips/ for .mp4, images/refs/<KIND>/ for references, images/scenes/ for scenes."""
+    if ext.lower() == ".mp4":
+        return os.path.abspath(os.path.join(project_dir, "videos", "clips"))
     prefix = stem.split("_")[0] if "_" in stem else stem
     if prefix in flowname.REF_KINDS:
         return os.path.abspath(os.path.join(project_dir, "images", "refs", prefix))
@@ -157,7 +159,10 @@ def correlate_download(suggested_filename: str, expected_item: dict) -> bool:
     )
     expected_slug = flowname.output_slug(raw_prompt, expected_base)
 
-    parsed = flowname.parse(suggested_filename)
+    if suggested_filename.lower().endswith(".mp4"):  # flowname.parse knows image extensions only
+        parsed = flowname.parse(os.path.splitext(suggested_filename)[0] + ".png")
+    else:
+        parsed = flowname.parse(suggested_filename)
     if parsed:
         file_base = parsed.get("base")
         file_slug = parsed.get("slug")
@@ -226,7 +231,7 @@ def intercept_and_save_download(page, download_trigger_fn, expected_item: dict,
         stem = flowname.resolve_output_stem(raw_prompt, output_name)
         ext = os.path.splitext(suggested_filename)[1] or ".png"
 
-        target_dir = resolve_target_directory(stem, project_dir=project_dir)
+        target_dir = resolve_target_directory(stem, project_dir=project_dir, ext=ext)
         dest_path = resolve_non_overwriting_path(target_dir, stem, ext=ext)
 
         if hasattr(download, "save_as"):
