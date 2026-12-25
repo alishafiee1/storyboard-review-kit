@@ -643,3 +643,46 @@ class PictureTitle(unittest.TestCase):
         self.assertFalse(any(l.startswith("title:") for l in ls))
         self.assertEqual(scene(ls, "scene-01")["blocks"][0]["images"][0]["note"], "n1")
         self.assertEqual(scene(ls, "scene-01")["blocks"][0]["images"][0]["title"], "")
+
+
+class PointTag(unittest.TestCase):
+    def img(self, ls):
+        return scene(ls, "scene-01")["blocks"][0]["images"][0]
+
+    def test_point_saved_read_back_and_kept_apart_from_note(self):
+        ls = lines()
+        edits.patch_image(ls, "IMG001", note="یادداشت قبلی")
+        edits.patch_image(ls, "IMG001", tag=dict(x=0.42, y=0.31, name="فنجان", text="روی میز، کنار پنجره"))
+        i = ls.index("[IMG001]")
+        self.assertIn("tag: 0.4200 0.3100 فنجان | روی میز، کنار پنجره", ls[i + 1:i + 6])
+        img = self.img(ls)
+        self.assertEqual(img["tag"], "0.4200 0.3100 فنجان | روی میز، کنار پنجره")
+        self.assertEqual(img["note"], "یادداشت قبلی")
+        self.assertEqual(edits.parse_tag(img["tag"]), dict(x=0.42, y=0.31, name="فنجان", text="روی میز، کنار پنجره"))
+
+    def test_name_only_and_same_point_twice_is_a_no_op(self):
+        ls = lines()
+        edits.patch_image(ls, "IMG001", tag=dict(x=0, y=1, name="سقف"))
+        self.assertEqual(self.img(ls)["tag"], "0.0000 1.0000 سقف")
+        self.assertEqual(edits.parse_tag(self.img(ls)["tag"]), dict(x=0.0, y=1.0, name="سقف", text=""))
+        snap = list(ls)
+        edits.patch_image(ls, "IMG001", tag=dict(x=0, y=1, name="سقف"))
+        self.assertEqual(ls, snap)
+
+    def test_clear_removes_the_tag_line_only(self):
+        ls = lines()
+        edits.patch_image(ls, "IMG001", note="n1", tag=dict(x=0.5, y=0.5, name="الف"))
+        edits.patch_image(ls, "IMG001", tag={})
+        self.assertFalse(any(l.startswith("tag:") for l in ls))
+        self.assertEqual(self.img(ls)["note"], "n1")
+        self.assertEqual(self.img(ls)["tag"], "")
+
+    def test_bad_points_and_names_are_refused(self):
+        for bad in (dict(x=1.5, y=0.2, name="الف"), dict(x=0.2, y=-0.1, name="الف"), dict(x=0.2, y=0.2, name=""),
+                    dict(x=0.2, y=0.2, name="الف | ب"), dict(x=0.2, y=0.2, name="ا" * 41)):
+            with self.assertRaises(ValueError):
+                edits.patch_image(lines(), "IMG001", tag=bad)
+
+    def test_parse_tag_of_nothing(self):
+        self.assertIsNone(edits.parse_tag(""))
+        self.assertIsNone(edits.parse_tag("متن بی‌مختصات"))

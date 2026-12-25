@@ -120,6 +120,18 @@ def image(d):
     write_lines(bpath, lines)
 
 
+@route("/api/pointtag")
+def pointtag(d):
+    """put or clear the point tag of a picture: {id, x, y, name, text?} puts it, {id, clear: true} removes it (x, y in 0..1 of the picture)"""
+    id_ = str(d["id"])
+    if not re.fullmatch(r"IMG\d{3,4}", id_):
+        raise ValueError("bad id")
+    lines = read_lines(STORY)
+    tag = {} if d.get("clear") else {"x": d["x"], "y": d["y"], "name": d.get("name", ""), "text": d.get("text", "")}
+    patch_image(lines, id_, tag=tag)  # tag_line checks the point and the texts
+    write_lines(STORY, lines)
+
+
 @route("/api/imagebulk", snapshot=True)
 def imagebulk(d):
     """bulk edit for gallery: set aside (off: True), bring back (off: False), redo (status: 'redo'), clear redo (status: '')"""

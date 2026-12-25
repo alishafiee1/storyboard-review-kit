@@ -9,14 +9,37 @@ from media import scan_images, variant_tag
 TOP_KEYS = ("env", "voice-stale", "model", "voice-pick", "off")  # scene-level lines right under the header
 
 
-IMG_KEYS = ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off", "style")
+IMG_KEYS = ("status", "note", "note-done", "title", "image-stale", "fx", "pick", "off", "style", "tag")
+TAG_RE = re.compile(r"^(\d*\.?\d+)\s+(\d*\.?\d+)\s+([^|]+?)\s*(?:\|\s*(.*))?$")
 
 
-def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None, style=None):
+def tag_line(t):
+    """the stored form of a point tag {x, y, name, text}: "x y name | text" (x, y as 0..1 of the picture); a falsy t clears it"""
+    if not t:
+        return ""
+    x, y = float(t["x"]), float(t["y"])
+    if not (0 <= x <= 1 and 0 <= y <= 1):
+        raise ValueError("bad point")
+    name = " ".join(str(t.get("name", "")).split())
+    text = " ".join(str(t.get("text", "")).split())
+    if not name or "|" in name or len(name) > 40 or len(text) > 300:
+        raise ValueError("bad tag name or text")
+    return f"{x:.4f} {y:.4f} {name}" + (f" | {text}" if text else "")
+
+
+def parse_tag(v):
+    """the point tag stored in a picture's tag: line, or None"""
+    m = TAG_RE.match((v or "").strip())
+    if not m:
+        return None
+    return {"x": float(m.group(1)), "y": float(m.group(2)), "name": m.group(3), "text": m.group(4) or ""}
+
+
+def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None, style=None, tag=None):
     idx = next((i for i, l in enumerate(lines) if l.strip() == f"[{img_id}]"), None)
     if idx is None:
         raise ValueError("image not in story")
-    j, cur = idx + 1, dict(status="", note="", note_done="", title="", stale=False, fx="", pick="", off=False, style="")
+    j, cur = idx + 1, dict(status="", note="", note_done="", title="", stale=False, fx="", pick="", off=False, style="", tag="")
     while j < len(lines):
         kv = KEYLINE.match(lines[j].strip())
         if not kv or kv.group(1) not in IMG_KEYS:
@@ -48,9 +71,12 @@ def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick
         cur["off"] = bool(off)
     if style is not None:
         cur["style"] = style.strip()
+    if tag is not None:  # a point on the picture: "x y name | sentence" (x, y in 0..1 of the picture; empty = remove)
+        cur["tag"] = tag_line(tag)
     new = ([f"status: {cur['status']}"] if cur["status"] else []) + ([f"pick: {cur['pick']}"] if cur["pick"] else []) \
         + (["off: yes"] if cur["off"] else []) + (["image-stale: yes"] if cur["stale"] else []) \
-        + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"note-done: {cur['note_done']}"] if cur["note_done"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else []) + ([f"style: {cur['style']}"] if cur["style"] else [])
+        + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"note-done: {cur['note_done']}"] if cur["note_done"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else []) + ([f"style: {cur['style']}"] if cur["style"] else []) \
+        + ([f"tag: {cur['tag']}"] if cur["tag"] else [])
     lines[idx + 1:j] = new
 
 
