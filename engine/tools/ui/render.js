@@ -167,7 +167,14 @@ function tagPinHtml(v) {
   const t = TAG_RE.exec((v || '').trim());
   if (!t) return '';
   const x = Math.min(1, +t[1]) * 100, y = Math.min(1, +t[2]) * 100, name = t[3], text = t[4] || '';
-  return `<span class="tagpin" style="inset-inline-start:${ x }%;top:${ y }%" title="${ esc(name + (text ? ' — ' + text : '')) }"><b>${ esc(name) }</b></span>`;
+  return `<span class="tagpin" style="left:${ x }%;top:${ y }%" title="${ esc(name + (text ? ' — ' + text : '')) }"><b>${ esc(name) }</b></span>`;
+}
+/* the same tag as one read-only line in the note box: «نشانه: name — 42%, 31% — text» */
+function tagLineHtml(v) {
+  const t = TAG_RE.exec((v || '').trim());
+  if (!t) return '';
+  const x = Math.round(Math.min(1, +t[1]) * 100), y = Math.round(Math.min(1, +t[2]) * 100), text = t[4] ? ' — ' + t[4] : '';
+  return `<div class="taginfo" dir="auto">نشانه: ${ esc(t[3]) } — ${ x }%, ${ y }%${ esc(text) }</div>`;
 }
 function figHtml(m, sc) {
   const n = (m.versions || []).length;
@@ -179,7 +186,7 @@ function figHtml(m, sc) {
    ${ n > 1 ? '<p class="vhint">ایستادن روی یک نسخه یعنی تأیید آن. با ↑ ↓ یا فلش‌های روی عکس نسخه عوض کن؛ برای برگشت، روی نسخهٔ دیگر بایست.</p>' : '' }
    ${ m.stale ? `<div class="stalebox">پرامپت عوض شده؛ تصویر کهنه است <button class="quiet sm" data-help="imgfresh" data-clrimg="1">تصویر به‌روز شد</button></div>` : '' }${ issHtml(m.issues) }
    <dialog class="nbox" data-key="panel:note:${ m.id }" aria-label="یادداشت و ادیت"><div class="phead"><b>یادداشت</b><button class="ib sm" type="button" data-nclose="1" aria-label="بستن">${ ic('close') }</button></div>
-     <textarea class="nt" rows="2" data-key="note:${ m.id }" data-orig="${ esc(m.note) }" placeholder="یادداشت برای این صحنه... (Enter = ذخیره · Shift+Enter = خط بعد)">${ esc(m.note) }</textarea>
+     <textarea class="nt" rows="2" data-key="note:${ m.id }" data-orig="${ esc(m.note) }" placeholder="یادداشت برای این صحنه... (Enter = ذخیره · Shift+Enter = خط بعد)">${ esc(m.note) }</textarea>${ m.tag ? tagLineHtml(m.tag) : '' }
      <div class="phead"><b>ادیت</b></div>
      <textarea class="fx" rows="1" data-key="fx:${ m.id }" data-orig="${ esc(m.fx || '') }" placeholder="${ FX_PH }">${ esc(m.fx || '') }</textarea>
      <div class="btns"><button class="b pri" type="button" data-sn="1">ذخیره</button><button class="quiet sm" type="button" data-nclose="1">بستن</button></div></dialog>${ acts }</figure>`;

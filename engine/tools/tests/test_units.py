@@ -8,7 +8,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
-import edits, lineedits, media, pack, premiere_check, promptedits, story  # noqa: E402
+import edits, lineedits, media, pack, premiere_check, promptedits, review, story  # noqa: E402
 from kitcore import Conflict  # noqa: E402
 
 FIXTURE = open(os.path.join(HERE, "fixture", "story.txt"), encoding="utf-8").read().split("\n")
@@ -685,4 +685,11 @@ class PointTag(unittest.TestCase):
 
     def test_parse_tag_of_nothing(self):
         self.assertIsNone(edits.parse_tag(""))
+
+    def test_review_output_carries_the_tag(self):
+        ls = lines()
+        edits.patch_image(ls, "IMG001", tag=dict(x=0.42, y=0.31, name="فنجان", text="روی میز"))
+        shots = review.build_model({review.STORY_REL: "\n".join(ls)})
+        self.assertEqual(shots["IMG001"]["fields"]["tag"], "0.4200 0.3100 فنجان | روی میز")
+        self.assertEqual(edits.parse_tag(shots["IMG001"]["fields"]["tag"])["name"], "فنجان")
         self.assertIsNone(edits.parse_tag("متن بی‌مختصات"))

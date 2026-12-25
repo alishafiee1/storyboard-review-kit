@@ -20,8 +20,10 @@ export function boot_pictures() {
       e.preventDefault();
       const r = fr.getBoundingClientRect(), fig = fr.closest('figure.shot');
       // where the right click landed on the picture (0..1 of the frame): the «گذاشتن نشانه» menu item places the point here
-      S.tagPos = { id: fig?.dataset.id, x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+      const pos = { id: fig?.dataset.id, x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+      // set after the menu opens: opening it runs the ⋯ handler, which clears S.tagPos for a plain ⋯ click
       openMenu(fig);
+      S.tagPos = pos;
       return;
     }
     const t = e.target.closest?.('#ggrid .tile[data-id]');

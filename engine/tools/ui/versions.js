@@ -459,6 +459,7 @@ export function boot_versions() {
           await reload();
         });
       else if (k === 'more') {
+        S.tagPos = null;  // a plain ⋯ click: an old right-click spot must not place the point
         const scEl = pact.closest('section[data-scene]');
         const sc = S.P.scenes.find(s => s.id === scEl?.dataset.scene);
         const pop = pact.nextElementSibling;
