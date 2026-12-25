@@ -361,7 +361,58 @@ function step(d) {
   if (k != null && k !== S.cur)
     go(k, S.playing);
 }
+/* typed picture number («۱۱» or «11») → the block of that picture in the visible list; out of range → first / last; '' → null */
+const toLatin = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+export function jumpIndex(raw, v) {
+  const digits = toLatin(raw).replace(/\D/g, '');
+  if (!digits || !v.length)
+    return null;
+  const k = Math.max(1, Math.min(v.length, parseInt(digits, 10)));
+  return v[k - 1];
+}
+/* click the counter «۱۱ / ۱۱۶» → it becomes a box with the same look; Enter goes there, Esc or leaving the box puts the text back */
+function editPos() {
+  const pos = $('#pos');
+  if (!pos || pos.dataset.editing || !vis().length)
+    return;
+  pos.dataset.editing = '1';
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.inputMode = 'numeric';
+  inp.id = 'posEdit';
+  inp.setAttribute('aria-label', 'رفتن به شماره عکس');
+  inp.value = pos.textContent.split('/')[0].trim();
+  inp.style.width = pos.offsetWidth + 'px';
+  pos.after(inp);
+  pos.style.display = 'none';
+  let closed = false;
+  const close = () => {
+    if (closed)
+      return;
+    closed = true;
+    inp.remove();
+    pos.style.display = '';
+    delete pos.dataset.editing;
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const t = jumpIndex(inp.value, vis());
+      close();
+      if (t != null && t !== S.cur)
+        go(t, S.playing);
+    }
+  });
+  inp.addEventListener('blur', close);
+  inp.focus();
+  inp.select();
+}
 export function boot_player() {
+  $('#pos').addEventListener('click', editPos);
+  $('#pos').title = 'شماره را تایپ کنید و Enter بزنید';
   let tick = 0;
   $('#list').addEventListener('scroll', () => {
     if (tick)
