@@ -62,6 +62,31 @@ figure.shot {
   overflow:hidden;
 }
 
+/* a point tag: a small dot on the picture at its place, with its short name beside it */
+.tagpin {
+  position:absolute;
+  width:12px;
+  height:12px;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:#e5484d;
+  border:2px solid #fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.45);
+  pointer-events:none;
+  z-index:2;
+}
+.tagpin b {
+  position:absolute;
+  inset-inline-start:14px;
+  top:-4px;
+  white-space:nowrap;
+  font-size:12px;
+  line-height:1.4;
+  padding:0 5px;
+  border-radius:4px;
+  background:rgba(0,0,0,.7);
+  color:#fff;
+}
 .frame img {
   display:block;
   width:100%;

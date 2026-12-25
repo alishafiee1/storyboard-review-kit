@@ -161,17 +161,32 @@ export const vmetaHtml = m => {
   const n = (m.versions || []).length, v = n ? m.versions[m.vi] : null, ok = v && m.picked && v.id === m.picked;
   return `${ n > 1 ? `<span class="vc">${ fa(m.vi + 1) }/${ fa(n) }</span>` : '' }${ v && v.q ? `<span class="vq" dir="ltr">${ esc(v.q) }</span>` : '' }${ ok ? `<span class="vok" title="این نسخه تأیید شده">${ ic('check') }</span>` : '' }`;
 };
+/* the point tag of a picture ("x y name | text", x and y 0..1 of the frame) as a pin on it */
+const TAG_RE = /^(\d*\.?\d+)\s+(\d*\.?\d+)\s+([^|]+?)\s*(?:\|\s*(.*))?$/;
+function tagPinHtml(v) {
+  const t = TAG_RE.exec((v || '').trim());
+  if (!t) return '';
+  const x = Math.min(1, +t[1]) * 100, y = Math.min(1, +t[2]) * 100, name = t[3], text = t[4] || '';
+  return `<span class="tagpin" style="left:${ x }%;top:${ y }%" title="${ esc(name + (text ? ' — ' + text : '')) }"><b>${ esc(name) }</b></span>`;
+}
+/* the same tag as one read-only line in the note box: «نشانه: name — 42%, 31% — text» */
+function tagLineHtml(v) {
+  const t = TAG_RE.exec((v || '').trim());
+  if (!t) return '';
+  const x = Math.round(Math.min(1, +t[1]) * 100), y = Math.round(Math.min(1, +t[2]) * 100), text = t[4] ? ' — ' + t[4] : '';
+  return `<div class="taginfo" dir="auto">نشانه: ${ esc(t[3]) } — ${ x }%, ${ y }%${ esc(text) }</div>`;
+}
 function figHtml(m, sc) {
   const n = (m.versions || []).length;
   const pic = m.src ? `<img src="${ m.src }" alt="" draggable="false">` : `<div class="ph"><b>${ m.id }</b><span>${ m.archived && m.archived.length ? 'این تصویر آرشیو است' : 'هنوز ساخته نشده' }</span>${ m.archived && m.archived.length ? '<button type="button" class="quiet sm" data-pact="archlist">بیرون آوردن از آرشیو</button>' : '' }<button type="button" class="quiet sm" data-iassign="1">انتخاب از تصاویر</button>${ isEmptySlot(m, blockOfImg(m)) ? '<button type="button" class="quiet sm" data-idel="1">حذف جای خالی</button>' : '' }</div>`;
   const arrows = n > 1 ? `<button class="va l" data-help="verprev" data-vn="-1" aria-label="نسخهٔ قبلی" title="نسخهٔ قبلی (↑)">${ ic('chevL') }</button><button class="va r" data-help="vernext" data-vn="1" aria-label="نسخهٔ بعدی" title="نسخهٔ بعدی (↓)">${ ic('chevR') }</button>` : '';
   const acts = `<span class="pacts"><button class="ib${ m.note || m.fx ? ' has' : m.note_done ? ' done' : '' }" type="button" data-pact="note" aria-label="یادداشت و ادیت" title="${ m.note_done && !m.note ? esc('انجام‌شده: ' + m.note_done) : 'یادداشت و توصیهٔ ادیت' }">${ ic('pencil') }</button><button class="ib${ m.stale ? ' has' : '' }" type="button" data-pact="prompt" aria-label="پرامپت تصویر" title="پرامپت تصویر">${ ic('image') }</button><button class="ib${ m.vprompt ? ' has' : '' }" type="button" data-pact="vprompt" aria-label="پرامپت ویدیو" title="پرامپت ویدیو">${ ic('clapper') }</button><button class="ib" type="button" data-pact="flag" aria-label="نشانه‌گذاری مشکل" title="نشانه‌گذاری (ثبت مشکل برای هوش مصنوعی)">${ ic('flag') }</button><button class="ib${ m.status === 'redo' ? ' has' : '' }" type="button" data-pact="redo" aria-pressed="${ m.status === 'redo' ? 'true' : 'false' }" aria-label="نیاز به بازسازی" title="${ m.status === 'redo' ? 'برداشتن علامت «نیاز به بازسازی»' : 'علامت‌گذاری: نیاز به بازسازی' }">${ ic('redo') }</button><button class="ib" type="button" data-pact="arch" ${ !(m.versions && m.versions.length) ? 'disabled ' : '' }aria-label="آرشیو کردن این نسخه" title="این نسخه بره توی آرشیو (فایل پاک نمی‌شه)">${ ic('archive') }</button><button class="ib${ m.archived && m.archived.length ? ' has' : '' }" type="button" data-pact="archlist" aria-label="نسخه‌های بایگانی‌شده" title="${ m.archived && m.archived.length ? `نسخه‌های بایگانی‌شده (${ m.archived.length } مورد): بازگردانی` : 'نسخه‌های بایگانی‌شده: هنوز چیزی توش نیست' }">${ ic('restore') }</button></span>`;
-  return `<figure class="shot${ m.off ? ' off' : '' }${ selCls(m.id) }" data-id="${ m.id }" data-m="${ m.status }"><div class="mount"><span class="mw"><button class="ib" type="button" data-pact="more" aria-label="منوی تصویر" aria-haspopup="menu" aria-expanded="false" title="منوی تصویر">${ ic('dotsInk') }</button><div class="pop menu" role="menu" hidden></div></span><i class="tape a"></i><i class="tape b"></i><div class="frame">${ pic }${ arrows }${ checkBtn(m.id) }<span class="vmeta">${ vmetaHtml(m) }</span></div></div>
+  return `<figure class="shot${ m.off ? ' off' : '' }${ selCls(m.id) }" data-id="${ m.id }" data-m="${ m.status }"><div class="mount"><span class="mw"><button class="ib" type="button" data-pact="more" aria-label="منوی تصویر" aria-haspopup="menu" aria-expanded="false" title="منوی تصویر">${ ic('dotsInk') }</button><div class="pop menu" role="menu" hidden></div></span><i class="tape a"></i><i class="tape b"></i><div class="frame">${ pic }${ m.src && m.tag ? tagPinHtml(m.tag) : '' }${ arrows }${ checkBtn(m.id) }<span class="vmeta">${ vmetaHtml(m) }</span></div></div>
    <div class="idrow">${ m.title ? `<span class="ititle">${ esc(m.title) }</span> ` : '' }<bdi class="iid${ m.title ? ' ititle-id' : '' }" dir="ltr">${ m.id }</bdi>${ m.off ? '<span class="offl">کنار گذاشته شده</span>' : '' }${ m.video ? `<button class="quiet sm vid" data-vid="${ esc(m.video) }" data-name="${ m.id }" title="پخش ویدیوی این تصویر">${ ic('play') }ویدیو</button>` : '' }</div>
    ${ n > 1 ? '<p class="vhint">ایستادن روی یک نسخه یعنی تأیید آن. با ↑ ↓ یا فلش‌های روی عکس نسخه عوض کن؛ برای برگشت، روی نسخهٔ دیگر بایست.</p>' : '' }
    ${ m.stale ? `<div class="stalebox">پرامپت عوض شده؛ تصویر کهنه است <button class="quiet sm" data-help="imgfresh" data-clrimg="1">تصویر به‌روز شد</button></div>` : '' }${ issHtml(m.issues) }
    <dialog class="nbox" data-key="panel:note:${ m.id }" aria-label="یادداشت و ادیت"><div class="phead"><b>یادداشت</b><button class="ib sm" type="button" data-nclose="1" aria-label="بستن">${ ic('close') }</button></div>
-     <textarea class="nt" rows="2" data-key="note:${ m.id }" data-orig="${ esc(m.note) }" placeholder="یادداشت برای این صحنه... (Enter = ذخیره · Shift+Enter = خط بعد)">${ esc(m.note) }</textarea>
+     <textarea class="nt" rows="2" data-key="note:${ m.id }" data-orig="${ esc(m.note) }" placeholder="یادداشت برای این صحنه... (Enter = ذخیره · Shift+Enter = خط بعد)">${ esc(m.note) }</textarea>${ m.tag ? tagLineHtml(m.tag) : '' }
      <div class="phead"><b>ادیت</b></div>
      <textarea class="fx" rows="1" data-key="fx:${ m.id }" data-orig="${ esc(m.fx || '') }" placeholder="${ FX_PH }">${ esc(m.fx || '') }</textarea>
      <div class="btns"><button class="b pri" type="button" data-sn="1">ذخیره</button><button class="quiet sm" type="button" data-nclose="1">بستن</button></div></dialog>${ acts }</figure>`;

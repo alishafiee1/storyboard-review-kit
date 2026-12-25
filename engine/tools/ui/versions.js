@@ -208,6 +208,9 @@ export function moreHtml(m, sc) {
   const sid = sc.id, out = [];
   out.push(m.title ? `<div class="mhead">${ esc(m.title) } (<bdi dir="ltr">${ esc(m.id) }</bdi>)</div>` : `<div class="mhead">تصویر <bdi dir="ltr">${ esc(m.id) }</bdi></div>`);
   out.push(item('data-ititle="1"', 'نام تصویر…', '', 'pencil'));
+  out.push(item('data-itag="1"', 'گذاشتن نشانه', m.src ? 'title="نشانه‌ای روی جایی که کلیک راست کردی می‌گذارد؛ اسم کوتاه و یک جمله‌ی اختیاری"' : 'disabled', ''));
+  if (m.tag)
+    out.push(item('data-itagdel="1"', 'حذف نشانه', '', ''));
   if (sid !== 'scene-00') {
     out.push(TOGAL);
     out.push(item('data-iassign="1"', 'انتخاب از تصاویر', '', 'image'));
@@ -327,6 +330,25 @@ async function onItem(b) {
       await api('/api/image', { id: m.id, title: t });
       await reload();
     });
+  if (d.itag)
+    return run(async () => {
+      const p = S.tagPos;
+      if (!p || p.id !== m.id)
+        throw new Error('روی تصویر راست‌کلیک کن و نشانه را از همان منو بگذار');
+      const name = await askPrompt('اسم کوتاه نشانه؟', '');
+      if (!name || !name.trim())
+        return;
+      const text = await askPrompt('یک جمله دربارهٔ این نقطه؟ (خالی = بدون جمله)', '');
+      if (text === null)
+        return;
+      await api('/api/pointtag', { id: m.id, x: p.x, y: p.y, name: name.trim(), text: text.trim() });
+      await reload();
+    });
+  if (d.itagdel)
+    return run(async () => {
+      await api('/api/pointtag', { id: m.id, clear: true });
+      await reload();
+    });
   if (d.iassign)
     return openPicker({ after: m.id }, true, m.id);
   if (d.isc)
@@ -437,6 +459,7 @@ export function boot_versions() {
           await reload();
         });
       else if (k === 'more') {
+        S.tagPos = null;  // a plain ⋯ click: an old right-click spot must not place the point
         const scEl = pact.closest('section[data-scene]');
         const sc = S.P.scenes.find(s => s.id === scEl?.dataset.scene);
         const pop = pact.nextElementSibling;
