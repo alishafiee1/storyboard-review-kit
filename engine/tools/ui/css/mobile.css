@@ -125,7 +125,8 @@
     display:none;
   }
 
-  #pos {
+  #pos,
+  #posEdit {
     min-width:0;
     white-space:nowrap;
     flex:none;

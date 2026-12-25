@@ -379,7 +379,7 @@ function editPos() {
   const inp = document.createElement('input');
   inp.type = 'text';
   inp.inputMode = 'numeric';
-  inp.className = pos.className;
+  inp.id = 'posEdit';
   inp.setAttribute('aria-label', 'رفتن به شماره عکس');
   inp.value = pos.textContent.split('/')[0].trim();
   inp.style.width = pos.offsetWidth + 'px';

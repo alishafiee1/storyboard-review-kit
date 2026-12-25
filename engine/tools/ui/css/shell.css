@@ -79,12 +79,25 @@
   height:36px;
 }
 
-#pos {
+#pos,
+#posEdit {
   min-width:104px;
   text-align:center;
   font-size:24px;
   font-weight:500;
   letter-spacing:.02em;
+}
+
+/* the typing box that replaces the counter on click: same size and place, no box chrome */
+#posEdit {
+  background:none;
+  border:0;
+  border-bottom:1px solid var(--ink-muted);
+  border-radius:0;
+  padding:0;
+  margin:0;
+  outline:none;
+  direction:ltr;
 }
 
 /* the thin tick line with the olive wash up to where you are */
