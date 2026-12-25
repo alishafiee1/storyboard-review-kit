@@ -180,7 +180,10 @@ engine/tools/fx/cache.py
 engine/tools/fx/catalog.py
 engine/tools/fx/compile.py
 engine/tools/fx/compose.py
+engine/tools/fx/book_turn/page.html
+engine/tools/fx/book_turn/three.min.js
 engine/tools/fx/eff_blur_focus.py
+engine/tools/fx/eff_book_turn.py
 engine/tools/fx/eff_bubbles_up.py
 engine/tools/fx/eff_color_grade.py
 engine/tools/fx/eff_dip_to_white.py

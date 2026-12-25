@@ -72,6 +72,46 @@
       }
     },
     {
+      "id": "book_turn",
+      "category": "transition",
+      "type": "live",
+      "kind": "transition",
+      "title_fa": "ورق خوردن کتاب",
+      "title_en": "Book page turn",
+      "backend": "pillow_numpy",
+      "fallback": false,
+      "params": {
+        "dir": {
+          "type": "choice",
+          "choices": [
+            "rtl",
+            "ltr"
+          ],
+          "default": "rtl",
+          "label_fa": "جهت ورق زدن"
+        },
+        "bend": {
+          "type": "float",
+          "min": 0.0,
+          "max": 1.0,
+          "default": 0.5,
+          "label_fa": "خمیدگی ورق"
+        },
+        "shadow": {
+          "type": "float",
+          "min": 0.0,
+          "max": 0.8,
+          "default": 0.5,
+          "label_fa": "سایه"
+        }
+      },
+      "sample": {
+        "dir": "rtl",
+        "bend": 0.6,
+        "shadow": 0.5
+      }
+    },
+    {
       "id": "bubbles_up",
       "category": "particles",
       "type": "live",
