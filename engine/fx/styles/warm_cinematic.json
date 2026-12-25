@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "سینمایی گرم",
   "title_en": "Warm cinematic",
+  "description_fa": "ادیت سینمایی با رنگ‌های گرم و حرکت ملایم دوربین روی تصویر.",
   "defaults": [
     {
       "effect": "color_grade",

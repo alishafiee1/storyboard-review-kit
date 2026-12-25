@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "تیزر تایپوگرافی آژانس برند، هماهنگ با ضرب (دستور D)",
   "title_en": "Brand-agency kinetic promo",
+  "description_fa": "تیزر بدون گوینده با متن متحرک؛ برش‌ها روی ضرب موسیقی، مناسب معرفی برند.",
   "rules": "recipe_d.md",
   "defaults": [
     {

@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "کارت‌های شیشه‌ای زیردریایی",
   "title_en": "Submarine glass cards",
+  "description_fa": "کارت‌های شیشه‌ای مات روی تصویر که متن را آرام نشان می‌دهند، با تیک سبز.",
   "rules": "submarine_glass_cards.md",
   "defaults": [
     {

@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "معرفی محصول نرم‌افزاری به سبک اسلک (دستور C)",
   "title_en": "SaaS product launch, Slack-style",
+  "description_fa": "ادیت تمیز و باکلاس برای معرفی محصول یا اپ؛ اول وضوح پیام، بعد ظاهر پریمیوم.",
   "rules": "recipe_c.md",
   "defaults": [
     {

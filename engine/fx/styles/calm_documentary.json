@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "مستند آرام",
   "title_en": "Calm documentary",
+  "description_fa": "ادیت آرام مستندی: حرکت خیلی ملایم دوربین روی تصویر و برش‌های نرم.",
   "defaults": [
     {
       "effect": "kenburns",

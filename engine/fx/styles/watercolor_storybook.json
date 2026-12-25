@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "کتاب داستان آبرنگی (سبک میمو)",
   "title_en": "Watercolor storybook (the mimo look)",
+  "description_fa": "ادیت کتاب داستان آبرنگی با حرکت نرم و حس نقاشی دستی.",
   "defaults": [
     {
       "effect": "kenburns",

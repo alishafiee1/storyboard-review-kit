@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "ادیت مستند داستان‌گو (دستور B)",
   "title_en": "Cinematic storyteller documentary edit",
+  "description_fa": "ادیت سریع و پرتنوع برای روایت داستان شخصی؛ هر جمله حس یک دنیای تازه دارد، با نوار سینمایی.",
   "rules": "recipe_b.md",
   "defaults": [
     {

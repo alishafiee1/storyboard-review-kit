@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "مستند اسکرپ‌بوک تاریخ (دستور E)",
   "title_en": "Scrapbook history documentary",
+  "description_fa": "مستند آموزشی با تصویرسازی دوبعدی که حس ورق زدن آلبوم قدیمی می‌دهد.",
   "rules": "recipe_e.md",
   "defaults": [
     {

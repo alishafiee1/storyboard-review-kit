@@ -4,6 +4,7 @@
   "status": "active",
   "title_fa": "کارت‌های شیشه‌ای روی ویدیوی گوینده",
   "title_en": "Glass cards talking head (glass-cards-talking-head)",
+  "description_fa": "ادیت سینمایی ویدیوی عمودی یک گوینده یا متخصص: کارت‌های شیشه‌ای عنوان و زیرنویس کلمه‌به‌کلمه.",
   "rules": "glass_talking_head.md",
   "defaults": [
     {
