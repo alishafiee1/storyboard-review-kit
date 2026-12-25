@@ -191,14 +191,6 @@ def old_format_reasons(root):
     return out
 
 
-def migrate_hint(root):
-    reasons = old_format_reasons(root)
-    if reasons:
-        print("This project still has old-format data (" + "; ".join(reasons) + ").")
-        print("See what migrating would change first (a dry run, nothing is touched):")
-        print("  python engine/tools/migrate.py")
-
-
 def write(z, pre, rel, dest_root):
     data = z.read(pre + rel)
     dest = os.path.join(dest_root, *rel.split("/"))
@@ -286,10 +278,6 @@ def update(check=False, from_panel=False):
         print(f"Updated {old_v} -> {new_v}: " + ", ".join(changed))
         print("Old copies of replaced files are in", os.path.relpath(stamp, ROOT))
         print("Restart the review server (close its window, then click click-for-review.bat again).")
-        if "engine/tools/migrate.py" in files:
-            print("New voices and dialogue ids are named after the picture (IMG045-1). To bring an old project's voices over, first see what it would change (nothing is touched):")
-            print("  python engine/tools/migrate.py")
-    migrate_hint(ROOT)
     if is_old_layout(ROOT):
         r = tidy(from_panel)
         if not r.get("ok") and r.get("code") == 3:

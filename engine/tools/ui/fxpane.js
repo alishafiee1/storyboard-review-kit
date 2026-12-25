@@ -52,22 +52,10 @@ export async function buildFx() {
     const notes = LIBS.filter(([k]) => !d.libs[k]).map(([, t]) => `<p class="muted" data-testid="fx-lib">${ t }</p>`);
     if (!d.libs.opencv)
       notes.push('<p class="muted">OpenCV نصب نیست؛ فقط یک یادداشت است و ساخت پیش‌نمایش بدون آن هم کار می‌کند.</p>');
-    if (d.legacy)
-      notes.push('<p class="muted">این نما افکت قدیمی (fx-layers.json) دارد و فقط خواندنی نشان داده می‌شود. <button type="button" class="quiet" data-testid="fx-convert" style="min-height:40px">تبدیل به scene.json</button></p>');
     if (d.problem)
       notes.push(`<p class="muted">${ esc(d.problem) }</p>`);
     q('fx-notes').innerHTML = notes.join('');
     mountForm(q('fx-form'), shot, d, cat, msg, () => api('/api/fx/get', { shot }).then(g2 => { d = g2; sync(false); }));
-    const cv = q('fx-convert');
-    if (cv)
-      cv.onclick = async () => {
-        try {
-          await api('/api/fx/convert', { shot });
-          buildFx();
-        } catch (e) {
-          msg(String(e.message || e));
-        }
-      };
   } catch (e) {
     msg(String(e.message || e));
   }

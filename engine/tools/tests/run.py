@@ -1912,39 +1912,6 @@ PROBE = """async () => {
 
 
 @test
-def migrated_fixture_loads_and_plays_the_same_audio(proj, page):
-    """An old project in the style of 1-mimo-white-head (old voice names, shared block, scene-level voice-pick, Premiere XML with D:/ paths) is migrated
-    with tools/migrate.py --apply: the page loads, every 🔊 button plays (a real decodable mp3) the same bytes as before, from the new file names;
-    --undo brings the old names back and the page shows the old files again."""
-    sys.path.insert(0, HERE)
-    import mimo
-    for d in ("audio", "scenario"):  # (the default pictures stay: the open page may still ask for them)
-        shutil.rmtree(os.path.join(proj.root, d), ignore_errors=True)
-    mimo.build(proj.root, tools=False)
-    page.reload()
-    page.wait_for_selector(".blk.on")
-    before = page.evaluate(PROBE)
-    assert len(before) >= 10 and all(x[3] for x in before), before
-    assert any("/IMG001_1" in x[1] or "IMG001_1." in x[1] for x in before) and not any("IMG001-1" in x[1] for x in before)
-    run = lambda *a: subprocess.run([sys.executable, "engine/tools/migrate.py"] + list(a), cwd=proj.root, capture_output=True, text=True, encoding="utf-8")
-    dry = run()
-    assert dry.returncode == 0 and "IMG001-1" in dry.stdout and os.path.exists(os.path.join(proj.root, "audio", "en", "IMG001_1.mp3"))
-    done = run("--apply")
-    assert done.returncode == 0, done.stdout[-500:] + done.stderr[-500:]
-    stamp = re.search(r"--undo (\d{8}-\d{6})", done.stdout).group(1)
-    page.reload()
-    page.wait_for_selector(".blk.on")
-    after = page.evaluate(PROBE)
-    assert [(x[0], x[2], x[3]) for x in after] == [(x[0], x[2], x[3]) for x in before], "every button plays the same audio"
-    assert any("IMG001-1" in x[1] for x in after) and not any("IMG001_1" in x[1] or "/L007" in x[1] for x in after)
-    assert "id: IMG006-1" in proj.story()
-    assert run("--undo", stamp).returncode == 0
-    page.reload()
-    page.wait_for_selector(".blk.on")
-    assert page.evaluate(PROBE) == before
-
-
-@test
 def intake_inbox_imports_batch(proj, page):
     """Inbox files, odd files of refs/ and the import log are in the project JSON and listed in the references tab; GET /api/batch gives the copy-ready batch text;
     with "watch_downloads": true the server moves a matching download by itself."""
