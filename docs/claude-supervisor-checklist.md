@@ -6,7 +6,7 @@
 3. فهرست فایل‌ها و شماره خط‌ها را ناظر با `graphify query` / `graphify path` پیدا کند و تکه‌کد لازم را داخل کارت بگذارد.
 4. دستور تست فقط برای بخش تغییرکرده؛ `tests/run.py` فقط اگر کارت صریحاً اسمش را بیاورد.
 5. کارت داخل خود worktree در `.cards\<card>.md` باشد (در `.gitignore` هست). worktree زیر `<repo>\.worktrees\<name>`؛ هرگز `D:\_tmp_*`.
-6. دستور اجرا همان خط استاندارد قالب، با `--effort low --max-turns 20` و از داخل worktree.
+6. دستور اجرا همان خط استاندارد قالب، با `--effort medium --max-turns 20` و از داخل worktree.
 
 بعد از اجرا:
 7. از خروجی `json` این‌ها را بخوان: `num_turns`، `permission_denials`، `total_cost_usd` و توکن‌ها (`modelUsage`).

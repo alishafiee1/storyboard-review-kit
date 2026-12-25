@@ -24,6 +24,6 @@
 
 اجرا، از داخل worktree (PowerShell):
 ```
-claude -p "Read .cards\<card>.md and do exactly that task." --model sonnet --effort low --max-turns 20 --output-format json --permission-mode acceptEdits
+claude -p "Read .cards\<card>.md and do exactly that task." --model sonnet --effort medium --max-turns 20 --output-format json --permission-mode acceptEdits
 ```
 
