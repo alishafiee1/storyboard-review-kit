@@ -99,6 +99,7 @@ const stylePane = async p => {
       try {
         cur = (await api('/api/fx/edit_style', { style: b.dataset.pick })).edit_style;
         draw(cat.styles, cur);
+        window.dispatchEvent(new Event('edit-style-changed'));
         toast('سبک ادیت ذخیره شد');
       } catch (er) {
         fail(er);

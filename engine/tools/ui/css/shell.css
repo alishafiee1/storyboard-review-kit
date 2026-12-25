@@ -41,6 +41,25 @@
   white-space:nowrap;
 }
 
+#stbar {
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  min-width:0;
+  color:var(--ink-muted);
+  font-size:13px;
+  white-space:nowrap;
+}
+
+#stImg {
+  max-width:150px;
+  font:inherit;
+  color:inherit;
+  background:transparent;
+  border:0;
+  text-overflow:ellipsis;
+}
+
 #ep:not(:empty)::before {
   content:'•';
   margin-inline-end:8px;

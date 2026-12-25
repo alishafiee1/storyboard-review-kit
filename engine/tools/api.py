@@ -68,6 +68,13 @@ def settings_save(d):
     return settings.save(d)
 
 
+@route("/api/styles")
+def styles_list(d):
+    """the picture styles found in <project>/styles and engine/styles, and the project default (style_default)"""
+    import styles
+    return dict(ok=True, styles=[s for s in styles.listing() if not s["shadowed"]], default=settings.get()["style_default"])
+
+
 @route("/api/undo")
 def undo(d):
     """put story.txt or reference.txt back as it was before the last structural edit (byte for byte); `id` = the snapshot the page thinks is the newest, `force` = even if the file changed since"""
