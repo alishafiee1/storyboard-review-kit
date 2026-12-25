@@ -50,6 +50,17 @@ class ShotPlay(unittest.TestCase):
         self.assertTrue(second["cached"])
         self.assertEqual(os.path.getmtime(second["path"]), m)
 
+    def test_scene_change_not_served_stale(self):
+        first = R.render_shot_play("IMG002", root=self.root)
+        self.assertTrue(R.render_shot_play("IMG002", root=self.root, peek=True)["cached"])
+        S.save(self.root, dict(S.empty_scene("IMG002"), transition_in=dict(effect="dissolve", dur=0.6)), catalog.by_id())
+        try:
+            now = R.render_shot_play("IMG002", root=self.root, peek=True)
+            self.assertNotEqual(now["key"], first["key"])
+            self.assertFalse(now["cached"])
+        finally:
+            S.save(self.root, dict(S.empty_scene("IMG002"), transition_in=dict(effect="dissolve", dur=0.8)), catalog.by_id())
+
 
 if __name__ == "__main__":
     unittest.main()
