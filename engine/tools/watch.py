@@ -16,6 +16,15 @@ import argparse, hashlib, os, re, shutil, sys, time
 from kitcore import MARKER, ROOT, IMG_EXT, read_lines
 from flowname import REF_KINDS, batch_of, config, output_slug, parse, settings, slugs_match, walk
 
+CLIP_EXT = (".mp4",)
+CLIP_DIR = "videos/clips"
+
+
+def clips_in(root):
+    """Every video file already under videos/ (the old VID### clips too)."""
+    return [f for f in walk(os.path.join(root, "videos"), skip=()) if f.lower().endswith(CLIP_EXT)]
+
+
 PARTIAL = (".crdownload", ".part", ".tmp", ".download", ".opdownload", ".partial")
 LOG = os.path.join(".kit", "imports.tsv")
 
@@ -181,9 +190,9 @@ def run_once(root=None, downloads=None, dry_run=False, settle=1.0):
     cands = []
     for name in sorted(os.listdir(downloads)):
         path = os.path.join(downloads, name)
-        if name.startswith(".") or name.lower().endswith(PARTIAL) or not os.path.isfile(path) or not name.lower().endswith(IMG_EXT):
+        if name.startswith(".") or name.lower().endswith(PARTIAL) or not os.path.isfile(path) or not name.lower().endswith(IMG_EXT + CLIP_EXT):
             continue
-        p = parse(name, cfg)
+        p = parse(os.path.splitext(name)[0] + ".png", cfg) if name.lower().endswith(CLIP_EXT) else parse(name, cfg)
         if p:
             cands.append((path, name, p))
     if not cands:
@@ -203,7 +212,8 @@ def run_once(root=None, downloads=None, dry_run=False, settle=1.0):
         if info is None:
             item["reason"] = "unknown base name in this project"
             continue
-        dest = destination(p["base"], info["kind"])
+        is_clip = name.lower().endswith(CLIP_EXT)
+        dest = CLIP_DIR if is_clip and info["kind"] == "scene" else None if is_clip else destination(p["base"], info["kind"])
         if dest is None:
             item["reason"] = "no folder for this kind of reference"
             continue
@@ -215,7 +225,8 @@ def run_once(root=None, downloads=None, dry_run=False, settle=1.0):
             if p["slug"] and not any(slugs_match(p["slug"], e) for e in exp):
                 item["reason"] = "slug differs from the expected output name (%s)" % ", ".join(sorted(set(exp))[:3])
                 continue
-        same = _identical(path, st[0], files)
+        pool = clips_in(root) if is_clip else files
+        same = _identical(path, st[0], pool)
         if same:
             item.update(action="duplicate", to=os.path.relpath(same, root).replace("\\", "/"), reason="same bytes are already in the project")
             if not dry_run:
@@ -226,7 +237,7 @@ def run_once(root=None, downloads=None, dry_run=False, settle=1.0):
                     item.update(action="skip", reason="could not remove: %s" % e)
             continue
         folder = os.path.join(root, *dest.split("/"))
-        taken = {os.path.basename(f).lower() for f in files}
+        taken = {os.path.basename(f).lower() for f in pool}
         target = os.path.join(folder, _free_name(folder, name, taken))
         item.update(action="moved", to=os.path.relpath(target, root).replace("\\", "/"))
         if dry_run:
@@ -236,7 +247,7 @@ def run_once(root=None, downloads=None, dry_run=False, settle=1.0):
         except OSError as e:
             item.update(action="skip", to="", reason="could not move: %s" % e)  # open in another program, no space, ...: the file stays in Downloads
             continue
-        files.append(target)
+        pool.append(target)
         log_import(root, path, target, st[0])
     return report
 
