@@ -10,6 +10,8 @@ const STYLE = [
 "dialog.sndt .sndtl { position:relative; direction:ltr; margin:18px 8px 8px; border:1px solid var(--line); background:var(--paper); overflow:hidden; }",
 "dialog.sndt .sndtick { position:absolute; top:0; bottom:0; border-left:1px solid var(--line); color:var(--ink-muted); font-size:12px; padding-top:2px; }",
 "dialog.sndt .sndblk { position:absolute; height:36px; border:1px solid #a9b79e; background:#dde3d6; border-radius:7px; display:flex; align-items:center; justify-content:center; padding:0 8px; cursor:grab; font-size:13px; white-space:nowrap; overflow:hidden; touch-action:none; }",
+"dialog.sndt .sndtl, dialog.sndt .sndtl *, dialog.sndt.snd-dragging, dialog.sndt.snd-dragging *:not(input):not(textarea):not(select) { -webkit-user-select:none; user-select:none; }",
+"dialog.sndt input, dialog.sndt textarea { -webkit-user-select:text; user-select:text; }",
 "dialog.sndt .sndblk.alt { background:#f3e4dc; border-color:#d7b3a4; }",
 "dialog.sndt .sndplayhead { position:absolute; top:0; bottom:0; width:2px; background:#b5523a; pointer-events:none; }",
 "dialog.sndt .sndrow, dialog.sndt .sndcols { display:grid; grid-template-columns:1.3fr 1fr 1.5fr 1fr 1.3fr .7fr; gap:8px; align-items:center; padding:8px 0; }",
@@ -104,15 +106,36 @@ export async function openSoundTiming(m) {
 
   tl.addEventListener("pointerdown", e => {
     const blk = e.target.closest("[data-blk]");
-    if (!blk) return;
+    if (!blk || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault();
+    window.getSelection()?.removeAllRanges();
     const i = +blk.dataset.blk;
     const r = tl.getBoundingClientRect();
-    const move = ev => setAt(i, ((ev.clientX - r.left) / r.width) * dur);
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    const pointer = e.pointerId;
+    el.classList.add("snd-dragging");
+    // The block is redrawn on every move; capture on the timeline, which stays in place.
+    tl.setPointerCapture(pointer);
+    const move = ev => { if (ev.pointerId === pointer) setAt(i, ((ev.clientX - r.left) / r.width) * dur); };
+    const up = ev => {
+      if (ev && ev.pointerId !== pointer) return;
+      tl.removeEventListener("pointermove", move);
+      tl.removeEventListener("pointerup", up);
+      tl.removeEventListener("pointercancel", up);
+      tl.removeEventListener("lostpointercapture", up);
+      el.removeEventListener("close", finish);
+      el.classList.remove("snd-dragging");
+      if (tl.hasPointerCapture(pointer)) tl.releasePointerCapture(pointer);
+    };
+    const finish = () => up(null);
+    tl.addEventListener("pointermove", move);
+    tl.addEventListener("pointerup", up);
+    tl.addEventListener("pointercancel", up);
+    tl.addEventListener("lostpointercapture", up);
+    el.addEventListener("close", finish);
     move(e);
   });
+  tl.addEventListener("selectstart", e => e.preventDefault());
+  tl.addEventListener("dragstart", e => e.preventDefault());
   el.addEventListener("change", e => {
     const at = e.target.closest("[data-at]");
     if (at) setAt(+at.dataset.at, at.value);
