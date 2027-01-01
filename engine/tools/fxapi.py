@@ -202,8 +202,21 @@ def sound_get(d):
             dur = next((e["dur"] for e in project.timeline("fa") if e["id"] == shot), 0.0)
         except Exception:
             dur = 0.0
+    urls = {}
+    for row in soundlib.library({})["library"]:
+        if row["kind"] == "sfx":
+            urls[row["file"]] = row["url"]
+            urls.setdefault(os.path.splitext(row["file"])[0], row["url"])
+    for name in soundlib.files(root, "sfx"):
+        if os.path.isfile(os.path.join(root, "audio", "sfx", name)):
+            urls[name] = "/audio/sfx/" + name
+            urls[os.path.splitext(name)[0]] = "/audio/sfx/" + name
+    try:
+        shot_dur = next((float(e["dur"]) for e in project.timeline("fa") if e["id"] == shot), 0.0)
+    except Exception:
+        shot_dur = 0.0
     return dict(ok=True, shot=shot, present=present, shots=[s["id"] for s in _real_shots()], music=_music_of(cfg, _real_shots(), shot), sfx=rows, text_sfx=_text_sfx(cfg, info["fx"], dur) if rows is None else [],
-                music_files=soundlib.files(root, "music"), sfx_files=soundlib.files(root, "sfx"))
+                music_files=soundlib.files(root, "music"), sfx_files=soundlib.files(root, "sfx"), dur=shot_dur, urls=urls)
 
 
 @route("/api/sound/save")
