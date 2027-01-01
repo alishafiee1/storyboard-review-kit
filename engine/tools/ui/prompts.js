@@ -70,15 +70,27 @@ export function openPrompt(kind, m) {
     el.remove();
   });
   el.querySelectorAll('[data-pclose]').forEach(b => b.onclick = tryClose);
-  el.querySelector('[data-pcopy]').onclick = e => copy(ta.value, e.currentTarget);
+  el.querySelector('[data-pcopy]').onclick = async e => {
+    const btn = e.currentTarget, value = ta.value;
+    try {
+      const text = video || !value.trim() ? value : (await api('/api/promptstylecopy', { id, text: value })).text;
+      copy(text, btn);
+    } catch (er) {
+      fail(er);
+    }
+  };
   sv.onclick = async () => {
     try {
-      await api(video ? '/api/vprompt' : '/api/prompt', {
+      const submitted = ta.value;
+      const res = await api(video ? '/api/vprompt' : '/api/prompt', {
         id,
         old: ta.dataset.orig,
-        new: ta.value
+        new: submitted
       });
-      ta.dataset.orig = ta.value;
+      const saved = !video && res && typeof res.prompt === 'string' ? res.prompt : submitted;
+      if (ta.value === submitted)
+        ta.value = saved;
+      ta.dataset.orig = saved;
       paint();
       meta.textContent = 'ذخیره شد';
       await reload();

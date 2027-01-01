@@ -1,4 +1,5 @@
 import { api } from './core.js';
+import { reload } from './panels.js';
 /* Names of the chosen edit style and picture style in the top bar. The picture style (style_default) is picked from the list of engine/styles. */
 const $ = s => document.getElementById(s);
 /* Persian display text for some picture styles. The option value stays s.name so saved settings keep working. */
@@ -24,6 +25,7 @@ export function boot_stylebar() {
     sel.addEventListener('change', async () => {
       try {
         await api('/api/settings', { style_default: sel.value });
+        await reload();
       } finally {
         refresh();
       }

@@ -28,6 +28,16 @@ def delslot(d):
     write_lines(path, lines)
 
 
+@route("/api/promptstylecopy")
+def promptstylecopy(d):
+    """read-only: one prompt as it is in the editor now, with its style exactly once."""
+    import promptstyle
+    id_, text = str(d.get("id") or ""), d.get("text")
+    if not any(BOOK_RULES[b]["item_re"].fullmatch(id_) for b in ("story", "refs")) or not isinstance(text, str):
+        raise ValueError("شناسهٔ تصویر نامعتبر است")
+    return dict(ok=True, text=promptstyle.outgoing(id_, text))
+
+
 @route("/api/promptcopy")
 def promptcopy(d):
     """read-only: the copy-ready prompt text (as /api/batch) of the pictures {ids}, in the order given."""

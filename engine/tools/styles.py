@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Picture styles: a short name -> one full style text, put at the START of a prompt only when it is copied or sent (prompts/prompts.txt never holds it).
+"""Picture styles: a short name -> one full style text. Choosing a style writes it at the START of each prompt in prompts/prompts.txt (see promptstyle.py).
   python engine/tools/styles.py list            the styles you can use (project and kit)
 A picture picks its style with «style: <name>» under its [IMG###] in story.txt; no key = the project default («style_default» in kit-config.json).
 A reference (CH_, LOC_, CAR_, PROP_, GRP_) always gets the project default. A name is looked for in <project>/styles/<name>.md, then engine/styles/<name>.md

@@ -394,7 +394,7 @@ async function onItem(b) {
   if (d.iarch)
     return run(() => archiveShown(m));
   if (d.icopyp || d.icopyid) {
-    await copyText(d.icopyp ? m.prompt : m.id);
+    await copyText(d.icopyp ? (m.prompt ? (await api('/api/promptstylecopy', { id: m.id, text: m.prompt })).text : m.prompt) : m.id);
     return toast(d.icopyp ? 'پرامپت کپی شد' : 'شناسه کپی شد');
   }
   if (d.irest)

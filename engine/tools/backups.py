@@ -7,8 +7,8 @@ from history import keep_out_of_git
 FILES = ["scenario/story.txt", "scenario/reference.txt", "prompts/prompts.txt", "prompts/video-prompts.txt"]
 
 
-def folder():
-    return os.path.join(media.ROOT, ".kit", "backups")
+def folder(root=None):
+    return os.path.join(root or media.ROOT, ".kit", "backups")
 
 
 def _slug(name):
@@ -16,19 +16,19 @@ def _slug(name):
     return s or "backup"
 
 
-def save(name):
+def save(name, root=None):
     name = (name or "").strip()[:80] or "backup"
     base = datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "_" + _slug(name)
     bid, n = base, 1
-    while os.path.exists(os.path.join(folder(), bid)):
+    while os.path.exists(os.path.join(folder(root), bid)):
         n += 1
         bid = "%s-%d" % (base, n)
-    dest = os.path.join(folder(), bid)
+    dest = os.path.join(folder(root), bid)
     os.makedirs(dest)
-    keep_out_of_git(folder())
+    keep_out_of_git(folder(root))
     got, size = [], 0
     for rel in FILES:
-        src = os.path.join(media.ROOT, rel)
+        src = os.path.join(root or media.ROOT, rel)
         if os.path.isfile(src):
             os.makedirs(os.path.dirname(os.path.join(dest, rel)), exist_ok=True)
             shutil.copyfile(src, os.path.join(dest, rel))

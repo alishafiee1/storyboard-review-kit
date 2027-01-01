@@ -5,6 +5,7 @@ import re
 import imagegen
 import kitcore
 import styles
+import promptstyle
 from api import route
 from edits import image_range
 from flowname import config
@@ -48,7 +49,7 @@ def build_items(ids):
         if not key or not prompts[key]["prompt"].strip():
             missing.append(i)
             continue
-        items.append(dict(id=i, output_name=key, prompt=styles.prefix_for(i) + prompts[key]["prompt"], refs=prompts[key]["refs"]))
+        items.append(dict(id=i, output_name=key, prompt=promptstyle.outgoing(i, prompts[key]["prompt"], separate=True), refs=prompts[key]["refs"]))
     return items, missing
 
 
