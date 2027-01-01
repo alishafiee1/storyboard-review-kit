@@ -22,6 +22,7 @@ import {
   reload
 } from './panels.js';
 import { ic } from './icons.js';
+import { createSoftScroll, reducedMotion } from './softscroll.js';
 import { openVoicesDialog } from './voicesdlg.js';
 import { isThumb } from './pictures.js';
 import { startMode } from './gallery.js';
@@ -145,7 +146,9 @@ export function chrome() {
 }
 /* the list scrolls: a jump from a button moves the list to that page (smooth when near); while it moves, the scroll watcher stays quiet */
 let SCROLLING = 0, FIRST = true;
+let softScroll = null;
 function scrollToBlock(el, tries = 0) {
+  softScroll?.cancel();
   const list = $('#list');
   SCROLLING = Date.now() + 700;
   if (list && !list.clientHeight && tries < 25) {
@@ -163,7 +166,7 @@ function scrollToBlock(el, tries = 0) {
   SCROLLING = Date.now() + (near ? 700 : 150);
   list.scrollTo({
     top,
-    behavior: near ? 'smooth' : 'auto'
+    behavior: near && !reducedMotion() ? 'smooth' : 'auto'
   });
 }
 /* the page nearest the middle of the list is the one on show (a manual scroll) */
@@ -414,6 +417,27 @@ export function boot_player() {
   $('#pos').addEventListener('click', editPos);
   $('#pos').title = 'شماره را تایپ کنید و Enter بزنید';
   let tick = 0;
+  softScroll = createSoftScroll({
+    list: () => $('#list'),
+    playing: () => S.playing,
+    unlock: () => { SCROLLING = 0; },
+    blocks: () => vis().map(i => ({ i, el: $('#b' + i) })),
+    keyboard: () => !document.body.classList.contains('gal') && !drawerOpen(),
+    settle: (target, top) => {
+      if (!target) {
+        onListScroll();
+        return;
+      }
+      if (target.i !== S.cur) {
+        stopLine();
+        show(target.i, null, true);
+      }
+      if (Math.abs(target.top - top) >= 2) {
+        SCROLLING = Date.now() + 700;
+        $('#list').scrollTo({ top: target.top, behavior: reducedMotion() ? 'instant' : 'smooth' });
+      }
+    }
+  });
   $('#list').addEventListener('scroll', () => {
     if (tick)
       return;

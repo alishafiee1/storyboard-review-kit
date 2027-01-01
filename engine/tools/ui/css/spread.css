@@ -8,7 +8,6 @@
   position:relative;
   overflow-y:auto;
   overscroll-behavior:contain;
-  scroll-snap-type:y proximity;
 }
 
 .scn,
@@ -22,7 +21,6 @@
   flex:none;
   height:100%;
   min-height:0;
-  scroll-snap-align:start;
 }
 
 .blk.hide {
