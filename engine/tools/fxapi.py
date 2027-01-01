@@ -237,6 +237,85 @@ def _text_sfx(cfg, fx_text, dur=0.0):
     return rows
 
 
+
+def _timing_payload(root, shot, scene):
+    """Dialogue of both languages, the saved length choice, and file lengths, for the sound dialog."""
+    import kitcore, story
+    import premiere_export as pe
+    voices = {"fa": [], "en": []}
+    path = os.path.join(root, "scenario", "story.txt")
+    if os.path.isfile(path):
+        for st in story.story_scenes(kitcore.read_lines(path)):
+            for b in st["blocks"]:
+                if any(im["id"] == shot for im in b["images"]):
+                    for lang in ("fa", "en"):
+                        idx = pe.audio_index(lang)
+                        at, n = 0.0, 0
+                        gap = pe.audioplan.voice_gap(root)
+                        for it in b["items"]:
+                            if it["k"] != "say":
+                                continue
+                            v = pe.resolve("voice", it["id"], st["voice_pick"].get(f"{it['id']}.{lang}", ""), lang, idx=idx)
+                            text = it["fa"] if lang == "fa" else it["en"]
+                            dur = (pe.audio_seconds(v["path"]) if v else None) or (pe.estimate(text) if pe.clean_spoken(text or "") else 0.0)
+                            if dur and n:
+                                at += gap
+                            voices[lang].append(dict(id=it["id"], text=text or "", start=round(at, 3), dur=round(dur or 0, 3),
+                                                     file=os.path.basename(v["path"]) if v else "", url=("/" + os.path.relpath(v["path"], root).replace(os.sep, "/")) if v else "",
+                                                     variant=v["name"] if v else ""))
+                            at += dur or 0
+                            n += 1 if dur else 0
+    lengths = {}
+    for name in soundlib.files(root, "sfx"):
+        lengths[name] = pe.audio_seconds(os.path.join(root, "audio", "sfx", name))
+        lengths[os.path.splitext(name)[0]] = lengths[name]
+    return dict(voices=voices, shot_dur=scene.get("shot_dur"), dur_from=scene.get("dur_from"), voice_timing=scene.get("voice_timing") or {}, lengths=lengths)
+
+
+@route("/api/sound/replace_voice")
+def sound_replace_voice(d):
+    """Replace the dialogue file of one line: the new file is stored beside the other voices and chosen for that line. The old file stays."""
+    import base64, binascii, kitcore, story
+    from edits import set_line_pick
+    d = d or {}
+    shot, _info = _shot(d)
+    lang = d.get("lang")
+    line = d.get("line")
+    if lang not in ("fa", "en"):
+        raise sc.SceneError("lang", "زبان باید فارسی یا انگلیسی باشد / language must be fa or en")
+    if not isinstance(line, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", line):
+        raise sc.SceneError("line", "شناسهٔ خط درست نیست / bad line id")
+    name = soundlib._clean(d.get("name"))
+    try:
+        data = base64.b64decode(d.get("data") or "", validate=True)
+    except (binascii.Error, ValueError, TypeError):
+        raise ValueError("فایل خوانده نشد / the file data is not valid")
+    if not data or len(data) > 20 * 1024 * 1024:
+        raise ValueError("فایل خالی یا بزرگ‌تر از ۲۰ مگابایت است / the file is empty or larger than 20 MB")
+    root = project.root()
+    lines_ok = False
+    sp = os.path.join(root, "scenario", "story.txt")
+    for st in story.story_scenes(kitcore.read_lines(sp)):
+        for b in st["blocks"]:
+            if any(im["id"] == shot for im in b["images"]) and any(it.get("id") == line for it in b["items"] if it["k"] == "say"):
+                lines_ok = True
+    if not lines_ok:
+        raise sc.SceneError("line", "این خط مال این تصویر نیست / this line is not on this picture")
+    ext = os.path.splitext(name)[1].lower()
+    rid = os.urandom(4).hex()
+    folder = os.path.join(root, "audio", lang)
+    os.makedirs(folder, exist_ok=True)
+    dest = os.path.join(folder, "%s_%s%s" % (line, rid, ext))
+    tmp = dest + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    os.replace(tmp, dest)
+    story_lines = kitcore.read_lines(sp)
+    if not set_line_pick(story_lines, line, lang, rid):
+        raise ValueError("خط دیالوگ پیدا نشد / dialogue line not found")
+    kitcore.write_lines(sp, story_lines)
+    return sound_get(d)
+
 @route("/api/sound/get")
 def sound_get(d):
     """The sound of one shot: the music playing on it, its sfx list (None = it still comes from the «صدا:» text, shown in text_sfx) and the files that exist."""
@@ -268,8 +347,9 @@ def sound_get(d):
         shot_dur = next((float(e["dur"]) for e in project.timeline("fa") if e["id"] == shot), 0.0)
     except Exception:
         shot_dur = 0.0
+    extra = _timing_payload(root, shot, sc_ if isinstance(sc_, dict) else {})
     return dict(ok=True, shot=shot, present=present, shots=[s["id"] for s in _real_shots()], music=_music_of(cfg, _real_shots(), shot), sfx=rows, text_sfx=_text_sfx(cfg, info["fx"], dur) if rows is None else [],
-                music_files=soundlib.files(root, "music"), sfx_files=soundlib.files(root, "sfx"), dur=shot_dur, urls=urls)
+                music_files=soundlib.files(root, "music"), sfx_files=soundlib.files(root, "sfx"), dur=shot_dur, urls=urls, **extra)
 
 
 @route("/api/sound/save")
@@ -281,7 +361,8 @@ def sound_save(d):
     cat = catalog.by_id()
     sfx = d.get("sfx")
     music = d.get("music")
-    if sfx is None and music is None:
+    timing_keys = [k for k in ("shot_dur", "dur_from", "voice_timing") if k in d]
+    if sfx is None and music is None and not timing_keys:
         raise sc.SceneError("sound", "چیزی برای ذخیره نیست / nothing to save")
     new_scene = None
     if sfx is not None:  # check first, write later: a refused value must leave every file as it was
@@ -326,6 +407,16 @@ def sound_save(d):
             soundlib.ensure_copy(root, "sfx", r.get("file"))
     if new_cfg:
         soundlib.ensure_copy(root, "music", music["track"].strip())
+    if new_scene is None and timing_keys:
+        scene, _src = project.scene_for(shot, info["fx"], cat)
+        new_scene = dict(scene, shot=shot, request_hash=sc.request_hash(info["fx"]))
+    if new_scene is not None and timing_keys:
+        for k in timing_keys:
+            if d.get(k) is None:
+                new_scene.pop(k, None)
+            else:
+                new_scene[k] = d[k]
+        sc.validate(new_scene, cat)
     if new_scene is not None:
         sc.save(root, new_scene, cat)
     if new_cfg:

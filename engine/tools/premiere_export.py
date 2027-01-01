@@ -70,6 +70,108 @@ def shot_hold(shot, dur):
     return sc.hold_for(s, dur) if s else 0.0
 
 
+
+def audio_seconds(path):
+    """Length of an audio file in seconds: mp3 frame headers first, then ffprobe. None when it cannot be read."""
+    if not path or not os.path.isfile(path):
+        return None
+    if path.lower().endswith(".mp3"):
+        d = mp3_seconds(path)
+        if d:
+            return d
+    try:
+        import subprocess
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path], capture_output=True, text=True, timeout=8)
+        return float(r.stdout.strip())
+    except Exception:
+        return None
+
+
+def _load_shot_scene(shot):
+    from fx import scene as sc
+    try:
+        return sc.load(ROOT, shot) or {}
+    except Exception:
+        return {}
+
+
+def _dialogue_end(block, story_sc, lang, delay=0.0):
+    """Seconds from the shot start to the end of this language's dialogue, including its delay. 0 when there is no spoken text."""
+    idx, gap = audio_index(lang), audioplan.voice_gap(ROOT)
+    at, n = 0.0, 0
+    for it in block["items"]:
+        if it["k"] != "say":
+            continue
+        v = resolve("voice", it["id"], story_sc["voice_pick"].get(f"{it['id']}.{lang}", ""), lang, idx=idx)
+        text = it["fa"] if lang == "fa" else it["en"]
+        dur = (audio_seconds(v["path"]) if v else None) or (mp3_seconds(v["path"]) if v else None) or (estimate(text) if clean_spoken(text or "") else 0.0)
+        if dur and n:
+            at += gap
+        at += dur
+        n += 1 if dur else 0
+    return (at + delay) if n else 0.0
+
+
+def _sfx_ends(shot, scene, fx_text, base):
+    """[(key, end seconds)] of the shot's sound effects. key is sfx:<index>."""
+    rows = scene.get("sfx") if isinstance(scene, dict) else None
+    if rows is None:
+        rows = []
+        try:
+            cfg, _ = audioplan.load_config(ROOT)
+            for frag in audioplan.sound_parts(fx_text or ""):
+                for h in audioplan.match_fragment(frag, cfg)[0]:
+                    off = float(h.get("offset", 0.0))
+                    at = max(0.0, float(base or 0.0) - 0.5 + off) if h.get("at") == "end" else off
+                    rows.append(dict(file=h["file"], at=at, loop=bool(h.get("loop"))))
+        except Exception:
+            rows = []
+    out = []
+    for i, r in enumerate(rows or []):
+        if not isinstance(r, dict) or not isinstance(r.get("file"), str):
+            continue
+        at = float(r.get("at") or 0)
+        name = r["file"]
+        path = None
+        for cand in (name, name + ".mp3", name + ".wav", name + ".ogg", name + ".m4a"):
+            p = os.path.join(ROOT, "audio", "sfx", cand)
+            if os.path.isfile(p):
+                path = p
+                break
+        length = audio_seconds(path) if path else None
+        if r.get("loop"):
+            out.append(("sfx:%d" % i, None))
+            continue
+        out.append(("sfx:%d" % i, at + (length or 0.0)))
+    return out
+
+
+def apply_shot_timing(shot, block, story_sc, lang, voices, t, base, dur, fx_text=""):
+    """Apply dialogue delay and the picture length chosen in the sound dialog. Old scenes without the new keys keep the old length, except that a sound ending after the dialogue now lengthens the picture."""
+    scene = _load_shot_scene(shot)
+    vt = scene.get("voice_timing") if isinstance(scene.get("voice_timing"), dict) else {}
+    row = vt.get(lang) if isinstance(vt.get(lang), dict) else {}
+    delay = float(row.get("at") or 0)
+    if delay:
+        for v in voices:
+            v["start"] += delay
+    ends = {}
+    for lg in ("fa", "en"):
+        drow = vt.get(lg) if isinstance(vt.get(lg), dict) else {}
+        ends[lg] = _dialogue_end(block, story_sc, lg, float(drow.get("at") or 0))
+    for key, end in _sfx_ends(shot, scene, fx_text, base):
+        if end is not None:
+            ends[key] = end
+    latest = max([dur] + [e for e in ends.values() if e])
+    chosen = scene.get("dur_from")
+    if isinstance(scene.get("shot_dur"), (int, float)) and not isinstance(scene.get("shot_dur"), bool):
+        dur = float(scene["shot_dur"])
+    elif isinstance(chosen, str) and chosen in ends and ends[chosen]:
+        dur = ends[chosen]
+    else:
+        dur = latest
+    return dur
+
 def timeline(lang):
     """[{id, name, image: path|None, start, dur (seconds), fx, scene: {id, title, fx}|None (first picture of a scene), voices: [{id, path, start, dur, speaker}]}] in story order, pictures set aside left out."""
     scan, idx, out, t, gap = scan_images(), audio_index(lang), [], 0.0, audioplan.voice_gap(ROOT)
@@ -104,12 +206,24 @@ def timeline(lang):
                 prev_spoken = bool(n_say)
                 base = (at - t) or STILL_DEFAULT
                 dur = base + shot_hold(im["id"], base)  # hold_s: the picture stays after its last text so it can be read (the voices are not moved)
+                dur = apply_shot_timing(im["id"], b, sc, lang, voices, t, base, dur, im["fx"])
                 pic = resolve("image", im["id"], im["pick"], scan=scan)
                 first = sc["id"] not in spoken_scenes and not re.fullmatch(r"scene-0+", sc["id"])
                 spoken_scenes.add(sc["id"])
-                out.append(dict(id=im["id"], image=pic["path"] if pic else None, start=t, dur=dur, voices=voices, fx=im["fx"],
+                out.append(dict(id=im["id"], image=pic["path"] if pic else None, start=t, dur=dur, voices=voices, fx=im["fx"], lang=lang,
                                 scene=dict(id=sc["id"], title=sc["title"], fx=sc["fx"]) if first else None))
                 t += dur
+    # A length set by hand is the final length of the picture, including the silence that is otherwise added before the next spoken shot.
+    shift = 0.0
+    for e in out:
+        e["start"] += shift
+        for v in e["voices"]:
+            v["start"] += shift
+        scene = _load_shot_scene(e["id"])
+        if isinstance(scene.get("shot_dur"), (int, float)) and not isinstance(scene.get("shot_dur"), bool):
+            want = float(scene["shot_dur"])
+            shift += want - e["dur"]
+            e["dur"] = want
     return out
 
 

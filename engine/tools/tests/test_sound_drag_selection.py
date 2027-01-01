@@ -14,8 +14,8 @@ class SoundDragSelection(unittest.TestCase):
     def test_drag_prevents_selection_and_captures_timeline(self):
         self.assertIn("dialog.sndt .sndtl, dialog.sndt .sndtl *", self.src)
         self.assertIn("user-select:none", self.src)
-        drag = self.src.split('tl.addEventListener("pointerdown"', 1)[1].split('el.addEventListener("change"', 1)[0]
-        self.assertLess(drag.index("if (!blk"), drag.index("e.preventDefault()"))
+        drag = self.src.split('st.tl.addEventListener("pointerdown"', 1)[1].split('el.addEventListener("change"', 1)[0]
+        self.assertLess(drag.index("if (!end && !blk)"), drag.index("e.preventDefault()"))
         self.assertIn("tl.setPointerCapture(pointer)", drag)
         self.assertIn("tl.releasePointerCapture(pointer)", drag)
         self.assertIn('"pointercancel"', drag)

@@ -8,9 +8,9 @@ from . import base
 
 SHOT_RE = re.compile(r"^IMG\d{3,}$")
 FX_DIR = os.path.join("scenario", "fx")
-KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "sfx", "transition_in", "transition_out")
+KEY_ORDER = ("v", "shot", "request_hash", "style", "speed", "hold_s", "effects", "sfx", "transition_in", "transition_out", "shot_dur", "dur_from", "voice_timing")
 EFFECT_KEYS = ("id", "effect", "type", "params", "start", "end")
-SFX_KEYS = ("file", "at", "gain_db", "loop", "manual")  # one row of the optional per-shot "sfx" list
+SFX_KEYS = ("file", "at", "gain_db", "loop", "manual", "fade_in", "fade_out", "lane", "mute")  # one row of the optional per-shot "sfx" list
 
 
 class SceneError(ValueError):
@@ -49,6 +49,9 @@ def canonical(scene):
         elif k == "sfx":
             if scene.get("sfx") is not None:  # absent stays absent (old scenes are written as before); an empty list is kept
                 out[k] = [{sk: r[sk] for sk in SFX_KEYS if sk in r} for r in scene["sfx"]]
+        elif k in ("shot_dur", "dur_from", "voice_timing"):
+            if scene.get(k) is not None:
+                out[k] = scene[k]
         elif k in ("transition_in", "transition_out"):
             t = scene.get(k)
             out[k] = "none" if (k == "transition_in" and t == "none") else None if not t else {kk: t[kk] for kk in ("effect", "dur", "params") if kk in t}
@@ -148,6 +151,13 @@ def validate(scene, catalog):
             for bk in ("loop", "manual"):
                 if bk in r and not isinstance(r[bk], bool):
                     raise SceneError("%s.%s" % (w, bk), "must be true or false")
+            for fk in ("fade_in", "fade_out"):
+                if fk in r and (not _num(r[fk]) or not 0 <= r[fk] <= 10):
+                    raise SceneError("%s.%s" % (w, fk), "fade must be between 0 and 10 seconds")
+            if "lane" in r and r["lane"] not in (1, 2):
+                raise SceneError(w + ".lane", "lane must be 1 or 2")
+            if "mute" in r and not isinstance(r["mute"], bool):
+                raise SceneError(w + ".mute", "must be true or false")
     for key in ("transition_in", "transition_out"):
         t = scene.get(key)
         if t is None or (key == "transition_in" and t == "none"):
@@ -160,6 +170,29 @@ def validate(scene, catalog):
         for name, v in (t.get("params") or {}).items():
             if name not in c["params"] or base.check_param(name, c["params"][name], v):
                 raise SceneError("%s.params.%s" % (key, name), "not valid for %s" % c["id"])
+    if "shot_dur" in scene and scene["shot_dur"] is not None:
+        if not _num(scene["shot_dur"]) or not 0.2 <= scene["shot_dur"] <= 600:
+            raise SceneError("shot_dur", "مدت تصویر باید بین ۰٫۲ و ۶۰۰ ثانیه باشد / shot duration must be between 0.2 and 600 seconds")
+    if "dur_from" in scene and scene["dur_from"] is not None:
+        if not isinstance(scene["dur_from"], str) or not scene["dur_from"].strip() or len(scene["dur_from"]) > 120:
+            raise SceneError("dur_from", "منبع طول تصویر درست نیست / duration source is not valid")
+    vt = scene.get("voice_timing")
+    if vt is not None:
+        if not isinstance(vt, dict):
+            raise SceneError("voice_timing", "must be an object")
+        for lang, row in vt.items():
+            if lang not in ("fa", "en") or not isinstance(row, dict):
+                raise SceneError("voice_timing", "must have fa or en objects")
+            for k, v in row.items():
+                if k not in ("at", "gain_db", "fade_in", "fade_out", "mute"):
+                    raise SceneError("voice_timing.%s.%s" % (lang, k), "unknown key")
+                if k == "mute":
+                    if not isinstance(v, bool):
+                        raise SceneError("voice_timing.%s.mute" % lang, "must be true or false")
+                elif not _num(v):
+                    raise SceneError("voice_timing.%s.%s" % (lang, k), "must be a number")
+            if _num(row.get("at", 0)) and row.get("at", 0) < 0:
+                raise SceneError("voice_timing.%s.at" % lang, "must be 0 or more")
     return scene
 
 

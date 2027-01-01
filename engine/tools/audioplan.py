@@ -117,6 +117,14 @@ def music_segments(shots, cfg, total):
     return segs
 
 
+
+def _shot_scene(root, shot):
+    from fx import scene as sc
+    try:
+        return sc.load(root, shot) or {}
+    except Exception:
+        return {}
+
 def shot_sfx(root, shot):
     """The "sfx" list of the shot's scene.json ([] counts: no sound for this shot), or None when the shot has none (then the «صدا:» text is used). A missing or damaged scene.json gives None."""
     from fx import scene as sc
@@ -146,7 +154,17 @@ def plan(shots, cfg, root, transitions=None, total=None):
         if name not in missing:
             missing.append(name)
         return None
-    voices = [dict(path=v["path"], start=v["start"], dur=v["dur"], gain_db=cfg["voice_db"]) for e in shots for v in e["voices"]]
+    voices = []
+    for e in shots:
+        scene = _shot_scene(root, e["id"])
+        vt = scene.get("voice_timing") if isinstance(scene.get("voice_timing"), dict) else {}
+        lang = e.get("lang") or "fa"
+        row = vt.get(lang) if isinstance(vt.get(lang), dict) else {}
+        if row.get("mute"):
+            continue
+        for v in e["voices"]:
+            voices.append(dict(path=v["path"], start=v["start"], dur=v["dur"], gain_db=cfg["voice_db"] + float(row.get("gain_db") or 0),
+                               fade_in=float(row.get("fade_in") or 0), fade_out=float(row.get("fade_out") or 0), stop=e["start"] + e["dur"]))
     music = []
     gains = cfg["music"].get("gain_db") or {}
     for s in music_segments(shots, cfg, total):
@@ -164,8 +182,11 @@ def plan(shots, cfg, root, transitions=None, total=None):
             if not p:
                 continue
             st = min(max(0.0, e["start"] + float(r["at"])), max(e["start"], end - 0.05))
+            if r.get("mute"):
+                continue
             events.append(dict(path=p, start=st, dur=(max(0.1, end - st) if r.get("loop") else None), loop=bool(r.get("loop")),
-                               gain_db=cfg["sfx_db"] + float(r.get("gain_db", 0.0)), file=name, shot=e["id"], stop=end))
+                               gain_db=cfg["sfx_db"] + float(r.get("gain_db", 0.0)), file=name, shot=e["id"], stop=end,
+                               fade_in=r.get("fade_in"), fade_out=r.get("fade_out")))
         for frag in ([] if rows is not None else sound_parts(e.get("fx", ""))):
             hits, covered = match_fragment(frag, cfg)
             if not covered:
@@ -209,7 +230,20 @@ def mix_graph(p, cfg, durations):
         return "[%d:a]" % (len(inputs) - 1)
     voice = []
     for k, v in enumerate(p["voices"]):
-        chains.append("%s%s,volume=%.2fdB,adelay=%d:all=1[v%d]" % (src(v["path"]), FMT, v["gain_db"], _ms(v["start"]), k))
+        vd = float(v.get("dur") or 0)
+        fin, fout = float(v.get("fade_in") or 0), float(v.get("fade_out") or 0)
+        trim = ""
+        if v.get("stop") is not None and vd:
+            left = max(0.05, float(v["stop"]) - float(v["start"]))
+            if left < vd:
+                trim = ",atrim=duration=%.3f,asetpts=PTS-STARTPTS" % left
+                vd = left
+        fades = ""
+        if fin > 0:
+            fades += ",afade=t=in:st=0:d=%.3f" % fin
+        if fout > 0 and vd:
+            fades += ",afade=t=out:st=%.3f:d=%.3f" % (max(0.0, vd - fout), fout)
+        chains.append("%s%s%s,volume=%.2fdB%s,adelay=%d:all=1[v%d]" % (src(v["path"]), FMT, trim, v["gain_db"], fades, _ms(v["start"]), k))
         voice.append("[v%d]" % k)
     if voice:
         chains.append("%samix=inputs=%d:normalize=0:duration=longest[voice]" % ("".join(voice), len(voice)))
@@ -240,9 +274,11 @@ def mix_graph(p, cfg, durations):
             if e.get("stop"):
                 dur = min(dur, max(0.2, e["stop"] - e["start"] + 0.3))
         fade = min(0.4, dur / 3)
+        fin = float(e["fade_in"]) if e.get("fade_in") is not None else (min(0.05, dur / 4) if not e["loop"] else fade)
+        fout = float(e["fade_out"]) if e.get("fade_out") is not None else fade
         loop = "aloop=loop=-1:size=2147483647," if e["loop"] else ""
         chains.append("%s%s,%satrim=duration=%.3f,asetpts=PTS-STARTPTS,volume=%.2fdB,afade=t=in:st=0:d=%.2f,afade=t=out:st=%.3f:d=%.2f,adelay=%d:all=1[s%d]"
-                      % (src(e["path"]), FMT, loop, dur, e["gain_db"], min(0.05, dur / 4) if not e["loop"] else fade, max(0.0, dur - fade), fade, _ms(e["start"]), k))
+                      % (src(e["path"]), FMT, loop, dur, e["gain_db"], fin, max(0.0, dur - fout), fout, _ms(e["start"]), k))
         fx.append("[s%d]" % k)
     if fx:
         chains.append("%samix=inputs=%d:normalize=0:duration=longest[sfx]" % ("".join(fx), len(fx)))
