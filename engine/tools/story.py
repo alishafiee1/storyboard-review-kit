@@ -102,7 +102,7 @@ def parse_scene(raw_lines, book="story"):
             continue
         mk = mr.match(s)
         if mk:
-            last_img = last_obj = dict(id=mk.group(1), status="", note="", note_done="", title="", tag="", fx="", style="", stale=False, pick="", off=False, ln=i, end=len(raw_lines), issues=[])
+            last_img = last_obj = dict(id=mk.group(1), status="", note="", note_done="", title="", tag="", tags=[], fx="", style="", stale=False, pick="", off=False, ln=i, end=len(raw_lines), issues=[])
             if sc["blocks"] and sc["blocks"][-1]["images"]:
                 sc["blocks"][-1]["images"][0]["end"] = i
             cur = dict(images=[last_img], items=[])
@@ -152,7 +152,9 @@ def parse_scene(raw_lines, book="story"):
                 elif key == "title":
                     last_img["title"] = val
                 elif key == "tag":
-                    last_img["tag"] = val
+                    if val:
+                        last_img["tags"].append(val)
+                    last_img["tag"] = last_img["tags"][0] if last_img["tags"] else ""
                 elif key == "fx":
                     last_img["fx"] = val.replace("\\n", "\n")
                 elif key == "pick":

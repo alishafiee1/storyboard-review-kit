@@ -35,11 +35,12 @@ def parse_tag(v):
     return {"x": float(m.group(1)), "y": float(m.group(2)), "name": m.group(3), "text": m.group(4) or ""}
 
 
-def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None, style=None, tag=None):
+def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick=None, off=None, book="story", title=None, note_done=None, style=None, tag=None, tag_list=None):
     idx = next((i for i, l in enumerate(lines) if l.strip() == f"[{img_id}]"), None)
     if idx is None:
         raise ValueError("image not in story")
     j, cur = idx + 1, dict(status="", note="", note_done="", title="", stale=False, fx="", pick="", off=False, style="", tag="")
+    tags = []
     while j < len(lines):
         kv = KEYLINE.match(lines[j].strip())
         if not kv or kv.group(1) not in IMG_KEYS:
@@ -50,6 +51,9 @@ def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick
             cur["stale"] = v.lower() in ("yes", "true", "1")
         elif k == "off":
             cur["off"] = v.lower() in ("yes", "true", "1")
+        elif k == "tag":
+            if v:
+                tags.append(v)
         else:
             cur[k.replace("-", "_")] = v
         j += 1
@@ -72,12 +76,40 @@ def patch_image(lines, img_id, status=None, note=None, stale=None, fx=None, pick
     if style is not None:
         cur["style"] = style.strip()
     if tag is not None:  # a point on the picture: "x y name | sentence" (x, y in 0..1 of the picture; empty = remove)
-        cur["tag"] = tag_line(tag)
+        one = tag_line(tag)
+        tags = [one] if one else []
+    if tag_list is not None:
+        tags = list(tag_list)
     new = ([f"status: {cur['status']}"] if cur["status"] else []) + ([f"pick: {cur['pick']}"] if cur["pick"] else []) \
         + (["off: yes"] if cur["off"] else []) + (["image-stale: yes"] if cur["stale"] else []) \
         + ([f"title: {cur['title']}"] if cur["title"] else []) + ([f"note: {cur['note']}"] if cur["note"] else []) + ([f"note-done: {cur['note_done']}"] if cur["note_done"] else []) + ([f"fx: {cur['fx']}"] if cur["fx"] else []) + ([f"style: {cur['style']}"] if cur["style"] else []) \
-        + ([f"tag: {cur['tag']}"] if cur["tag"] else [])
+        + [f"tag: {t}" for t in tags]
     lines[idx + 1:j] = new
+
+
+def change_point_tags(lines, img_id, d):
+    # Add one point, or remove only the point at d["index"]; every point keeps its own tag: line.
+    from kitcore import Conflict
+    idx = next((i for i, l in enumerate(lines) if l.strip() == f"[{img_id}]"), None)
+    if idx is None:
+        raise ValueError("image not in story")
+    tags = []
+    for l in lines[idx + 1:]:
+        kv = KEYLINE.match(l.strip())
+        if not kv or kv.group(1) not in IMG_KEYS:
+            break
+        if kv.group(1) == "tag" and kv.group(2).strip():
+            tags.append(kv.group(2).strip())
+    if d.get("clear"):
+        i = d.get("index")
+        if not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < len(tags):
+            raise ValueError("bad point index")
+        if "old" in d and d["old"] != tags[i]:
+            raise Conflict("این نشانه بیرون از مرورگر عوض شده؛ صفحه را دوباره بارگذاری کن.")
+        tags.pop(i)
+    else:
+        tags.append(tag_line({"x": d["x"], "y": d["y"], "name": d.get("name", ""), "text": d.get("text", "")}))
+    patch_image(lines, img_id, tag_list=tags)
 
 
 def image_range(lines, img_id, book="story"):
