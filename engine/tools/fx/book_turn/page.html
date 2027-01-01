@@ -78,6 +78,24 @@ var BT = (function () {
       return renderer.domElement.toDataURL("image/png");
     });
   }
-  return {init: init, draw: draw};
+  // Live preview in the review page: load the two pictures once, then render each frame without re-encoding.
+  function live(aUrl, bUrl, o) {
+    return loadTex(aUrl).then(function (a) {
+      return loadTex(bUrl).then(function (b) {
+        front.material.map = a; back.material.map = a; front.material.needsUpdate = true; back.material.needsUpdate = true;
+        under.material.uniforms.map.value = b;
+        front.material.side = o.dir > 0 ? THREE.FrontSide : THREE.BackSide;
+        back.material.side = o.dir > 0 ? THREE.BackSide : THREE.FrontSide;
+        return function (q) {
+          var p = q * q * (3 - 2 * q);
+          var sp = shape(p, o), un = under.material.uniforms;
+          un.xc.value = sp.xc; un.dir.value = o.dir; un.span.value = W * 0.3;
+          un.sh.value = o.shadow * Math.min(1, p * 8) * Math.min(1, (1 - p) * 4);
+          renderer.render(scene, camera);
+        };
+      });
+    });
+  }
+  return {init: init, draw: draw, live: live};
 })();
 </script>

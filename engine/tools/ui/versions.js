@@ -34,6 +34,7 @@ import {
 import { openPicker } from './gallery.js';
 import { openSceneDialog } from './dialogs.js';
 import { blockOfImg, isEmptySlot, isThumb, pickPicture } from './pictures.js';
+import { openLiveFx } from './livefx.js';
 /* Picture versions, the image «⋯» menu, scene management and voice variants. Everything is written to story.txt; no file is renamed or deleted. */
 /* ---------- where we are */
 const sceneId = () => $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
@@ -218,10 +219,10 @@ export function moreHtml(m, sc) {
     if (!first)
       out.push(item('data-isc="1"', 'شروع صحنهٔ جدید از اینجا', '', 'list'));
   }
-  out.push(item('data-iarch="1"', 'آرشیو کردن این نسخه', m.versions && m.versions.length ? '' : 'disabled', 'archive'));
-  out.push(item('data-irest="1"', 'نسخه‌های بایگانی‌شده', '', 'restore'));
   out.push(item('data-icopyp="1"', 'کپی پرامپت تصویر', m.prompt ? '' : 'disabled', 'image'));
   out.push(item('data-icopyid="1"', 'کپی شناسه (<bdi dir="ltr">' + esc(m.id) + '</bdi>)', '', 'copy'));
+  if (sid !== 'scene-00' && S.book !== 'refs' && m.src)
+    out.push(item('data-ilive="1"', 'ترنزیشن و افکت این تصویر', '', 'play'));
   const thumb = isThumb(m);
   if (!thumb)
     out.push(item('data-ipa="1"', 'آرشیو کامل تصویر', 'title="تصویر با دیالوگ‌هایش از صفحه برداشته می‌شود؛ از منو ← آرشیو تصویرها برمی‌گردد"', 'archive'));
@@ -330,6 +331,8 @@ async function onItem(b) {
       await api('/api/image', { id: m.id, title: t });
       await reload();
     });
+  if (d.ilive)
+    return openLiveFx(m);
   if (d.itag)
     return run(async () => {
       const p = S.tagPos;
