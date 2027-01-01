@@ -1,9 +1,11 @@
 // soft-snap-start
+/* Snap when this close to the aligned position, above or below, as a share of the picture block height. */
+const SNAP_RANGE = 0.30;
 export function softSnapTarget(top, blocks) {
   let best = null, distance = Infinity;
   for (const b of blocks) {
     const d = Math.abs(b.top - top);
-    if (d <= b.height * 0.15 && d < distance) {
+    if (d <= b.height * SNAP_RANGE && d < distance) {
       best = b;
       distance = d;
     }

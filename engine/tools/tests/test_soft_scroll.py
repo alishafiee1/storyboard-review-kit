@@ -19,8 +19,8 @@ console.log(JSON.stringify(%s.map(p => { const b = softSnapTarget(36 + p, blocks
         return json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
 
     def test_near_edges_snap_and_middle_stays(self):
-        self.assertEqual(self.targets([0, 100, 120, 121, 400, 679, 680, 760, 800, 850, 1600]),
-                         [0, 0, 0, None, None, None, 1, 1, 1, 1, 2])
+        self.assertEqual(self.targets([0, 160, 240, 241, 400, 559, 560, 640, 800, 1040, 1041, 1360, 1600]),
+                         [0, 0, 0, None, None, None, 1, 1, 1, 1, None, 2, 2])
 
 
 if __name__ == '__main__':
