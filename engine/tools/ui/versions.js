@@ -34,6 +34,7 @@ import {
 import { openPicker } from './gallery.js';
 import { openSceneDialog } from './dialogs.js';
 import { blockOfImg, isEmptySlot, isThumb, pickPicture } from './pictures.js';
+import { openSoundTiming } from './soundtiming.js';
 /* Picture versions, the image «⋯» menu, scene management and voice variants. Everything is written to story.txt; no file is renamed or deleted. */
 /* ---------- where we are */
 const sceneId = () => $('#b' + S.cur).closest('section[data-scene]').dataset.scene;
@@ -209,6 +210,8 @@ export function moreHtml(m, sc) {
   out.push(m.title ? `<div class="mhead">${ esc(m.title) } (<bdi dir="ltr">${ esc(m.id) }</bdi>)</div>` : `<div class="mhead">تصویر <bdi dir="ltr">${ esc(m.id) }</bdi></div>`);
   out.push(item('data-ititle="1"', 'نام تصویر…', '', 'pencil'));
   out.push(item('data-itag="1"', 'گذاشتن نشانه', m.src ? 'title="نشانه‌ای روی جایی که کلیک راست کردی می‌گذارد؛ اسم کوتاه و یک جمله‌ی اختیاری"' : 'disabled', ''));
+  if (sid !== 'scene-00' && S.book !== 'refs')
+    out.push(item('data-isound="1"', 'افکت‌های صوتی این تصویر', '', ''));
   if (m.tag)
     out.push(item('data-itagdel="1"', 'حذف نشانه', '', ''));
   if (sid !== 'scene-00') {
@@ -330,6 +333,8 @@ async function onItem(b) {
       await api('/api/image', { id: m.id, title: t });
       await reload();
     });
+  if (d.isound)
+    return Promise.resolve().then(() => openSoundTiming(m)).catch(fail);
   if (d.itag)
     return run(async () => {
       const p = S.tagPos;
