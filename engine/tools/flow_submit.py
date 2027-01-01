@@ -58,6 +58,11 @@ def segment_prompt(raw_prompt: str, refs: list = None, style: str = "") -> list:
     prompt body so that the runner can type text, attach the reference by name,
     and continue typing. A non-empty `style` (the style text of styles.prefix_for) is typed first.
     """
+    import promptstyle
+    stored, clean = promptstyle.extract(raw_prompt)
+    if stored:
+        raw_prompt = clean
+        style = stored[0]
     segs = _segment_body(raw_prompt, refs)
     style = (style or "").strip()
     return ([{"type": "text", "value": style + " "}] if style and segs else []) + segs

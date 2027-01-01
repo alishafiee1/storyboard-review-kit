@@ -4,12 +4,12 @@ ValueError (-> 400) or Conflict (-> 409); returning nothing means {"ok": true}."
 import json, os, re
 import history, settings
 from kitcore import BOOK_RULES, LANGS, MARKS, MODEL_RE, PROMPTS, REFS_FILE, STORY, VPROMPTS, book_path, read_lines, write_lines
-from story import clean_name, clean_tone, ensure_speaker, parse_prompts, parse_speakers, scene_ranges, story_scenes
+from story import clean_name, clean_tone, ensure_speaker, parse_prompts, parse_speakers, prompt_ranges, scene_ranges, story_scenes
 from media import archive_item, assign_file, log_assign, audio_variants, find_version, scan_images, scan_refs
 from edits import image_range, add_image, add_scene, mark_stale, move_scene, patch_image, set_default_model, set_flag, set_line_pick, set_scene_off, set_stale, speech_scenes
 from moves import add_image_at, move_images, scene_mark
 from lineedits import add_issue, add_line, clear_issue, delete_line, edit_line, locate, move_line
-from promptedits import replace_prompt, set_prompt_refs, upsert_prompt
+from promptedits import set_prompt_refs, upsert_prompt
 
 ROUTES = {}
 STRUCTURAL = set()  # endpoints that change the structure of story.txt or reference.txt: a snapshot is kept before each (see history.py)
@@ -575,8 +575,16 @@ def prompt(d):
     id_ = str(d["id"])
     if not re.fullmatch(r"[A-Za-z0-9_]+", id_):
         raise ValueError("bad id")
+    import promptstyle
     lines = read_lines(PROMPTS)
-    changed = replace_prompt(lines, id_, str(d["old"]), str(d["new"]))
+    old, new = str(d["old"]), str(d["new"])
+    missing = id_ not in prompt_ranges(lines)
+    if missing and not old.strip() and not new.strip():
+        return dict(ok=True, prompt="")
+    styled = promptstyle.for_save(id_, new)
+    upsert_prompt(lines, id_, old, styled)
+    changed = promptstyle.content(old) != promptstyle.content(styled)
+    os.makedirs(os.path.dirname(PROMPTS), exist_ok=True)
     write_lines(PROMPTS, lines)
     if changed:
         if re.fullmatch(r"IMG\d{3,4}", id_):  # the picture was made from the old prompt
@@ -593,6 +601,7 @@ def prompt(d):
                 write_lines(REFS_FILE, rl)
             except ValueError:
                 pass
+    return dict(ok=True, prompt=parse_prompts(lines).get(id_, {}).get("prompt", ""))
 
 
 @route("/api/tts/estimate")

@@ -120,7 +120,23 @@ def save(d):
         if not isinstance(d["watch_downloads"], bool):
             raise ValueError("watch_downloads باید روشن یا خاموش باشه")
         patch["watch_downloads"] = d["watch_downloads"]
-    if patch:
+    if "style_default" in d:
+        import promptstyle, kitcore
+        root = os.path.dirname(os.path.abspath(CFG))
+        default = patch.get("style_default") or ""
+        path, lines, before = promptstyle.prepare(root, default)
+        if lines is not None:
+            promptstyle.record_before(root, before, default)
+            kitcore.write_lines(path, lines)
+        try:
+            if patch:
+                _set_config(patch)
+        except Exception:
+            if lines is not None:
+                import history
+                history.write_bytes(path, before)
+            raise
+    elif patch:
         _set_config(patch)
     return dict(ok=True, note=note, **get())
 

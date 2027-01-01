@@ -10,6 +10,7 @@ from flowname import batch_of, output_slug, parse, settings
 from story import parse_prompts
 from media import scan_images, scan_refs
 import styles
+import promptstyle
 
 REFS_LINE = re.compile(r"^\[REFS TO ATTACH:[^\]]*\]\s*\n?")
 
@@ -42,7 +43,7 @@ def ids_text(ids, prompts=None):
             names.append(r)
         body = REFS_LINE.sub("", pr["prompt"]).strip()
         if body:
-            body = styles.prefix_for(id_) + body  # the style goes first, only in the copied text (prompts.txt is untouched)
+            body = promptstyle.outgoing(id_, body)
         slug = output_slug(pr["prompt"], id_)
         if slug is None:
             slug = next((p["slug"] for v in reversed(scans.get(id_, {}).get("versions", [])) for p in [parse(v["name"], cfg)] if p and p["slug"]), "")

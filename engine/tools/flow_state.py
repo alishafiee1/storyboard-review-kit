@@ -29,6 +29,9 @@ def compute_prompt_hash(text: str) -> str:
     so that only the English prompt text itself is hashed.
     """
     lines = (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if any(l.strip() == "[STYLE START]" for l in lines):
+        import promptstyle
+        lines = promptstyle.extract("\n".join(lines))[1].split("\n")
     if lines and re.match(r"^\s*\[REFS TO ATTACH:[^\]]*\]\s*$", lines[0]):
         lines = lines[1:]
     clean = "\n".join(lines).strip()
