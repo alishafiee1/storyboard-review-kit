@@ -243,6 +243,8 @@ def build_model(texts):
                     f.update({"status": im["status"], "note": im["note"], "note-done": im["note_done"], "title": im["title"], "image-stale": str(im["stale"]),
                               "fx": im["fx"], "pick": im["pick"], "off": str(im["off"]), "style": im["style"],
                               "tag": im.get("tag", "")})
+                    for n, extra in enumerate(im.get("tags", [])[1:], start=2):
+                        f[f"tag {n}"] = extra
                     if im["note"]:
                         s["open"].append("note: " + im["note"])
                     if im["status"] == "redo":

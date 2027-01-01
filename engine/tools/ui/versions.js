@@ -2,11 +2,11 @@ import {
   $,
   $$,
   api,
+  esc,
   askConfirm,
   createSceneFlow,
   askPrompt,
   copyText,
-  esc,
   fa,
   fail,
   lineRef,
@@ -23,7 +23,9 @@ import { S } from './state.js';
 import {
   moveTarget,
   stopLine,
-  vmetaHtml
+  vmetaHtml,
+  pointTags,
+  pointName
 } from './render.js';
 import {
   blockOf,
@@ -209,8 +211,15 @@ export function moreHtml(m, sc) {
   out.push(m.title ? `<div class="mhead">${ esc(m.title) } (<bdi dir="ltr">${ esc(m.id) }</bdi>)</div>` : `<div class="mhead">تصویر <bdi dir="ltr">${ esc(m.id) }</bdi></div>`);
   out.push(item('data-ititle="1"', 'نام تصویر…', '', 'pencil'));
   out.push(item('data-itag="1"', 'گذاشتن نشانه', m.src ? 'title="نشانه‌ای روی جایی که کلیک راست کردی می‌گذارد؛ اسم کوتاه و یک جمله‌ی اختیاری"' : 'disabled', ''));
-  if (m.tag)
-    out.push(item('data-itagdel="1"', 'حذف نشانه', '', ''));
+  const tags = pointTags(m);
+  if (tags.length && m.src) {
+    const shown = [...document.querySelectorAll('figure.shot')].some(f => f.dataset.id === m.id && f.querySelector('.frame.tags-shown'));
+    out.push(item('data-itagshow="1"', shown ? 'پنهان کردن نشانه‌ها' : 'نمایش نشانه‌ها', '', ''));
+  }
+  if (tags.length === 1)
+    out.push(item('data-itagdel="0"', 'حذف نشانه', '', ''));
+  else
+    tags.forEach((v, i) => out.push(item('data-itagdel="' + i + '"', 'حذف نشانهٔ ' + fa(i + 1) + ' — ' + esc(pointName(v)), '', '')));
   if (sid !== 'scene-00') {
     out.push(TOGAL);
     out.push(item('data-iassign="1"', 'انتخاب از تصاویر', '', 'image'));
@@ -341,12 +350,18 @@ async function onItem(b) {
       const text = await askPrompt('یک جمله دربارهٔ این نقطه؟ (خالی = بدون جمله)', '');
       if (text === null)
         return;
-      await api('/api/pointtag', { id: m.id, x: p.x, y: p.y, name: name.trim(), text: text.trim() });
+      await api('/api/pointtag', { id: m.id, x: p.x, y: p.y, name: name.trim(), text: text.trim(), add: true });
       await reload();
     });
-  if (d.itagdel)
+  if (d.itagshow) {
+    const owner = fig || [...document.querySelectorAll('figure.shot')].find(f => f.dataset.id === m.id);
+    owner?.querySelector('.frame')?.classList.toggle('tags-shown');
+    return;
+  }
+  if (d.itagdel !== undefined)
     return run(async () => {
-      await api('/api/pointtag', { id: m.id, clear: true });
+      const index = +d.itagdel;
+      await api('/api/pointtag', { id: m.id, clear: true, index, old: pointTags(m)[index] });
       await reload();
     });
   if (d.iassign)

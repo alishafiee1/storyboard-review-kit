@@ -127,8 +127,12 @@ def pointtag(d):
     if not re.fullmatch(r"IMG\d{3,4}", id_):
         raise ValueError("bad id")
     lines = read_lines(STORY)
-    tag = {} if d.get("clear") else {"x": d["x"], "y": d["y"], "name": d.get("name", ""), "text": d.get("text", "")}
-    patch_image(lines, id_, tag=tag)  # tag_line checks the point and the texts
+    if d.get("add") or (d.get("clear") and "index" in d):
+        from edits import change_point_tags
+        change_point_tags(lines, id_, d)
+    else:
+        tag = {} if d.get("clear") else {"x": d["x"], "y": d["y"], "name": d.get("name", ""), "text": d.get("text", "")}
+        patch_image(lines, id_, tag=tag)  # tag_line checks the point and the texts
     write_lines(STORY, lines)
 
 
