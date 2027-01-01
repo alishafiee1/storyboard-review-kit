@@ -38,6 +38,7 @@ engine/tools/ui/stylebar.js
 engine/tools/ui/projectspane.js
 engine/tools/ui/panels.js
 engine/tools/ui/player.js
+engine/tools/ui/softscroll.js
 engine/tools/ui/gallery.js
 engine/tools/ui/gdrop.js
 engine/tools/ui/select.js
