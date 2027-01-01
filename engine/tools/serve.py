@@ -182,6 +182,9 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self._json(200, toolsapi.update_status(force="fresh=1" in self.path.partition("?")[2].split("&")))
         if p == "/api/job":
             return self._json(200, JOB)
+        if p.startswith("/api/fx/book/"):  # bundled live book-turn preview
+            import fxapi
+            return fxapi.send_book(self)
         if p == "/api/fx/file":  # the compiled effects preview (only files inside .kit/fx-cache)
             import fxapi
             return fxapi.send_file(self)

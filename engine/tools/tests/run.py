@@ -1201,8 +1201,12 @@ def image_menu_has_archive_copy_items(proj, page):
     at(page, "IMG001")
     page.click(".blk.on figure.shot [data-pact='more']")
     txt = page.inner_text(".blk.on figure.shot .pop.menu")
-    for label in ("کنار بگذار", "آرشیو کردن این نسخه", "نسخه‌های بایگانی‌شده", "آرشیو کامل تصویر", "کپی پرامپت تصویر", "کپی شناسه (IMG001)"):
+    for label in ("کنار بگذار", "ترنزیشن و افکت این تصویر", "آرشیو کامل تصویر", "کپی پرامپت تصویر", "کپی شناسه (IMG001)"):
         assert label in txt, (label, txt)
+    for label in ("آرشیو کردن این نسخه", "نسخه‌های بایگانی‌شده"):
+        assert label not in txt, (label, txt)
+    assert page.locator(".blk.on figure.shot .pacts [data-pact='arch']").count() == 1
+    assert page.locator(".blk.on figure.shot .pacts [data-pact='archlist']").count() == 1
     assert page.evaluate("() => { const p = document.querySelector('#pos'); return getComputedStyle(p).whiteSpace === 'nowrap' && p.getBoundingClientRect().height < 40 }")
     page.keyboard.press("Escape")
     for w, h in ((390, 844), (1280, 800)):

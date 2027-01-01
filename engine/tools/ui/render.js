@@ -27,6 +27,7 @@ import { ic } from './icons.js';
 import { allIds, checkBtn, prune, selCls } from './select.js';
 import { drawerRefresh } from './drawer.js';
 import { playUI } from './player.js';
+import { refreshLive, bootLive } from './livefx.js';
 import { galleryRefresh, setMode } from './gallery.js';
 /* Drawing the page: scenes, dialogue lines, pictures. Every block (one picture + its lines) is in the page; only the current one is shown (see player.js). */
 /* ---------- render */
@@ -276,6 +277,8 @@ export function render() {
   prune(new Set(allIds()));
   drawerRefresh();
   galleryRefresh();
+  bootLive();
+  refreshLive();
 }
 /* the line you are on (clicked, or being played): pale olive wash and a terracotta tick; the counter says which one it is */
 export function setActive(it) {

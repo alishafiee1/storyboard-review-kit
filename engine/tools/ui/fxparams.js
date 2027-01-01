@@ -202,6 +202,7 @@ export function mountForm(host, shot, d, cat, msg, onSaved) {
     try {
       const s = await api('/api/fx/save', { shot, scene: r.scene });
       d.scene = s.scene;
+      document.dispatchEvent(new Event('kit:fx-saved'));
       msg('ذخیره شد');
       onSaved && onSaved();
     } catch (e) {

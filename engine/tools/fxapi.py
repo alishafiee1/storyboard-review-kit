@@ -101,6 +101,59 @@ def _save(root, shot, info, scene, cat):
     return scene
 
 
+@route("/api/fx/live")
+def fx_live(d):
+    """Read-only data of the live preview for every picture: saved scenes (old transitions included), durations and neighboring pictures."""
+    import audioplan
+    root, cat = project.root(), catalog.by_id()
+    shots = [s for s in project.story_shots() if not re.fullmatch(r"IMG0+", s["id"])]
+    loaded = {}
+    for s in shots:
+        try:
+            scene, source = project.scene_for(s["id"], s["fx"], cat)
+            sc.validate(scene, cat)
+            loaded[s["id"]] = (scene, source, "")
+        except sc.SceneError as e:
+            loaded[s["id"]] = (sc.empty_scene(s["id"], s["fx"]), "empty", str(e))
+    try:
+        durs = {e["id"]: float(e["dur"]) for e in project.timeline("fa")}
+    except Exception:
+        durs = {}
+    out = {}
+    for i, s in enumerate(shots):
+        scene, source, problem = loaded[s["id"]]
+        prev = next((x for x in reversed(shots[:i]) if not x.get("off")), None)
+        tr = sc.cut_transition(loaded[prev["id"]][0] if prev else None, scene)
+        if prev is None:
+            own = scene.get("transition_in")
+            tr = own if isinstance(own, dict) else None
+        if not tr and prev:
+            ps, psrc, _ = loaded[prev["id"]]
+            if psrc != "file":
+                old = audioplan.text_transition(prev.get("fx", ""))
+                if old:
+                    tr = dict(effect=old[0], dur=old[1])
+        out[s["id"]] = dict(scene=scene, source=source, problem=problem, transition=tr,
+                            dur=durs.get(s["id"], 4.0), prev=prev["id"] if prev else None)
+    return dict(ok=True, shots=out)
+
+
+def send_book(handler):
+    """GET the bundled Three.js book-turn page for the live preview; only these two files."""
+    name = urllib.parse.urlparse(handler.path).path.rpartition("/")[2]
+    types = {"page.html": "text/html; charset=utf-8", "three.min.js": "text/javascript; charset=utf-8"}
+    if name not in types:
+        return handler._json(404, {"error": "not found"})
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fx", "book_turn", name)
+    with open(path, "rb") as f:
+        b = f.read()
+    handler.send_response(200)
+    handler.send_header("Content-Type", types[name])
+    handler.send_header("Content-Length", str(len(b)))
+    handler.end_headers()
+    handler.wfile.write(b)
+
+
 @route("/api/fx/save")
 def fx_save(d):
     shot, info = _shot(d)

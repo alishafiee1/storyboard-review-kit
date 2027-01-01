@@ -65,6 +65,7 @@ export async function buildFx() {
     try {
       const r = await api('/api/fx/apply_scene', { shot });
       msg(`${ r.filled.length } نما پر شد، ${ r.skipped.length } نما از قبل داشت و دست نخورد`);
+      document.dispatchEvent(new Event('kit:fx-saved'));
       if (r.filled.includes(shot))
         buildFx();
     } catch (e) {

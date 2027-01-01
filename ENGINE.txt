@@ -172,6 +172,8 @@ engine/tools/soundlib.py
 engine/tools/ui/soundlib.js
 engine/tools/ui/soundtiming.js
 engine/tools/ui/fxpane.js
+engine/tools/ui/livefx.js
+engine/tools/ui/livefxdraw.js
 engine/tools/ui/fxparams.js
 engine/tools/ui/normsearch.js
 engine/skills/ai/fx.md
